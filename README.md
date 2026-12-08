@@ -1,6 +1,8 @@
-# Image Design Smart Tool
+<h1 align="center">Image Design Smart Tool</h1>
 
-Image creation and editing workspace.
+<p align="center">Image creation and editing workspace.</p>
+
+https://github.com/user-attachments/assets/8aa0c441-6283-463e-94a5-46f8da648919
 
 This is a [Smart Tool](https://github.com/microsoft/amplifier-smart-tools) which is a library with a thin CLI over it and agentic capabilities sit behind an interface so many providers can be used.
 We support the [OpenAI Codex SDK](https://github.com/openai/codex/tree/main/sdk/python) and the [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-python).
