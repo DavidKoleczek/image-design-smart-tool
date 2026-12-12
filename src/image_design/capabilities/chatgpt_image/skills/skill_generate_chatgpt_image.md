@@ -37,7 +37,7 @@ sent second, so with marks the references start at image 3.
 - `--version`: The version to edit, such as `v2`. Defaults to the one in the image's file.
 - `--transparent`: Ask for a transparent background.
 - `--model`, `--reasoning-effort`: The Codex model that passes the request on, not the image model. The effort defaults
-  to `low`. See `image-design list-intelligence-models`.
+  to `medium`. See `image-design list-intelligence-models`.
 - `--timeout-seconds`: How long the request may take. Defaults to 600.
 - `--origin`: Who asked, such as `app`.
 - `--detach`: Leave the run going in a process of its own once it is sent. Stop it with `image-design cancel-image`.

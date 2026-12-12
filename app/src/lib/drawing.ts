@@ -57,6 +57,7 @@ const EFFORTS: Record<string, string> = {
   xhigh: "Extra high",
   max: "Max",
   ultra: "Ultra",
+  persistent: "Persistent",
 };
 
 export function providerLabel(provider: string): string {

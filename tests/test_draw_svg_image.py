@@ -276,6 +276,7 @@ async def test_a_drawing_that_does_not_finish_ends_saying_why_stops_its_agent_an
         ({"name": "sailboat.png"}, "does not end in .svg"),
         ({"prompt": " "}, "The prompt is empty"),
         ({"canvas": (0, 10)}, "canvas is 0x10"),
+        ({"model": "gpt-6.1-sol", "reasoning_effort": "persistent"}, "a reasoning effort gpt-6.1-sol takes"),
         ({"max_bytes": 0}, "max_bytes is 0"),
         ({"timeout_seconds": 0}, "timeout_seconds must be more than 0"),
         ({"marks": [SAIL]}, "no image named sailboat.svg to edit"),

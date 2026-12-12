@@ -198,7 +198,11 @@ def fake_agent(monkeypatch: pytest.MonkeyPatch) -> FakeDrawingAgent:
     """The agent provider faked, and image.py run in this process, for as long as `monkeypatch` lasts."""
     fake = FakeDrawingAgent()
     monkeypatch.setattr(draw, "resolve_agent_provider", lambda provider: provider or "codex")
-    monkeypatch.setattr(draw, "select_intelligence", lambda intelligence, *_: (intelligence or fake, "fake-model"))
+    monkeypatch.setattr(
+        draw,
+        "select_intelligence",
+        lambda intelligence, provider, model, defaults: (intelligence or fake, model or "fake-model"),
+    )
     monkeypatch.setattr(build, "run_script", run_in_process)
     monkeypatch.setattr(runs, "POLL_SECONDS", 0.01)
     return fake

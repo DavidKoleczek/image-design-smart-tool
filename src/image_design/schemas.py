@@ -5,17 +5,18 @@ from typing import Annotated, Any, Literal, NamedTuple, get_args
 
 from pydantic import BaseModel, Field
 
-ReasoningEffort = Literal["low", "medium", "high", "xhigh", "max", "ultra"]
+ReasoningEffort = Literal["low", "medium", "high", "xhigh", "max", "ultra", "persistent"]
 AgentProvider = Literal["codex", "claude"]
 # Also the order an agent provider is picked in when none is named.
 AGENT_PROVIDERS: tuple[AgentProvider, ...] = ("codex", "claude")
 
 DEFAULT_INTELLIGENCE_MODELS: dict[AgentProvider, str] = {
-    "codex": "gpt-6.1-sol",
+    "codex": "gpt-6.3-astra",
     "claude": "claude-opus-5-5",
 }
 DEFAULT_REASONING_EFFORT: ReasoningEffort = "high"
 REASONING_EFFORTS: tuple[ReasoningEffort, ...] = get_args(ReasoningEffort)
+CODEX_EFFORTS_WITHOUT_PERSISTENT = tuple(effort for effort in REASONING_EFFORTS if effort != "persistent")
 # The reasoning efforts each agent provider takes, for a model the tool does not list.
 PROVIDER_REASONING_EFFORTS: dict[AgentProvider, tuple[ReasoningEffort, ...]] = {
     "codex": REASONING_EFFORTS,
@@ -93,18 +94,26 @@ class IntelligenceModel(BaseModel):
     vision: bool = Field(description="Whether the model can be shown images")
 
 
-def _model(agent_provider: AgentProvider, id: str, label: str) -> IntelligenceModel:
-    efforts = list(PROVIDER_REASONING_EFFORTS[agent_provider])
-    return IntelligenceModel(agent_provider=agent_provider, id=id, label=label, reasoning_efforts=efforts, vision=True)
+def _model(
+    agent_provider: AgentProvider, id: str, label: str, efforts: tuple[ReasoningEffort, ...] | None = None
+) -> IntelligenceModel:
+    return IntelligenceModel(
+        agent_provider=agent_provider,
+        id=id,
+        label=label,
+        reasoning_efforts=list(efforts if efforts is not None else PROVIDER_REASONING_EFFORTS[agent_provider]),
+        vision=True,
+    )
 
 
 # The models agentic capabilities support, in the order they are listed.
 INTELLIGENCE_MODELS: tuple[IntelligenceModel, ...] = (
-    _model("codex", "gpt-6.2-sol", "GPT-6.2 Sol"),
-    _model("codex", "gpt-6.2-astra", "GPT-6.2 Astra"),
-    _model("codex", "gpt-6.1-sol", "GPT-6.1 Sol"),
-    _model("codex", "gpt-6.1-terra", "GPT-6.1 Terra"),
-    _model("codex", "gpt-6-astra", "GPT-6 Astra"),
+    _model("codex", "gpt-6.3-astra", "GPT-6.3 Astra"),
+    _model("codex", "gpt-6.2-sol", "GPT-6.2 Sol", CODEX_EFFORTS_WITHOUT_PERSISTENT),
+    _model("codex", "gpt-6.2-astra", "GPT-6.2 Astra", CODEX_EFFORTS_WITHOUT_PERSISTENT),
+    _model("codex", "gpt-6.1-sol", "GPT-6.1 Sol", CODEX_EFFORTS_WITHOUT_PERSISTENT),
+    _model("codex", "gpt-6.1-terra", "GPT-6.1 Terra", CODEX_EFFORTS_WITHOUT_PERSISTENT),
+    _model("codex", "gpt-6-astra", "GPT-6 Astra", CODEX_EFFORTS_WITHOUT_PERSISTENT),
     _model("claude", "claude-opus-5-5", "Claude Opus 5.5"),
     _model("claude", "claude-sonnet-5-5", "Claude Sonnet 5.5"),
     _model("claude", "claude-fable-5-2", "Claude Fable 5.2"),
@@ -608,7 +617,7 @@ DEFAULT_OPENAI_IMAGE_MODEL = "gpt-image-2.6-sunburst"
 # region: ChatGPT images
 
 # The agent only hands the request to the image tool, which needs little reasoning.
-DEFAULT_CHATGPT_REASONING_EFFORT: ReasoningEffort = "low"
+DEFAULT_CHATGPT_REASONING_EFFORT: ReasoningEffort = "medium"
 # What stands for ChatGPT where an image model is picked, beside the OpenAI image models' IDs, since ChatGPT chooses
 # its own image model.
 CHATGPT_IMAGE_MODEL = "chatgpt"

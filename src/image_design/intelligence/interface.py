@@ -8,7 +8,15 @@ from typing import Protocol
 
 from image_design.core.skill import DISTRIBUTION, repository_url
 from image_design.intelligence.schemas import IMAGE_MEDIA_TYPES, AgentEvent, AgentRequest, AgentResult, Steering
-from image_design.schemas import AGENT_PROVIDERS, AgentProvider, ImageDesignError
+from image_design.schemas import (
+    AGENT_PROVIDERS,
+    INTELLIGENCE_MODELS,
+    PROVIDER_REASONING_EFFORTS,
+    REASONING_EFFORTS,
+    AgentProvider,
+    ImageDesignError,
+    ReasoningEffort,
+)
 from image_design.shared import state
 
 # The import each agent provider's SDK answers to; its extra is named after the agent provider.
@@ -139,6 +147,38 @@ def select_intelligence(
         model = default_models[agent_provider] if model is None else model
         return resolve_intelligence(agent_provider, model), model
     return intelligence, default_models[agent_provider or AGENT_PROVIDERS[0]] if model is None else model
+
+
+def reasoning_efforts(agent_provider: AgentProvider, model: str) -> tuple[ReasoningEffort, ...]:
+    """What `model` takes: its own efforts when the tool lists it, else every one its agent provider has."""
+    listed = next(
+        (
+            candidate
+            for candidate in INTELLIGENCE_MODELS
+            if candidate.agent_provider == agent_provider and candidate.id == model
+        ),
+        None,
+    )
+    if listed is not None:
+        return tuple(listed.reasoning_efforts)
+    return PROVIDER_REASONING_EFFORTS[agent_provider]
+
+
+def require_reasoning_effort(
+    reasoning_effort: str, agent_provider: AgentProvider | None = None, model: str | None = None
+) -> ReasoningEffort:
+    """`reasoning_effort` as its literal type; raises unless `model` takes it, or any model does when none is named."""
+    if agent_provider is None or model is None:
+        efforts, what = REASONING_EFFORTS, "a reasoning effort"
+    else:
+        efforts, what = reasoning_efforts(agent_provider, model), f"a reasoning effort {model} takes"
+    for effort in efforts:
+        if effort == reasoning_effort:
+            return effort
+    raise ImageDesignError(
+        f"{reasoning_effort!r} is not {what}. Pass one of: {', '.join(efforts)}. "
+        "`image-design list-intelligence-models` lists each model's."
+    )
 
 
 def require_showable(images: list[Path]) -> None:

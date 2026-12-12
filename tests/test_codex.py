@@ -221,10 +221,10 @@ def world(monkeypatch: pytest.MonkeyPatch) -> Callable[..., FakeWorld]:
     return install
 
 
-def request(workspace: Path | None = None, **fields: Any) -> AgentRequest:
+def request(workspace: Path | None = None, model: str = "gpt-6.1-sol", **fields: Any) -> AgentRequest:
     return AgentRequest(
         prompt="Do the work.",
-        model="gpt-6.1-sol",
+        model=model,
         workspace=HostWorkspace(path=workspace) if workspace is not None else None,
         timeout_seconds=60,
         **fields,
@@ -272,6 +272,16 @@ async def test_a_thread_gets_the_workspace_trusted_telemetry_off_and_no_agents_m
     assert options["summary"].root.value == "detailed"
     assert "output_schema" not in options
     assert fake.closed == 1
+
+
+async def test_astra_6_3_passes_persistent_to_codex(world: Callable[..., FakeWorld], tmp_path: Path) -> None:
+    fake = world(answers("done"))
+
+    run = await CodexIntelligence().start(request(tmp_path, model="gpt-6.3-astra", reasoning_effort="persistent"))
+
+    assert (await run.result()).error is None
+    assert fake.thread_options[0]["model"] == "gpt-6.3-astra"
+    assert fake.turns[0][1]["effort"].value == "persistent"
 
 
 async def test_without_a_workspace_the_agent_works_in_the_state_directory_with_the_default_effort(

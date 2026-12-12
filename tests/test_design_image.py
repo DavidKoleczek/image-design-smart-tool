@@ -192,6 +192,12 @@ async def test_a_size_or_quality_the_image_model_cannot_take_is_refused_before_i
     assert agent.runs == []
 
 
+async def test_persistent_is_refused_before_an_older_astra_starts(agent: FakeDesignAgent) -> None:
+    with pytest.raises(ImageDesignError, match=r"'persistent' is not a reasoning effort gpt-6\.2-astra takes"):
+        await designed(agent, agent_provider="codex", model="gpt-6.2-astra", reasoning_effort="persistent")
+    assert agent.runs == []
+
+
 async def test_an_image_model_the_agent_cannot_be_given_is_refused_before_it_starts(agent: FakeDesignAgent) -> None:
     with pytest.raises(ImageDesignError, match="not an image model the agent can be given"):
         await lib.design_image(prompt="A cactus.", name="cactus.png", image_model="gpt-image-1")

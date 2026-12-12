@@ -269,7 +269,7 @@ The parameters that differ:
 - `references`: A request can include at most five images, counting the image being edited.
 - `marks`: Drawn on a copy of the image. The copy is sent second, so with marks the references start at image 3. It counts toward the five images.
 - `transparent`: Ask for a transparent background.
-- `model`, `reasoning_effort`: The Codex model that runs the request, which defaults to `low` effort. This is not the image model.
+- `model`, `reasoning_effort`: The [Codex agent](#agent-providers) that passes the request to the image tool. It defaults to `gpt-6.3-astra` at `medium` effort. ChatGPT chooses the image model.
 - `intelligence`: An agent to use in place of Codex. Tests use it to pass a fake. It cannot be combined with `detach`.
 
 The result's `usage` is None, since the run counts against the ChatGPT plan rather than being billed by the token.
@@ -398,7 +398,10 @@ The agent runs on one of two agent providers. Each is installed through the extr
 - `codex`: Built on the [OpenAI Codex SDK](https://github.com/openai/codex/tree/main/sdk/python). It uses the user's Codex sign-in and `~/.codex/config.toml`.
 - `claude`: Built on the [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-python). It uses the user's Claude Code settings and credentials: `ANTHROPIC_API_KEY`, or a cloud provider's. Its shell is Bash, which Claude Code runs through Git Bash on Windows; on Windows without Git Bash, found where Claude Code looks for it, the agent gets Claude Code's PowerShell tool in its place.
 
-`list_intelligence_models` returns the models to choose from and the reasoning efforts each one accepts. Both agents run at `high` effort by default:
+Codex defaults to GPT-6.3 Astra (`gpt-6.3-astra`). For long tasks with this model, pass `reasoning_effort="persistent"`.
+`design_image` and `draw_svg_image` default to `high` effort with either provider. `generate_chatgpt_image` defaults to `medium`.
+
+`list_intelligence_models` returns the models to choose from and the reasoning efforts each one accepts.
 
 ```python
 def list_intelligence_models(structured: bool = False) -> str | IntelligenceModels

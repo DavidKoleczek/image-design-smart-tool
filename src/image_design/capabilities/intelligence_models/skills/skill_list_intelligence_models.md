@@ -1,5 +1,6 @@
 `list-intelligence-models` lists the models that are available for agentic capabilities.
 Pass your choice to an agentic capability as `--agent-provider`, `--model`, and `--reasoning-effort`.
+For long tasks, GPT-6.3 Astra also takes `--reasoning-effort persistent`.
 
 ```bash
 image-design list-intelligence-models
@@ -27,8 +28,15 @@ provider, its ID (pass it as `--model`), its label, the reasoning efforts it tak
 when it can be shown images.
 
 ```
-Default: --agent-provider codex --model gpt-6.1-sol --reasoning-effort medium
+Default: --agent-provider codex --model gpt-6.3-astra --reasoning-effort high
 
+- codex gpt-6.3-astra (GPT-6.3 Astra): low, medium, high, xhigh, max, ultra, persistent; vision
+- codex gpt-6.2-sol (GPT-6.2 Sol): low, medium, high, xhigh, max, ultra; vision
+- codex gpt-6.2-astra (GPT-6.2 Astra): low, medium, high, xhigh, max, ultra; vision
 - codex gpt-6.1-sol (GPT-6.1 Sol): low, medium, high, xhigh, max, ultra; vision
+- codex gpt-6.1-terra (GPT-6.1 Terra): low, medium, high, xhigh, max, ultra; vision
+- codex gpt-6-astra (GPT-6 Astra): low, medium, high, xhigh, max, ultra; vision
 - claude claude-opus-5-5 (Claude Opus 5.5): low, medium, high, xhigh, max; vision
+- claude claude-sonnet-5-5 (Claude Sonnet 5.5): low, medium, high, xhigh, max; vision
+- claude claude-fable-5-2 (Claude Fable 5.2): low, medium, high, xhigh, max; vision
 ```

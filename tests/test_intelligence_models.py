@@ -7,13 +7,10 @@ import pytest
 from typer.testing import CliRunner
 
 from image_design import lib
-from image_design.capabilities.intelligence_models.intelligence_models import (
-    describe,
-    reasoning_efforts,
-    require_reasoning_effort,
-)
+from image_design.capabilities.intelligence_models.intelligence_models import describe
 from image_design.cli import app
 from image_design.intelligence import interface
+from image_design.intelligence.interface import reasoning_efforts, require_reasoning_effort
 from image_design.schemas import (
     AGENT_PROVIDERS,
     DEFAULT_INTELLIGENCE_MODELS,
@@ -105,6 +102,16 @@ def test_the_command_says_so_when_no_agent_provider_is_installed(monkeypatch: py
 
     assert result.exit_code == 0
     assert result.output.splitlines()[-1] == "No agent provider is installed, so no models are listed."
+
+
+def test_only_astra_6_3_offers_persistent_among_the_listed_models(monkeypatch: pytest.MonkeyPatch) -> None:
+    only_installed(monkeypatch, *AGENT_PROVIDERS)
+    listing = lib.list_intelligence_models(structured=True)
+
+    assert listing.default.model == "gpt-6.3-astra"
+    [astra] = [model for model in listing.models if "persistent" in model.reasoning_efforts]
+    assert (astra.agent_provider, astra.id, astra.vision) == ("codex", "gpt-6.3-astra", True)
+    assert require_reasoning_effort("persistent", "codex", "future-model") == "persistent"
 
 
 def test_a_model_the_tool_does_not_list_takes_every_effort_its_agent_provider_has() -> None:

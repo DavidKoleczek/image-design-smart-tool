@@ -442,10 +442,10 @@ def git_bash() -> Path | None:
 def claude_options(request: AgentRequest) -> ClaudeAgentOptions:
     """The options one run's Claude Code process starts with."""
     effort = request.reasoning_effort
-    if effort == "ultra":
+    if effort in ("ultra", "persistent"):
         raise ImageDesignError(
-            "Claude models take no 'ultra' reasoning effort; their highest is 'max'. Pass --reasoning-effort max "
-            "(reasoning_effort='max'), or pick a codex model, which takes 'ultra'."
+            f"Claude models do not take {effort!r} reasoning effort. Pass --reasoning-effort max "
+            f"(reasoning_effort='max'), or pick a Codex model that takes {effort!r}."
         )
     tools: list[str]
     if request.workspace is not None:

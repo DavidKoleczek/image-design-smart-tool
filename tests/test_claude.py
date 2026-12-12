@@ -769,7 +769,11 @@ async def test_a_writable_workspace_adds_the_file_writing_tools(
 
 @pytest.mark.parametrize(
     ("fields", "named"),
-    [({"reasoning_effort": "ultra"}, "'max'"), ({"generated_images": Path("made")}, "no tool that makes images")],
+    [
+        ({"reasoning_effort": "ultra"}, "'max'"),
+        ({"reasoning_effort": "persistent"}, "'max'"),
+        ({"generated_images": Path("made")}, "no tool that makes images"),
+    ],
 )
 async def test_a_request_claude_cannot_take_is_refused_before_claude_code_starts(
     world: Callable[..., FakeWorld], fields: dict[str, Any], named: str

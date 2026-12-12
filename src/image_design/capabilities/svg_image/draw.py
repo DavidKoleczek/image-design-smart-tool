@@ -13,9 +13,16 @@ from pydantic import BaseModel
 
 from image_design.capabilities.svg_image import build, measure, prompting
 from image_design.capabilities.svg_image.runs import SvgDetachedRun, SvgInProcessRun, SvgRun
-from image_design.intelligence.interface import AgentRun, Intelligence, resolve_agent_provider, select_intelligence
+from image_design.intelligence.interface import (
+    AgentRun,
+    Intelligence,
+    require_reasoning_effort,
+    resolve_agent_provider,
+    select_intelligence,
+)
 from image_design.intelligence.schemas import AgentRequest, HostWorkspace, Steering
 from image_design.schemas import (
+    AGENT_PROVIDERS,
     DEFAULT_INTELLIGENCE_MODELS,
     DEFAULT_REASONING_EFFORT,
     DEFAULT_SVG_CANVAS,
@@ -151,6 +158,7 @@ async def start(request: SvgImageRequest, intelligence: Intelligence | None = No
         if intelligence is None:
             provider = resolve_agent_provider(provider)
         intelligence, model = select_intelligence(intelligence, provider, request.model, DEFAULT_INTELLIGENCE_MODELS)
+        require_reasoning_effort(request.reasoning_effort, provider or AGENT_PROVIDERS[0], model)
         if not image.path.is_file() and request.marks:
             raise invalid(
                 f"There is no image named {image.name} to edit, so marks cannot be used. Leave them out to draw the "

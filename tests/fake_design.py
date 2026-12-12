@@ -171,7 +171,11 @@ def fake_designer(monkeypatch: pytest.MonkeyPatch, state: Path) -> FakeDesignAge
     """The agent provider faked, with what it is given written to `state`, for as long as `monkeypatch` lasts."""
     fake = FakeDesignAgent()
     monkeypatch.setattr(design, "resolve_agent_provider", lambda provider: provider or "claude")
-    monkeypatch.setattr(design, "select_intelligence", lambda intelligence, *_: (intelligence or fake, "fake-model"))
+    monkeypatch.setattr(
+        design,
+        "select_intelligence",
+        lambda intelligence, provider, model, defaults: (intelligence or fake, model or "fake-model"),
+    )
     monkeypatch.setattr(tooling, "state_directory", lambda: state)
     monkeypatch.setattr(runs, "POLL_SECONDS", 0.01)
     return fake

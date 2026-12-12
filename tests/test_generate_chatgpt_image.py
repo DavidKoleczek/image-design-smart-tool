@@ -170,7 +170,7 @@ async def test_an_image_is_created_then_edited_with_marks_and_a_reference_and_ea
 
     creating, editing = agent.runs
     assert creating.request.model == DEFAULT_INTELLIGENCE_MODELS["codex"]
-    assert creating.request.reasoning_effort == "low"
+    assert creating.request.reasoning_effort == "medium"
     assert (creating.request.workspace, creating.request.images) == (None, [])
     assert "-----\nA paper-cut cactus.\n-----" in creating.request.prompt
     assert "transparent_background: true" in creating.request.prompt
@@ -205,6 +205,7 @@ async def test_an_image_is_created_then_edited_with_marks_and_a_reference_and_ea
         ({"references": [Path("broken.svg")]}, "is an SVG that could not be rendered"),
         ({"references": [Path("notes.txt")]}, "is not an image the tool can read"),
         ({"reasoning_effort": "extreme"}, "reasoning_effort"),
+        ({"model": "gpt-6.2-astra", "reasoning_effort": "persistent"}, "a reasoning effort gpt-6.2-astra takes"),
         ({"detach": True}, "cannot be used by a detached run"),
         ({"signed_in_with_an_api_key": True}, "signed in with an API key"),
     ],
@@ -273,12 +274,16 @@ async def test_a_request_preview_is_what_the_agent_is_then_asked_and_starts_no_a
     Path("palette.svg").write_text(SWATCH, encoding="utf-8")
     edit: dict[str, Any] = {"prompt": "Make the pot blue.", "name": "cactus.png", "references": [Path("palette.svg")]}
     creating = lib.preview_chatgpt_image_request("A paper-cut cactus.", name="cactus.png", transparent=True)
+    with pytest.raises(ImageDesignError, match=r"a reasoning effort gpt-6\.2-sol takes"):
+        lib.preview_chatgpt_image_request(
+            "A cactus.", name="cactus.png", model="gpt-6.2-sol", reasoning_effort="persistent"
+        )
     with pytest.raises(ImageDesignError, match="only PNG images"):
         lib.preview_chatgpt_image_request("A cactus.", name="cactus.jpg")
     started = len(agent.runs)
     await made(agent, prompt="A paper-cut cactus.", name="cactus.png", transparent=True)
-    editing = lib.preview_chatgpt_image_request(marks=[CACTUS], reasoning_effort="medium", **edit)
-    await made(agent, marks=[CACTUS], reasoning_effort="medium", **edit)
+    editing = lib.preview_chatgpt_image_request(marks=[CACTUS], reasoning_effort="low", **edit)
+    await made(agent, marks=[CACTUS], reasoning_effort="low", **edit)
 
     asked = agent.runs[-1].request
     assert (started, len(agent.runs)) == (0, 2)
@@ -287,7 +292,7 @@ async def test_a_request_preview_is_what_the_agent_is_then_asked_and_starts_no_a
     assert creating.parameters == {
         "transparent_background": True,
         "codex_model": DEFAULT_INTELLIGENCE_MODELS["codex"],
-        "reasoning_effort": "low",
+        "reasoning_effort": "medium",
     }
     # The images are in the order the image tool gets them: the image, its marked copy, then the references.
     assert editing.images == [
@@ -296,6 +301,7 @@ async def test_a_request_preview_is_what_the_agent_is_then_asked_and_starts_no_a
         ImageRequestImage(role="reference", path=Path("palette.svg")),
     ]
     assert len(sent_paths(asked)) == len(editing.images)
+    assert asked.reasoning_effort == "low"
     assert f"-----\n{editing.prompt}\n-----" in asked.prompt
     assert editing.added == f"{MARKS_NOTE}\n- Mark 1 is a red circle: this pot"
     assert editing.parameters == {

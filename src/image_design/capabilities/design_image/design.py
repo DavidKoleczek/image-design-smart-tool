@@ -19,9 +19,16 @@ from pydantic import BaseModel
 
 from image_design.capabilities.design_image import prompting, told, tooling
 from image_design.capabilities.design_image.runs import DesignDetachedRun, DesignInProcessRun, DesignRun
-from image_design.intelligence.interface import AgentRun, Intelligence, resolve_agent_provider, select_intelligence
+from image_design.intelligence.interface import (
+    AgentRun,
+    Intelligence,
+    require_reasoning_effort,
+    resolve_agent_provider,
+    select_intelligence,
+)
 from image_design.intelligence.schemas import AgentRequest, HostWorkspace, Steering
 from image_design.schemas import (
+    AGENT_PROVIDERS,
     CHATGPT_IMAGE_MODEL,
     DEFAULT_INTELLIGENCE_MODELS,
     DEFAULT_REASONING_EFFORT,
@@ -200,6 +207,7 @@ async def start(request: DesignImageRequest, intelligence: Intelligence | None =
         if intelligence is None:
             provider = resolve_agent_provider(provider)
         intelligence, model = select_intelligence(intelligence, provider, request.model, DEFAULT_INTELLIGENCE_MODELS)
+        require_reasoning_effort(request.reasoning_effort, provider or AGENT_PROVIDERS[0], model)
         version, looking_at = _looking_at(image, request)
         shown, given, recorded = _prepare(request, sent, image, looking_at, folder)
         session = _session(image, resumed, run_id)

@@ -10,7 +10,7 @@ import sys
 
 from pydantic import BaseModel
 
-from image_design.intelligence.interface import AgentRun, Intelligence, select_intelligence
+from image_design.intelligence.interface import AgentRun, Intelligence, require_reasoning_effort, select_intelligence
 from image_design.intelligence.schemas import AgentRequest
 from image_design.schemas import (
     CHATGPT_IMAGE_MODEL,
@@ -306,6 +306,7 @@ async def _follow(agent: AgentRun, run: ImageRunRecord, output: RunOutput) -> No
 def _require_arguments(request: ChatGPTImageRequest) -> None:
     """Raise for arguments the image tool cannot take, before anything is kept or sent."""
     name = request.name
+    require_reasoning_effort(request.reasoning_effort, "codex", request.model or DEFAULT_INTELLIGENCE_MODELS["codex"])
     if not request.prompt.strip():
         raise invalid("The prompt is empty. Say what to make, or what to change.", name)
     if request.timeout_seconds <= 0:

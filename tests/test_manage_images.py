@@ -578,7 +578,7 @@ def test_the_methods_say_what_each_takes_and_what_is_left_to_set_up(monkeypatch:
     assert (ready.chatgpt.formats, ready.chatgpt.max_images, ready.chatgpt.default_reasoning_effort) == (
         [".png"],
         5,
-        "low",
+        "medium",
     )
     assert {model.agent_provider for model in ready.chatgpt.models} == {"codex"}
     assert ready.chatgpt.default_model in [model.id for model in ready.chatgpt.models]
