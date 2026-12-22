@@ -88,7 +88,14 @@ export type Call = {
 
 /** What a message was given besides its text: a mark on the drawing, or a reference. */
 export type Chip =
-  | { kind: "mark"; number: number; color: MarkColor; shape: string }
+  | {
+      kind: "mark";
+      number: number;
+      color: MarkColor;
+      shape: string;
+      /** What was written at it, "" for nothing. */
+      note: string;
+    }
   | { kind: "reference"; path: string; label: string };
 
 /** What an image in an image call is sent as. */
@@ -222,6 +229,7 @@ function markChips(marks: unknown): Chip[] {
     number: index + 1,
     color: MARK_COLORS.find((each) => each.id === mark.color)?.id ?? "red",
     shape: text(mark.shape) ?? "mark",
+    note: text(mark.note) ?? "",
   }));
 }
 

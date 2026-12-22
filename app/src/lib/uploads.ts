@@ -37,6 +37,16 @@ export async function uploadFile(
   }
 }
 
+/** An image file whole, as a data URL. */
+export function urlOf(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error ?? new Error("Not read."));
+    reader.readAsDataURL(file);
+  });
+}
+
 /** A small copy of an image file, as a data URL, since the view can show nothing from a `blob:` URL. */
 export async function thumbOf(file: File): Promise<string | null> {
   try {

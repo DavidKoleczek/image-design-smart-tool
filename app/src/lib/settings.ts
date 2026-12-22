@@ -1,6 +1,11 @@
 import { useSyncExternalStore } from "react";
 
-import { readAppSettings, saveAppSettings, type AppSettings } from "@/lib/api";
+import {
+  readAppSettings,
+  saveAppSettings,
+  type AppSettings,
+  type DialogSize,
+} from "@/lib/api";
 import { keep } from "@/lib/kept";
 import { setThemePreference } from "@/lib/theme";
 
@@ -8,6 +13,7 @@ import { setThemePreference } from "@/lib/theme";
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: "system",
   images_view: "details",
+  images_sort: "name",
   advanced: false,
   wide: {
     images: { size: null, open: true },
@@ -17,6 +23,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     images: { size: null, open: true },
     request: { size: null, open: true },
   },
+  dialogs: {},
 };
 
 const store = keep<AppSettings>({
@@ -33,18 +40,32 @@ export const loadSettings = store.load;
 /** Change the settings at once, and save them once the person stops changing them. */
 export const updateSettings = store.update;
 
+/** Keep the size the person gave the dialog named `name`; null for its own. */
+export function keepDialogSize(name: string, size: DialogSize | null) {
+  updateSettings((current) => {
+    const dialogs = { ...current.dialogs };
+    if (size === null) {
+      delete dialogs[name];
+    } else {
+      dialogs[name] = size;
+    }
+    return { ...current, dialogs };
+  });
+}
+
 // Another app open on this machine may have changed them, which shows here once this one gets focus.
 window.addEventListener("focus", () => void store.load());
 
 const resetListeners = new Set<() => void>();
 let resets = 0;
 
-/** Put every pane back to its default size, open. */
+/** Put every pane back to its default size, open, and every dialog back to its own size. */
 export function resetLayout() {
   updateSettings((current) => ({
     ...current,
     wide: DEFAULT_SETTINGS.wide,
     medium: DEFAULT_SETTINGS.medium,
+    dialogs: DEFAULT_SETTINGS.dialogs,
   }));
   resets += 1;
   for (const listener of resetListeners) {

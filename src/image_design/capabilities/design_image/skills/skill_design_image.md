@@ -25,8 +25,9 @@ run = await design_image(prompt="Less detail: no flower buds or spines.", name="
 result = await run.result()
 ```
 
-`marks.json` holds a list of marks, as for `generate-openai-image`. The agent is shown the image with them drawn on,
-and gets them as a file it can pass on with `--marks`.
+`marks.json` holds a list of marks, as for `generate-openai-image`. The agent is shown the image on its own and with the
+marks drawn on, and is told the `note` of each, which can say what to change there. It also gets the marks without their
+notes as a file it can pass on with `--marks`.
 
 ## Arguments
 

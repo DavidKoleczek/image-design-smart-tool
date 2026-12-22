@@ -53,7 +53,6 @@ const SAVE_STATE_TOOL = "save_app_state";
 const READ_WORKSPACES_TOOL = "read_app_workspaces";
 const OPEN_WORKSPACE_TOOL = "open_app_workspace";
 const CHOOSE_WORKSPACE_TOOL = "choose_app_workspace";
-const CREATE_WORKSPACE_TOOL = "create_app_workspace";
 const FORGET_WORKSPACE_TOOL = "forget_app_workspace";
 const READ_FOLDERS_TOOL = "read_app_folders";
 const OPEN_FOLDER_TOOL = "open_app_folder";
@@ -243,8 +242,6 @@ export type AppWorkspaces = {
   current: string | null;
   /** Newest first. */
   recent: RecentWorkspace[];
-  /** Where a new workspace is made unless another folder is picked. */
-  new_in: string;
 };
 
 /** `PaneLayout` in schemas.py. */
@@ -256,13 +253,22 @@ export type AppLayout = { images: PaneLayout; request: PaneLayout };
 /** `ImagesView` in schemas.py: Your images as a file tree with columns, or as a grid of previews. */
 export type ImagesView = "details" | "grid";
 
+/** `ImagesSort` in schemas.py: Your images by name, or the latest changed first. */
+export type ImagesSort = "name" | "latest";
+
+/** `DialogSize` in schemas.py: in pixels, null for the dialog's own. */
+export type DialogSize = { width: number | null; height: number | null };
+
 /** `AppSettings` in schemas.py. */
 export type AppSettings = {
   theme: "system" | "light" | "dark";
   images_view: ImagesView;
+  images_sort: ImagesSort;
   advanced: boolean;
   wide: AppLayout;
   medium: AppLayout;
+  /** The dialogs the person resized, by the name each has in the view. */
+  dialogs: Record<string, DialogSize>;
 };
 
 /** `AppMethod` in schemas.py: an image model, or drawing an SVG. */
@@ -406,6 +412,8 @@ export type SentMark = {
   /** For a sketch of several strokes, each stroke after the first. */
   strokes?: [number, number][][];
   color: string;
+  /** What the person wrote at it. */
+  note?: string;
   /** Whether its number is drawn beside it; not by default. */
   numbered?: boolean;
 };
@@ -1168,27 +1176,19 @@ export async function openAppWorkspace(path: string): Promise<AppWorkspaces> {
   })) as AppWorkspaces;
 }
 
-/** Ask the person for a workspace in their folder dialog, or with `parent` for a folder to make one in; null if they cancel. */
+/**
+ * Ask the person for a workspace in their folder dialog, or with `isNew` for a new one, whose folder they pick or make
+ * there; null if they cancel.
+ */
 export async function chooseAppWorkspace(
-  parent = false,
+  isNew: boolean,
 ): Promise<string | null> {
   const structured = await structuredFrom(
     CHOOSE_WORKSPACE_TOOL,
-    parent ? { parent } : {},
+    { new: isNew },
     DIALOG_TIMEOUT_MS,
   );
   return (structured.path as string | null) ?? null;
-}
-
-/** Make the folder `name` in `parent` as a new workspace, and show it. */
-export async function createAppWorkspace(
-  name: string,
-  parent: string,
-): Promise<AppWorkspaces> {
-  return (await structuredFrom(CREATE_WORKSPACE_TOOL, {
-    name,
-    parent,
-  })) as AppWorkspaces;
 }
 
 /** Drop the workspace at `path` from those offered, leaving its folder as it is. */

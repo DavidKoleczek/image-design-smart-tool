@@ -8,7 +8,7 @@ metadata:
 
 # Dependency update
 
-All dependencies have a cooldown time. `exclude-newer = "5 days"` under `[tool.uv]` in `pyproject.toml`, and `minimumReleaseAge: 7200` (minutes) in `app/pnpm-workspace.yaml`. `exclude-newer-package` exempts the OpenAI packages it lists, so take their newest release. Cargo does not have a cooldown setting, so `crate-ages.py` beside this skill checks the Windows app's crates against the same 5 days.
+All dependencies have a cooldown time. `exclude-newer = "5 days"` under `[tool.uv]` in `pyproject.toml`, and `minimumReleaseAge: 7200` (minutes) in `app/pnpm-workspace.yaml`. `exclude-newer-package` exempts the OpenAI and Anthropic packages it lists, so take their newest release. Cargo does not have a cooldown setting, so `crate-ages.py` beside this skill checks the Windows app's crates against the same 5 days.
 Report every major version upgrade, such as `1.x` to `2.x` or `2.x` to `3.x`, and check whether dependency and peer ranges allow it. Keep the dependency on its current major unless the user approves the upgrade.
 
 ## Python

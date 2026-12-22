@@ -333,10 +333,7 @@ def _prepare(
         if request.marks:
             marked = write(inputs / MARKED, marking.drawn(view.read_bytes(), request.marks))
             shown.append(marked)
-            marks_file = inputs / MARKS
-            marks_file.write_text(
-                json.dumps([mark.model_dump(mode="json") for mark in request.marks], indent=2), encoding="utf-8"
-            )
+            marks_file = _write_marks(inputs / MARKS, request.marks)
         if request.mask is not None:
             mask = write(inputs / MASK, pictures.png(request.mask))
     given = write_references(sent, inputs)
@@ -350,6 +347,13 @@ def _prepare(
         recorded["mask"] = mask.relative_to(folder).as_posix()
     told_of = prompting.given(request.marks, marked, marks_file, mask, given)
     return shown, told_of + prompting.picked(request.size, request.quality), recorded
+
+
+def _write_marks(path: Path, marks: list[Mark]) -> Path:
+    """Write the marks as `--marks` takes them, without their notes, which the agent is told instead."""
+    alone = [mark.model_dump(mode="json", exclude={"note"}) for mark in marks]
+    path.write_text(json.dumps(alone, indent=2), encoding="utf-8")
+    return path
 
 
 async def _work(context: Context, output: RunOutput) -> None:
@@ -460,10 +464,7 @@ async def _deliver_one(
     if given.marks and image.path.is_file():
         marked = write(folder / MARKED, marking.drawn(pictures.fitted_png(image.path, SHOWN_EDGE), given.marks))
         shown.insert(0, marked)
-        marks_file = folder / MARKS
-        marks_file.write_text(
-            json.dumps([mark.model_dump(mode="json") for mark in given.marks], indent=2), encoding="utf-8"
-        )
+        marks_file = _write_marks(folder / MARKS, given.marks)
     error: str | None = None
     try:
         told_of = prompting.given(given.marks, marked, marks_file, None, attached)

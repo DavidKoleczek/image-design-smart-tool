@@ -32,7 +32,7 @@ from image_design.intelligence.schemas import AgentEvent, AgentRequest, HostWork
 from image_design.schemas import DEFAULT_REASONING_EFFORT, ImageDesignError
 
 SESSION = "fake-session"
-MODEL = "claude-sonnet-5-5"
+MODEL = "claude-sonnet-5-6"
 
 
 def model_usage(cost: float) -> ModelUsage:
@@ -407,14 +407,14 @@ async def test_usage_names_the_model_claude_code_reports_when_the_request_s_is_n
 ) -> None:
     def script(client: FakeClient, sent: dict[str, Any]) -> None:
         answer = result()
-        answer.model_usage = {"claude-opus-5-5": model_usage(0.02)}
+        answer.model_usage = {"claude-opus-5-6": model_usage(0.02)}
         client.push(echo(sent), answer)
 
     world(script)
 
     events = await collect(await ClaudeIntelligence().start(request()))
 
-    assert events[0].data["model"] == "claude-opus-5-5"
+    assert events[0].data["model"] == "claude-opus-5-6"
 
 
 async def test_steering_while_the_agent_works_is_a_streamed_message_answered_in_the_same_result(

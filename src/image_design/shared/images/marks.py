@@ -10,7 +10,7 @@ from image_design.schemas import ImageDesignError, Mark
 # The shapes drawn from two points; a sketch takes as many as it has.
 TWO_POINT_SHAPES = ("circle", "box", "arrow")
 # A mark's number is on a badge this many of its lines tall, in a font this share of the badge, as the app draws it.
-BADGE = 6
+BADGE = 7.2
 BADGE_FONT = 0.62
 # The app's ink for a number on a badge too light for white to read on, such as yellow.
 DARK_INK = (18, 22, 28)
@@ -88,13 +88,17 @@ def drawn(image: bytes, marks: list[Mark]) -> bytes:
 
 
 def describe(marks: list[Mark]) -> str:
-    """One line per mark, numbered as the marks are given, saying so when its number is drawn, with its note."""
+    """One line per mark, a sentence, numbered as the marks are given, saying so when its number is drawn, with its
+    note."""
     lines = []
     for number, mark in enumerate(marks, 1):
         what = f"Mark {number} is a {mark.color} {mark.shape}"
         if mark.numbered:
             what += f" with a {number} beside it"
-        lines.append(f"- {what}: {mark.note}" if mark.note else f"- {what}.")
+        # A note of several lines would read as several marks.
+        if note := " ".join(mark.note.split()):
+            what += f": {note}"
+        lines.append(f"- {what}" if what.endswith((".", "!", "?")) else f"- {what}.")
     return "\n".join(lines)
 
 

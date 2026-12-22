@@ -45,6 +45,7 @@ export function CallDialog({
             </span>
           )
         }
+        resizes="call"
         className="sm:max-w-200"
       >
         {call && (
@@ -57,7 +58,7 @@ export function CallDialog({
               {images.map((image, index) => (
                 <div key={index} className="flex min-w-0 items-center gap-2.5">
                   {BESIDE.includes(image.role) ? (
-                    <span className="grid size-10 shrink-0 place-items-center rounded-sm border border-line bg-field text-ink-muted">
+                    <span className="grid size-16 shrink-0 place-items-center rounded-sm border border-line bg-field text-ink-muted">
                       <Icon name={ROLE_ICONS[image.role]} size={20} />
                     </span>
                   ) : (
@@ -65,7 +66,7 @@ export function CallDialog({
                       path={image.path}
                       label={fileName(image.path)}
                       onExpand={() => setShown(image.path)}
-                      className="size-10"
+                      className="size-16"
                     />
                   )}
                   <div className="min-w-0">

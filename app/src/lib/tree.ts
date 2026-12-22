@@ -3,7 +3,7 @@ import { baseName, byName, folderOf } from "@/lib/paths";
 /** A file or a folder, by its path with forward slashes from the top of what the tree shows. */
 export type Entry = { path: string; folder: boolean };
 
-/** A folder with the folders and the files directly in it, each in name order. The top has the path "". */
+/** A folder with the folders and the files directly in it, each in the tree's order. The top has the path "". */
 export type Folder = {
   path: string;
   name: string;
@@ -25,8 +25,14 @@ export function matching(entries: Entry[], query: string): Entry[] {
     : entries;
 }
 
-/** The entries as a tree. A folder that only a file's path names is in it as well. */
-export function folderTree(entries: Entry[]): Folder {
+/**
+ * The entries as a tree. A folder that only a file's path names is in it as well. Each folder is in name order, or
+ * given `changed`, when each file last did, the latest first, with a folder as late as the latest file inside it.
+ */
+export function folderTree(
+  entries: Entry[],
+  changed?: (file: string) => number,
+): Folder {
   const root: Folder = { path: "", name: "", folders: [], files: [] };
   const folders = new Map<string, Folder>([["", root]]);
   const folder = (path: string): Folder => {
@@ -46,9 +52,34 @@ export function folderTree(entries: Entry[]): Folder {
       folder(folderOf(entry.path)).files.push(entry.path);
     }
   }
+  const times = new Map<string, number>();
+  if (changed) {
+    const timed = (each: Folder): number => {
+      for (const file of each.files) {
+        times.set(file, changed(file));
+      }
+      const latest = Math.max(
+        0,
+        ...each.files.map((file) => times.get(file) ?? 0),
+        ...each.folders.map(timed),
+      );
+      times.set(each.path, latest);
+      return latest;
+    };
+    timed(root);
+  }
+  // Without times, or between two of the same time, by name.
+  const compare = (a: string, b: string) => {
+    const [first, second] = [times.get(a) ?? 0, times.get(b) ?? 0];
+    return first === second
+      ? byName(baseName(a), baseName(b))
+      : second > first
+        ? 1
+        : -1;
+  };
   for (const each of folders.values()) {
-    each.folders.sort((a, b) => byName(a.name, b.name));
-    each.files.sort((a, b) => byName(baseName(a), baseName(b)));
+    each.folders.sort((a, b) => compare(a.path, b.path));
+    each.files.sort(compare);
   }
   return root;
 }
@@ -77,6 +108,11 @@ export function rowsOf(
       open: false,
     })),
   ];
+}
+
+/** Whether all a folder has directly in it is other folders. */
+export function onlyFolders(folder: Folder): boolean {
+  return folder.files.length === 0 && folder.folders.length > 0;
 }
 
 /** Every folder, the top first and then each with the folders in it, in the order the tree shows them. */

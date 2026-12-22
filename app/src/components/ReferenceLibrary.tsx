@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 
+import { FolderButtons } from "@/components/explorer/FolderButtons";
 import { ReferencePreview } from "@/components/ReferencePreview";
 import { ReferenceThumb } from "@/components/ReferenceThumb";
 import { Button } from "@/components/ui/button";
@@ -174,7 +175,9 @@ function Tile({
   onExpand,
 }: Shown) {
   return (
-    <li className="group relative min-w-0">
+    // Skipped while scrolled out of view, so a folder of hundreds keeps up as the dialog is resized. The margin leaves
+    // room for the ring of one that is picked.
+    <li className="group relative min-w-0 [contain-intrinsic-size:auto_210px] [content-visibility:auto] [overflow-clip-margin:4px]">
       <button
         type="button"
         aria-pressed={picked}
@@ -191,6 +194,7 @@ function Tile({
       >
         <ReferenceThumb
           reference={entry}
+          whole
           className="size-full rounded-none border-0"
         />
         {picked && (
@@ -310,16 +314,35 @@ function FolderRow({
   );
 }
 
-/** What heads a folder's images in the grid, as in the grid of your images. */
-function FolderHeading({ path }: { path: string }) {
+/** What heads a folder's images in the grid, and opens and closes it, as in the grid of your images. */
+function FolderHeading({
+  path,
+  open,
+  onToggle,
+}: {
+  path: string;
+  open: boolean;
+  onToggle: () => void;
+}) {
   const above = folderOf(path);
   return (
-    <h3 className="mb-1.5 flex h-6 items-center gap-1.5 mono-annotation whitespace-nowrap text-ink-muted">
-      <Icon name="folder" />
-      <span title={path} className="flex min-w-0 truncate">
-        {above && <span className="truncate">{above}/</span>}
-        <span className="shrink-0">{baseName(path)}</span>
-      </span>
+    <h3>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={onToggle}
+        className="flex h-6 w-full cursor-default items-center gap-1.5 rounded-sm mono-annotation whitespace-nowrap text-ink-muted outline-none hover:bg-hover focus-visible:bg-hover"
+      >
+        <Icon
+          name="chevron"
+          className={cn("transition-transform", !open && "-rotate-90")}
+        />
+        <Icon name="folder" />
+        <span title={path} className="flex min-w-0 truncate">
+          {above && <span className="truncate">{above}/</span>}
+          <span className="shrink-0">{baseName(path)}</span>
+        </span>
+      </button>
     </h3>
   );
 }
@@ -554,15 +577,15 @@ export function ReferenceLibrary({
   const byAt = new Map(shownPlaced.map(({ entry, at }) => [at, entry]));
   const closed = needle ? NONE : (closedIn.get(shows) ?? NONE);
   const rows = tree ? rowsOf(tree, closed) : [];
-  const groups = tree
-    ? foldersOf(tree).filter((folder) => folder.files.length > 0)
-    : [];
+  const folders = tree ? foldersOf(tree) : [];
+  const groups = folders.filter((folder) => folder.files.length > 0);
+  const isOpen = (path: string) => !closed.has(path);
   // What the arrows step through once one is shown large: the files in the order they show.
   const order = !tree
     ? shown
     : (asList
         ? rows.filter((row) => !row.folder).map((row) => row.path)
-        : groups.flatMap((folder) => folder.files)
+        : groups.flatMap((folder) => (isOpen(folder.path) ? folder.files : []))
       ).flatMap((at) => byAt.get(at) ?? []);
   const nested = tree !== null && tree.folders.length > 0;
   const toggleFolder = (path: string) =>
@@ -573,6 +596,15 @@ export function ReferenceLibrary({
       }
       return new Map(before).set(shows, folders);
     });
+  const toggleFolders = (open: boolean) =>
+    setClosedIn((before) =>
+      new Map(before).set(
+        shows,
+        new Set(
+          open ? [] : folders.map((folder) => folder.path).filter(Boolean),
+        ),
+      ),
+    );
 
   const picked = new Set(references.map((reference) => reference.path));
   const blockedOf = (entry: ReferenceEntry) =>
@@ -640,7 +672,7 @@ export function ReferenceLibrary({
   );
 
   const tiles = (list: { entry: ReferenceEntry; at?: string }[]) => (
-    <ul className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-2.5">
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(176px,1fr))] gap-3">
       {list.map(({ entry, at }) => (
         <Tile key={entry.path} {...entryProps(entry, at)} />
       ))}
@@ -649,8 +681,12 @@ export function ReferenceLibrary({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="References" className="sm:max-w-240">
-        <div className="flex h-[min(56rem,calc(100dvh-7.5rem))] min-h-0 max-sm:h-auto max-sm:flex-1">
+      <DialogContent
+        title="References"
+        resizes="references"
+        className="sm:h-[min(64rem,100%)] sm:max-w-300"
+      >
+        <div className="flex min-h-0 flex-1">
           <nav
             aria-label="Library"
             className="flex w-44 shrink-0 flex-col overflow-y-auto border-r border-line p-1"
@@ -770,6 +806,17 @@ export function ReferenceLibrary({
                   <Icon name={asList ? "grid" : "list"} />
                 </Button>
               </Tooltip>
+              <FolderButtons
+                shown={
+                  asList
+                    ? rows.filter((row) => row.folder).map((row) => row.open)
+                    : groups
+                        .filter((folder) => folder.path)
+                        .map((folder) => isOpen(folder.path))
+                }
+                searching={needle !== ""}
+                onToggleAll={toggleFolders}
+              />
             </header>
             {error && (
               <Notice className="m-2" onDismiss={() => setError(null)}>
@@ -838,14 +885,24 @@ export function ReferenceLibrary({
               ) : tree ? (
                 <div className="flex flex-col gap-4">
                   {groups.map((folder) => (
-                    <section key={folder.path}>
-                      {folder.path && <FolderHeading path={folder.path} />}
-                      {tiles(
-                        folder.files.flatMap((at) => {
-                          const entry = byAt.get(at);
-                          return entry ? [{ entry, at }] : [];
-                        }),
+                    <section
+                      key={folder.path}
+                      className="flex flex-col gap-1.5"
+                    >
+                      {folder.path && (
+                        <FolderHeading
+                          path={folder.path}
+                          open={isOpen(folder.path)}
+                          onToggle={() => toggleFolder(folder.path)}
+                        />
                       )}
+                      {isOpen(folder.path) &&
+                        tiles(
+                          folder.files.flatMap((at) => {
+                            const entry = byAt.get(at);
+                            return entry ? [{ entry, at }] : [];
+                          }),
+                        )}
                     </section>
                   ))}
                 </div>

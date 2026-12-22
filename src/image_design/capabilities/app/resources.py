@@ -34,12 +34,14 @@ IMAGE_TYPES = {
 THUMBNAIL_TYPE = "image/webp"
 # Twice the largest a thumbnail shows, for screens of twice the pixel density.
 THUMBNAIL_EDGE = 256
+# Larger for a reference, which is picked by how it looks.
+REFERENCE_EDGE = 512
 THUMBNAILS_KEPT = 512
 FRAME_TYPE = "image/png"
 # The animations whose frames stay ready to read: the one in view, and the version it is compared with.
 ANIMATIONS_KEPT = 2
 
-_thumbnails: dict[tuple[str, int, int], bytes] = {}
+_thumbnails: dict[tuple[str, int, int, int], bytes] = {}
 
 
 class _Animation:
@@ -85,7 +87,7 @@ def read_reference_resource(uri: str, path: Path) -> BlobResourceContents:
             content, suffix = pictures.sendable(path)
             mime_type = IMAGE_TYPES[suffix]
         else:
-            content, mime_type = _thumbnail(path), THUMBNAIL_TYPE
+            content, mime_type = _thumbnail(path, REFERENCE_EDGE), THUMBNAIL_TYPE
     except OSError as error:
         raise ImageDesignError(
             f"{path} could not be read: {error}. It may have been moved or deleted, so add it again from where it is "
@@ -208,7 +210,7 @@ def _image(listing: ImageListing, name: str) -> ImageSummary:
 
 def _contents(uri: str, image: ImageSummary, path: Path, small: bool) -> BlobResourceContents:
     try:
-        content = _thumbnail(path) if small else path.read_bytes()
+        content = _thumbnail(path, THUMBNAIL_EDGE) if small else path.read_bytes()
     except OSError as error:
         raise ImageDesignError(
             f"{path} could not be read: {error}. List the images again, since it may have been moved or deleted.",
@@ -219,13 +221,13 @@ def _contents(uri: str, image: ImageSummary, path: Path, small: bool) -> BlobRes
     return BlobResourceContents(uri=uri, mime_type=mime_type, blob=base64.b64encode(content).decode("ascii"))
 
 
-def _thumbnail(path: Path) -> bytes:
+def _thumbnail(path: Path, edge: int) -> bytes:
     """A small copy of the image at `path`, remembered by the file's size and when it was written, since a view
     asks for every image in a directory each time it opens."""
     status = path.stat()
-    key = (str(path), status.st_mtime_ns, status.st_size)
+    key = (str(path), status.st_mtime_ns, status.st_size, edge)
     if key not in _thumbnails:
-        small = thumbnail(path, THUMBNAIL_EDGE)
+        small = thumbnail(path, edge)
         if len(_thumbnails) >= THUMBNAILS_KEPT:
             _thumbnails.clear()
         _thumbnails[key] = small

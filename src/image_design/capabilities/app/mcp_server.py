@@ -69,7 +69,6 @@ from image_design.capabilities.app.tools import (
     CLEAR_OPENAI_KEY,
     COPY_IMAGE,
     CREATE_FOLDER,
-    CREATE_WORKSPACE,
     DELETE_FOLDER,
     DELETE_IMAGE,
     DESIGN_IMAGE,
@@ -174,7 +173,7 @@ CHOOSE_FOLDER_TITLE = "Choose a folder to pin"
 CHOOSE_IMAGES_TITLE = "Choose images to add"
 CHOOSE_IMAGE_FOLDER_TITLE = "Choose a folder of images to add"
 CHOOSE_WORKSPACE_TITLE = "Choose a workspace, your project's top-level folder"
-CHOOSE_PARENT_TITLE = "Choose the folder to make the new workspace in"
+NEW_WORKSPACE_TITLE = "Choose or make a folder for the new workspace"
 EXPORT_TITLE = "Export the drawing"
 ENTER_KEY_TITLE = "Image Design: OpenAI API key"
 ENTER_KEY_LABEL = "Paste your OpenAI API key. It is saved in this computer's credential store."
@@ -262,7 +261,7 @@ class AppServer:
         export_svg_image: Callable[[str, Path, float, str | None, Path], Path],
         cancel_image: Callable[[str, Path], None],
         choose_files: Callable[[Path, str, str], list[Path]],
-        choose_folder: Callable[[Path, str, str], Path | None],
+        choose_folder: Callable[[Path, str, str, bool], Path | None],
         choose_save_path: Callable[[Path, str, str], Path | None],
         show_in_file_manager: Callable[[Path], None],
         openai_api_key_status: Callable[[], OpenAIKeyStatus],
@@ -792,19 +791,16 @@ class AppServer:
             workspaces = await asyncio.to_thread(self._workspaces)
             return _structured(workspaces.model_dump(mode="json"))
         if name == CHOOSE_WORKSPACE.name:
-            title = CHOOSE_PARENT_TITLE if arguments.get("parent") else CHOOSE_WORKSPACE_TITLE
+            new = bool(arguments.get("new"))
+            title = NEW_WORKSPACE_TITLE if new else CHOOSE_WORKSPACE_TITLE
             folder = await self._in_dialog(
                 lambda: self._choose_folder(
-                    default_folder(self.workspace, self.workspaces_path), title, WORKSPACE_INSTEAD
+                    default_folder(self.workspace, self.workspaces_path), title, WORKSPACE_INSTEAD, not new
                 )
             )
+            if folder and new:
+                await asyncio.to_thread(make_workspace, folder)
             return _structured({"path": str(folder.resolve()) if folder else None})
-        if name == CREATE_WORKSPACE.name:
-            made = await asyncio.to_thread(make_workspace, arguments["name"], Path(arguments["parent"]))
-            await asyncio.to_thread(self._switch, made)
-            await asyncio.to_thread(self._record)
-            workspaces = await asyncio.to_thread(self._workspaces)
-            return _structured(workspaces.model_dump(mode="json"))
         if name == FORGET_WORKSPACE.name:
             workspaces = await asyncio.to_thread(self._forget, Path(arguments["path"]))
             return _structured(workspaces.model_dump(mode="json"))
@@ -885,7 +881,9 @@ class AppServer:
             return await self._imported(chosen, arguments.get("folder"), shown)
         if name == CHOOSE_IMAGE_FOLDER.name:
             picked = await self._in_dialog(
-                lambda: self._choose_folder(self._dialog_folder(shown.root), CHOOSE_IMAGE_FOLDER_TITLE, FOLDER_INSTEAD)
+                lambda: self._choose_folder(
+                    self._dialog_folder(shown.root), CHOOSE_IMAGE_FOLDER_TITLE, FOLDER_INSTEAD, True
+                )
             )
             if picked is not None:
                 self._last_folder = picked.parent
@@ -969,7 +967,7 @@ class AppServer:
             return _structured({"entries": await asyncio.to_thread(self._entries, chosen)})
         if name == CHOOSE_FOLDER.name:
             picked = await self._in_dialog(
-                lambda: self._choose_folder(self._dialog_folder(shown.root), CHOOSE_FOLDER_TITLE, DROP_INSTEAD)
+                lambda: self._choose_folder(self._dialog_folder(shown.root), CHOOSE_FOLDER_TITLE, DROP_INSTEAD, True)
             )
             return _structured({"path": str(picked) if picked else None})
         if name == SHOW_IN_FILE_MANAGER.name:

@@ -1,13 +1,13 @@
 [project]
 name = "image-design"
-version = "0.5.1"
+version = "0.6.0"
 description = "Image creation and editing workspace"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.13"
 dependencies = [
-    "fastapi>=0.162.2,<0.166.0",
+    "fastapi>=0.162.2,<0.169.0",
     "jsonschema>=4.26.0,<5.0.0",
     "mcp>=2.3.0,<3.0.0",
     "pillow>=13.0.0,<14.0.0",
@@ -15,7 +15,7 @@ dependencies = [
     "pyyaml>=6.0.3,<7.0.0",
     "resvg-py>=0.5.0,<0.6.0",
     "typer>=0.29.0,<0.30.0",
-    "uvicorn>=0.54.0,<0.56.0",
+    "uvicorn>=0.54.0,<0.59.0",
 ]
 
 [project.urls]
@@ -26,12 +26,12 @@ image-design = "image_design.cli:main"
 
 [project.optional-dependencies]
 codex = ["openai-codex>=0.177.0,<1.0.0"]
-claude = ["claude-agent-sdk>=0.2.177,<0.3.0"]
+claude = ["claude-agent-sdk>=0.2.201,<0.3.0"]
 openai = ["keyring>=25.7.0,<26.0.0", "openai>=3.46.0,<4.0.0"]
 all = ["image-design[codex,claude,openai]"]
 
 [build-system]
-requires = ["uv_build>=0.13.13,<0.14.0"]
+requires = ["uv_build>=0.13.16,<0.14.0"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
@@ -41,8 +41,8 @@ module-name = "image_design"
 add-bounds = "major"
 default-groups = "all"
 exclude-newer = "5 days"
-# OpenAI ships support for its new models in these on the day the models come out.
-exclude-newer-package = { openai = false, openai-codex = false, openai-codex-cli-bin = false }
+# OpenAI and Anthropic ship support for their new models in these on the day the models come out.
+exclude-newer-package = { claude-agent-sdk = false, openai = false, openai-codex = false, openai-codex-cli-bin = false }
 
 [dependency-groups]
 # Every agent provider, so `uv run` type checks and tests each implementation without asking for extras.

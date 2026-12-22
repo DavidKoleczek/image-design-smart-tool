@@ -71,7 +71,6 @@ VIEW_TOOLS = (
     "read_app_workspaces",
     "open_app_workspace",
     "choose_app_workspace",
-    "create_app_workspace",
     "forget_app_workspace",
     "read_app_folders",
     "open_app_folder",

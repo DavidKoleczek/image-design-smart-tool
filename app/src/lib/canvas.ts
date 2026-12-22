@@ -40,6 +40,8 @@ export type Guides = {
   frame: number | null;
   /** The number of the mark picked on the canvas. */
   selected: number | null;
+  /** Whether the note of the mark picked is open, to be written. */
+  noting: boolean;
   /** The share of the image the mask covers; 0 when nothing is painted. */
   painted: number;
 };
@@ -48,6 +50,7 @@ const NO_GUIDES: Guides = {
   marks: [],
   frame: null,
   selected: null,
+  noting: false,
   painted: 0,
 };
 const listeners = new Set<() => void>();
@@ -154,9 +157,10 @@ export function addMark(
   const { marks, frame: marked } = guidesOf(name);
   const id = marks.length + 1;
   setGuides(name, {
-    marks: [...marks, { ...mark, id }],
+    marks: [...marks, { ...mark, id, note: "" }],
     frame: marks.length === 0 ? frame : marked,
     selected: id,
+    noting: false,
   });
   return id;
 }
@@ -183,16 +187,30 @@ export function removeMark(name: string, id: number) {
     marks: left,
     frame: left.length === 0 ? null : frame,
     selected: null,
+    noting: false,
   });
 }
 
 export function clearMarks(name: string) {
-  setGuides(name, { marks: [], frame: null, selected: null });
+  setGuides(name, { marks: [], frame: null, selected: null, noting: false });
 }
 
+/** Pick a mark, or none. The note open on another closes. */
 export function selectMark(name: string, id: number | null) {
   if (guidesOf(name).selected !== id) {
-    setGuides(name, { selected: id });
+    setGuides(name, { selected: id, noting: false });
+  }
+}
+
+/** Pick a mark and open its note. */
+export function openNote(name: string, id: number) {
+  setGuides(name, { selected: id, noting: true });
+}
+
+/** Close the note that is open, which keeps what is written in it. Its mark stays picked. */
+export function closeNote(name: string) {
+  if (guidesOf(name).noting) {
+    setGuides(name, { noting: false });
   }
 }
 

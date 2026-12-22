@@ -1,18 +1,19 @@
 import { useState, type ReactNode } from "react";
 
 import { MarkChip } from "@/components/activity/Message";
-import { ReferenceThumb } from "@/components/ReferenceThumb";
+import { ExpandableThumb, ImageViewer } from "@/components/ImageViewer";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { LoadingMark } from "@/components/ui/loading-mark";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { Mark } from "@/lib/marks";
-import type { Reference } from "@/lib/references";
+import { viewedReference, type Reference } from "@/lib/references";
 import { cn } from "@/lib/utils";
 
 /**
- * Where a message to an agent is written: the marks and references that go with it as chips, the text, and under it
- * what the message is sent with. Enter sends, and image files dropped on it become references.
+ * Where a message to an agent is written: the marks that go with it as chips, the references, each showing large once
+ * clicked, the text, and under it what the message is sent with. Enter sends, and image files dropped on it become
+ * references.
  */
 export function Composer({
   label,
@@ -53,6 +54,7 @@ export function Composer({
   children?: ReactNode;
 }) {
   const [over, setOver] = useState(false);
+  const [shown, setShown] = useState<string | null>(null);
   return (
     <div
       onDragOver={(event) => {
@@ -70,7 +72,7 @@ export function Composer({
         over && "outline-1 outline-offset-2 outline-accent-ink outline-dashed",
       )}
     >
-      {(marks.length > 0 || references.length > 0) && (
+      {marks.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {marks.map((mark) => (
             <MarkChip
@@ -80,6 +82,7 @@ export function Composer({
                 number: mark.id,
                 color: mark.color,
                 shape: mark.shape,
+                note: mark.note.trim(),
               }}
             >
               <button
@@ -92,27 +95,38 @@ export function Composer({
               </button>
             </MarkChip>
           ))}
+        </div>
+      )}
+      {references.length > 0 && (
+        <div className="flex flex-wrap gap-2 pt-1">
           {references.map((reference) => (
-            <span
-              key={reference.id}
-              className="inline-flex h-6 max-w-full items-center gap-1.5 rounded-sm border border-line bg-panel pr-1 pl-0.5"
-            >
-              <ReferenceThumb reference={reference} className="size-4.5" />
-              <span
-                title={reference.name}
-                className="max-w-32 truncate mono-annotation"
+            <span key={reference.id} className="relative">
+              <ExpandableThumb
+                path={reference.path}
+                thumb={reference.thumb}
+                label={reference.name}
+                onExpand={() => setShown(viewedReference(reference).path)}
+                className="size-16"
               >
-                {reference.name}
-              </span>
-              {reference.state === "uploading" && <LoadingMark size={12} />}
-              {reference.state === "failed" && (
-                <Icon name="warning" className="text-danger" />
-              )}
+                {reference.state !== "ready" && (
+                  <span className="absolute bottom-0.5 left-0.5 grid size-5 place-items-center rounded-sm bg-panel/90">
+                    {reference.state === "uploading" ? (
+                      <LoadingMark size={12} />
+                    ) : (
+                      <Icon
+                        name="warning"
+                        label="Not added"
+                        className="text-danger"
+                      />
+                    )}
+                  </span>
+                )}
+              </ExpandableThumb>
               <button
                 type="button"
                 aria-label={`Remove ${reference.name}`}
                 onClick={() => onRemoveReference(reference.id)}
-                className="grid size-4 shrink-0 cursor-default place-items-center rounded-sm text-ink-muted hover:bg-hover hover:text-ink focus-visible:focus-ring focus-visible:outline-none"
+                className="absolute -top-1 -right-1 grid size-5 cursor-default place-items-center rounded-sm border border-line bg-panel text-ink-muted hover:text-ink focus-visible:focus-ring focus-visible:outline-none"
               >
                 <Icon name="close" />
               </button>
@@ -120,6 +134,11 @@ export function Composer({
           ))}
         </div>
       )}
+      <ImageViewer
+        items={references.map(viewedReference)}
+        path={shown}
+        onShow={setShown}
+      />
       <textarea
         aria-label={label}
         value={value}
@@ -133,7 +152,7 @@ export function Composer({
         placeholder={placeholder}
         className="block field-sizing-content max-h-60 min-h-12 w-full resize-none bg-transparent text-body text-ink outline-none placeholder:text-ink-muted"
       />
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         <Tooltip content="Add references" side="top">
           <Button
             size="sm"

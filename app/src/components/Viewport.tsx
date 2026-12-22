@@ -6,6 +6,7 @@ import {
   type PointerEvent,
 } from "react";
 
+import { MarkNote, MarkNoteLabel } from "@/components/MarkNote";
 import { MarkLine, MarkList, MarkNumber } from "@/components/Marks";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -19,9 +20,12 @@ import {
   BRUSH,
   clearMarks,
   clearMask,
+  closeNote,
+  guidesOf,
   MARK_TOOLS,
   maskCanvas,
   measureMask,
+  openNote,
   paintMask,
   removeMark,
   selectMark,
@@ -84,13 +88,21 @@ const CLICKED = { least: 0.015, box: 0.16, arrow: 0.1, least_arrow: 0.02 };
 const SMALLEST = 0.01;
 // A stroke shorter than this is a slip of the hand, not the start of a sketch.
 const SKETCH_POINTS = 3;
+// How far the pointer moves with the button down on a mark before it is moving the mark rather than clicking it.
+const SLACK = 4;
 const CORNERS = ["tl", "tr", "bl", "br"] as const;
 
 type Drag =
   | { kind: "pan"; x: number; y: number; from: View }
   | { kind: "draw"; start: Point; join: number | null }
   | { kind: "paint"; last: Point }
-  | { kind: "move"; id: number; last: Point }
+  | {
+      kind: "move";
+      id: number;
+      last: Point;
+      from: { x: number; y: number };
+      moved: boolean;
+    }
   | { kind: "resize"; id: number; fixed: Point };
 
 /** The mark a drag from `start` to `to` draws. */
@@ -226,8 +238,9 @@ const FITTED: View = { zoom: null, x: 0, y: 0 };
  * The image in view between its rulers, over the checkerboard where it is transparent. It starts fitted; a wheel
  * zooms on the pointer and a drag moves it. Compare shows the version before in its place. While a run works on
  * the image, what the image's file holds gives way to the run's latest in-progress image. In a mode, the marks or
- * the mask that guide the next request are drawn over it with the tool picked. An animation shows one frame at a
- * time, and its marks only on the frame they were drawn on.
+ * the mask that guide the next request are drawn over it with the tool picked, and each mark drawn opens its note, to
+ * write what should change there. An animation shows one frame at a time, and its marks only on the frame they were
+ * drawn on.
  */
 export function Viewport({
   image,
@@ -391,6 +404,9 @@ export function Viewport({
     observer.observe(element);
     // Not React's onWheel, which is passive: a pinch would also zoom the page.
     const onWheel = (event: WheelEvent) => {
+      if (event.target instanceof HTMLTextAreaElement) {
+        return;
+      }
       event.preventDefault();
       const now = geometry.current;
       if (now.width === 0) {
@@ -483,6 +499,7 @@ export function Viewport({
     const inside =
       point[0] >= 0 && point[0] <= 1 && point[1] >= 0 && point[1] <= 1;
     if (event.button === 0 && inside && drawing) {
+      closeNote(image.name);
       // A mark belongs to the frame it is drawn on, so the animation holds on that frame.
       if (animation?.playing) {
         pausePlayback(image.name);
@@ -567,6 +584,14 @@ export function Viewport({
       );
       current.last = point;
     } else if (current.kind === "move") {
+      const { x, y } = current.from;
+      if (
+        !current.moved &&
+        Math.hypot(event.clientX - x, event.clientY - y) < SLACK
+      ) {
+        return;
+      }
+      current.moved = true;
       const [dx, dy] = [point[0] - current.last[0], point[1] - current.last[1]];
       current.last = point;
       updateMark(image.name, current.id, (mark) => moveMark(mark, dx, dy));
@@ -593,6 +618,9 @@ export function Viewport({
     if (current?.kind === "paint") {
       measureMask(image.name);
     }
+    if (current?.kind === "move" && !current.moved) {
+      openNote(image.name, current.id);
+    }
     if (current?.kind !== "draw" || draft === null) {
       return;
     }
@@ -600,9 +628,10 @@ export function Viewport({
     const mark = finished(draft, current.start);
     const frame = animation?.frame ?? null;
     if (mark.shape !== "sketch") {
-      addMark(image.name, mark, frame);
+      openNote(image.name, addMark(image.name, mark, frame));
       return;
     }
+    let sketched = current.join;
     if (current.join !== null) {
       const stroke = mark.strokes[0];
       updateMark(image.name, current.join, (joined) =>
@@ -611,19 +640,31 @@ export function Viewport({
           : joined,
       );
     } else if (mark.strokes[0].length > SKETCH_POINTS) {
-      const id = addMark(image.name, mark, frame);
-      sketch.current = { id, count: id, color: mark.color };
+      sketched = addMark(image.name, mark, frame);
+      sketch.current = { id: sketched, count: sketched, color: mark.color };
     }
-    pause.current = window.setTimeout(closeSketch, SKETCH_PAUSE_MS);
+    pause.current = window.setTimeout(() => {
+      closeSketch();
+      // Its note waits until its strokes are done, unless something else was picked meanwhile.
+      if (sketched !== null && guidesOf(image.name).selected === sketched) {
+        openNote(image.name, sketched);
+      }
+    }, SKETCH_PAUSE_MS);
   };
 
-  const startMove = (mark: Mark) => (event: PointerEvent<SVGElement>) => {
+  const startMove = (mark: Mark) => (event: PointerEvent<Element>) => {
     if (event.button !== 0) {
       return;
     }
     event.stopPropagation();
     hold(event);
-    drag.current = { kind: "move", id: mark.id, last: pointOf(event) };
+    drag.current = {
+      kind: "move",
+      id: mark.id,
+      last: pointOf(event),
+      from: { x: event.clientX, y: event.clientY },
+      moved: false,
+    };
     selectMark(image.name, mark.id);
   };
 
@@ -698,8 +739,11 @@ export function Viewport({
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
       onPointerLeave={() => setCursor(null)}
-      // A press of the wheel would otherwise start the browser's own scrolling.
-      onMouseDown={(event) => event.button === 1 && event.preventDefault()}
+      // A press of the wheel would otherwise start the browser's own scrolling, and one beside an open note, as on its
+      // mark or a color, would take the focus out of the note.
+      onMouseDown={(event) =>
+        (event.button === 1 || guides.noting) && event.preventDefault()
+      }
       className={cn(
         "relative min-h-0 min-w-0 flex-1 touch-none overflow-hidden bg-canvas select-none",
         width > 0 &&
@@ -839,6 +883,22 @@ export function Viewport({
                 )}
               </svg>
             )}
+            {marks
+              .filter(
+                (mark) =>
+                  mark.note.trim() && !(guides.noting && mark === selected),
+              )
+              .map((mark) => (
+                <MarkNoteLabel
+                  key={mark.id}
+                  mark={mark}
+                  width={width * zoom}
+                  height={height * zoom}
+                  numbered={numbered}
+                  room={box.width - left}
+                  onPress={active === "select" ? startMove(mark) : undefined}
+                />
+              ))}
             {selected && selectedBox && (
               <div
                 style={{
@@ -864,7 +924,7 @@ export function Viewport({
                       )}
                     />
                   ))}
-                {selectedBox.w > 0.02 && (
+                {selectedBox.w > 0.02 && !guides.noting && (
                   <span className="absolute -bottom-5.5 left-1/2 -translate-x-1/2 bg-accent px-1.5 py-px mono-annotation whitespace-nowrap text-on-accent">
                     {dimensions(
                       Math.round(selectedBox.w * width),
@@ -950,6 +1010,19 @@ export function Viewport({
             </label>
           </Tooltip>
           {selected && (
+            <Tooltip content={selected.note ? "Edit its note" : "Add a note"}>
+              <Button
+                size="sm"
+                icon
+                aria-label={selected.note ? "Edit its note" : "Add a note"}
+                aria-pressed={guides.noting}
+                onClick={() => openNote(image.name, selected.id)}
+              >
+                <Icon name="rename" />
+              </Button>
+            </Tooltip>
+          )}
+          {selected && (
             <Tooltip content="Delete mark" keys="Del">
               <Button
                 size="sm"
@@ -1004,6 +1077,25 @@ export function Viewport({
             Clear mask
           </Button>
         </div>
+      )}
+      {selected && selectedBox && guides.noting && (
+        <MarkNote
+          key={selected.id}
+          mark={selected}
+          place={{
+            x: left + selectedBox.x * width * zoom,
+            y: top + selectedBox.y * height * zoom,
+            w: selectedBox.w * width * zoom,
+            h: selectedBox.h * height * zoom,
+          }}
+          room={box}
+          edge={RULER}
+          onChange={(note) =>
+            updateMark(image.name, selected.id, (mark) => ({ ...mark, note }))
+          }
+          onDone={() => closeNote(image.name)}
+          onDelete={deleteSelected}
+        />
       )}
       {guiding === "markup" && url && marks.length > 0 && (
         <MarkList

@@ -14,10 +14,11 @@ import {
 import { StatusMark } from "@/components/ui/status-mark";
 import { Thumb } from "@/components/ui/thumb";
 import type { ImageListing, ImageSummary } from "@/lib/api";
-import { shortDirectory } from "@/lib/images";
+import { changedAt, shortDirectory } from "@/lib/images";
 import { filePicture } from "@/lib/pictures";
+import { useSettings } from "@/lib/settings";
 
-/** Your images as a menu in the top bar, where there is no room for the pane beside the canvas. */
+/** Your images as a menu in the top bar, in the order the pane lists them, where there is no room for it. */
 export function ImageSwitcher({
   listing,
   image,
@@ -32,7 +33,12 @@ export function ImageSwitcher({
   onNew: () => void;
   onRename: (name: string) => void;
 }) {
-  const images = listing?.images ?? [];
+  const { settings } = useSettings();
+  const listed = listing?.images ?? [];
+  const images =
+    settings.images_sort === "latest"
+      ? listed.toSorted((a, b) => changedAt(b) - changedAt(a))
+      : listed;
   return (
     <Menu>
       <MenuTrigger

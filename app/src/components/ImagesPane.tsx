@@ -1,6 +1,7 @@
 import { useEffect, useState, type RefObject } from "react";
 
 import { Explorer, type Drawing } from "@/components/explorer/Explorer";
+import { FolderButtons } from "@/components/explorer/FolderButtons";
 import { useExplorer } from "@/components/explorer/useExplorer";
 import { ReferenceItems, type ImageActions } from "@/components/ImageMenu";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,13 @@ import {
 } from "@/lib/api";
 import { describe } from "@/lib/errors";
 import { dimensions } from "@/lib/format";
-import { fileManager, pathIn, shortDirectory, useArriving } from "@/lib/images";
+import {
+  changedAt,
+  fileManager,
+  pathIn,
+  shortDirectory,
+  useArriving,
+} from "@/lib/images";
 import type { Change } from "@/lib/operations";
 import {
   bringIn,
@@ -201,6 +208,7 @@ export function ImagesPane({
   const failures = useFailures();
   const arriving = useArriving();
   const grid = settings.images_view === "grid";
+  const latest = settings.images_sort === "latest";
   const searching = query.trim() !== "";
   const images = new Map(
     (listing?.images ?? []).map((image) => [image.name, image]),
@@ -223,10 +231,18 @@ export function ImagesPane({
     entries: found,
     every: entries,
     view: grid ? "grid" : "details",
+    changed: latest
+      ? (path) => {
+          const image = images.get(path);
+          // One still on its way in is the latest there is.
+          return image && !arriving.has(path) ? changedAt(image) : Infinity;
+        }
+      : undefined,
     current,
     // A search opens every folder, since what it found may be in a closed one.
     closed: searching ? NONE : new Set(state.closed_folders),
     fixed,
+    keeps: creating,
     onOpen: onSelect,
     onOpenTab,
     onToggle: (folder, open) =>
@@ -570,6 +586,22 @@ export function ImagesPane({
             <Icon name="folder-add" />
           </Button>
         </Tooltip>
+        <Tooltip content={latest ? "Sort by name" : "Sort by latest"}>
+          <Button
+            size="sm"
+            icon
+            aria-label="Sort by latest"
+            aria-pressed={latest}
+            onClick={() =>
+              updateSettings((before) => ({
+                ...before,
+                images_sort: latest ? "name" : "latest",
+              }))
+            }
+          >
+            <Icon name="sort" />
+          </Button>
+        </Tooltip>
         <Tooltip content={toggle}>
           <Button
             size="sm"
@@ -585,6 +617,18 @@ export function ImagesPane({
             <Icon name={grid ? "list" : "grid"} />
           </Button>
         </Tooltip>
+        <FolderButtons
+          shown={explorer.rows
+            .filter((row) => row.folder)
+            .map((row) => row.open)}
+          searching={searching}
+          onToggleAll={(open) =>
+            updateAppState((before) => ({
+              ...before,
+              closed_folders: open ? [] : explorer.folders,
+            }))
+          }
+        />
       </header>
       <div className="m-2 flex shrink-0 items-center gap-1.5">
         <Tooltip content="New image" keys="N">

@@ -27,8 +27,8 @@ export type Shape =
 
 export type MarkShape = Shape["shape"];
 
-/** A mark on the image. Its number is its place among the image's marks, from 1. */
-export type Mark = Shape & { id: number; color: MarkColor };
+/** A mark on the image. Its number is its place among the image's marks, from 1. Its note is what was written at it. */
+export type Mark = Shape & { id: number; color: MarkColor; note: string };
 export type NewMark = Shape & { color: MarkColor };
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
@@ -110,7 +110,7 @@ export function markPath(
 }
 
 /** A mark's number is on a badge this many of its lines tall, in a font this share of it, as the library draws it. */
-export const BADGE = { lines: 6, font: 0.62 };
+export const BADGE = { lines: 7.2, font: 0.62 };
 
 /**
  * The top left of a mark's number badge, `across` by `side`, on an image drawn `width` by `height` whose lines reach
@@ -151,17 +151,50 @@ export function badgeCorner(
   ];
 }
 
-/** What a mark is called, for a person. */
-export function markName(mark: Mark): string {
-  return `Mark ${mark.id}, ${mark.color} ${mark.shape}`;
+// A mark's line on the canvas, the white under it that keeps it readable on any image, and how near counts as on it.
+export const LINE = { width: 3, halo: 6, reach: 18 };
+const NUMBER_SIDE = LINE.width * BADGE.lines;
+export const NUMBER_FONT = NUMBER_SIDE * BADGE.font;
+// How wide a digit of the mono font is, as a share of its size.
+const DIGIT = 0.6;
+
+/** Where a mark's number goes on the canvas, for an image drawn `width` by `height`: its badge's top left and size. */
+export function numberPlace(mark: Mark, width: number, height: number) {
+  const side = NUMBER_SIDE;
+  const across = Math.max(
+    side,
+    String(mark.id).length * NUMBER_FONT * DIGIT + side / 2,
+  );
+  const [x, y] = badgeCorner(mark, width, height, {
+    across,
+    side,
+    edge: LINE.halo / 2,
+  });
+  return { x, y, across, side };
 }
 
-/** The mark as a request sends it, with its number drawn beside it when `numbered`. */
-export function sentMark(
-  mark: Shape & { color: MarkColor },
-  numbered: boolean,
-): SentMark {
-  return { ...sentShape(mark), color: mark.color, numbered };
+/** What a mark is called, for a person, with its note. */
+export function markName(mark: Mark): string {
+  const note = mark.note.trim();
+  return `Mark ${mark.id}, ${mark.color} ${mark.shape}${note && `: ${note}`}`;
+}
+
+/** The mark as a request sends it, with its note, and its number drawn beside it when `numbered`. */
+export function sentMark(mark: Mark, numbered: boolean): SentMark {
+  const note = mark.note.trim();
+  return {
+    ...sentShape(mark),
+    color: mark.color,
+    ...(note ? { note } : {}),
+    numbered,
+  };
+}
+
+/** What a message to an agent says: what was written, or when only its marks have anything written, to go by those. */
+export function messageOf(written: string, marks: Mark[]): string {
+  return written.trim() === "" && marks.some((mark) => mark.note.trim())
+    ? "Make the changes written at the marks."
+    : written;
 }
 
 function sentShape(

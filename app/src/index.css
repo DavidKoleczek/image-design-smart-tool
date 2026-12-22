@@ -164,6 +164,16 @@
   --shadow-popover: var(--popover-shadow);
 }
 
+/* A dialog's size is its own, so changing it does not restyle everything in it. */
+@property --dialog-width {
+  syntax: "*";
+  inherits: false;
+}
+@property --dialog-height {
+  syntax: "*";
+  inherits: false;
+}
+
 /* Anything you could type into a field: names, paths, commands, sizes. */
 @utility mono-value {
   font-family: var(--font-mono);

@@ -25,8 +25,9 @@ export type Reference = {
   path: string | null;
   /** For a file dropped or pasted into the view: the upload that holds it. */
   upload: string | null;
-  /** For an upload: a small copy made here, since the server has none to give. */
+  /** For an upload: a small copy made here, and the file to show large, since the server has none to give. */
   thumb: string | null;
+  file: File | null;
   /** Whether an upload has arrived; a path is always ready. */
   state: "ready" | "uploading" | "failed";
 };
@@ -83,6 +84,7 @@ function ofEntry(entry: { name: string; path: string }): Reference {
     path: entry.path,
     upload: null,
     thumb: null,
+    file: null,
     state: "ready",
   };
 }
@@ -217,6 +219,16 @@ export function settleReferences(
   );
 }
 
+/** A reference as `ImageViewer` shows it large: by its path, or for an upload, which has none, by its id. */
+export function viewedReference(reference: Reference): {
+  path: string;
+  name: string;
+  file: File | null;
+} {
+  const { id, name, path, file } = reference;
+  return path === null ? { path: id, name, file } : { path, name, file: null };
+}
+
 /** The references as a request names them. */
 export function sentReferences(references: Reference[]): SentReference[] {
   return references.map((reference) =>
@@ -335,6 +347,7 @@ export function addFiles(key: string, files: File[], room: number) {
       path: null,
       upload: newUploadId(),
       thumb: null,
+      file,
       state: "uploading",
     };
     set(key, [...referencesOf(key), reference]);

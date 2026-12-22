@@ -194,14 +194,14 @@ async def test_a_numbered_mark_has_its_number_on_a_badge_of_its_color_above_it_a
     editing = images_api.requests[1]
     markup = Image.open(BytesIO(editing.files["markup"][0]))
     assert markup.size == (1024, 1024)
-    # The box's lines are 9 pixels wide and its badge 6 lines tall, flush with its left edge, so it starts at
-    # (256, 457), with a white 2 on red.
-    badge = markup.crop((258, 459, 308, 509))
+    # The box's lines are 9 pixels wide and its badge 7.2 lines tall, flush with its left edge, so it starts at
+    # (256, 447), with a white 2 on red.
+    badge = markup.crop((258, 449, 318, 509))
     colors = {color for _, color in badge.getcolors(badge.width * badge.height) or []}
     assert {(255, 0, 0, 255), (255, 255, 255, 255)} <= colors
     # Where an unnumbered circle's badge would be, off its upper left, nothing is drawn.
     assert markup.getpixel((412, 544)) == (0, 0, 0, 0)
-    assert "- Mark 1 is a red circle: this pot\n- Mark 2 is a red box with a 2 beside it." in editing.fields["prompt"]
+    assert "- Mark 1 is a red circle: this pot.\n- Mark 2 is a red box with a 2 beside it." in editing.fields["prompt"]
 
 
 async def test_drafts_from_one_version_go_at_once_beside_an_edit_leave_the_image_as_it_is_and_are_kept_later(
@@ -495,7 +495,7 @@ async def test_a_request_preview_is_what_the_request_then_sends_and_nothing_is_s
         ImageRequestImage(role="marks", path=None),
     ]
     assert editing.prompt == edited.fields["prompt"]
-    assert editing.added == f"{MARKS_NOTE}\n- Mark 1 is a red circle: this pot"
+    assert editing.added == f"{MARKS_NOTE}\n- Mark 1 is a red circle: this pot."
     # An edit asks for the size of the image it edits, which the preview has worked out.
     assert editing.parameters["size"] == "1024x1024"
     assert {name: edited.fields[name] for name in editing.parameters} == {

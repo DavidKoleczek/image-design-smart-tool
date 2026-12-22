@@ -58,7 +58,7 @@ import {
 import { describe } from "@/lib/errors";
 import { dimensions } from "@/lib/format";
 import { useSourceFrame } from "@/lib/frames";
-import { sentMark } from "@/lib/marks";
+import { messageOf, sentMark } from "@/lib/marks";
 import { typedProblem } from "@/lib/paths";
 import { earlierPrompts } from "@/lib/prompts";
 import {
@@ -548,11 +548,12 @@ export function DrawPane({
   const run = editing ? image.last_run : null;
   const running = editing && image.status === "running" && run !== null;
   const marks = editing && mode === "markup" ? guides.marks : [];
+  const message = messageOf(draft.prompt, marks);
   const activity = editing ? runsOf(image, runs) : [];
   const turn = useSentTurn(key, activity);
   const problem = problemOf(
     target,
-    draft.prompt,
+    message,
     methods,
     listing,
     references,
@@ -575,7 +576,6 @@ export function DrawPane({
     }
     setSending(true);
     setFailure(null);
-    const message = draft.prompt;
     const sent = sentReferences(references);
     const sentMarks = marks.map((mark) => sentMark(mark, numbered));
     // A turn on the drawing shows in the thread at once, and the message leaves the box, while its run starts.
@@ -639,7 +639,7 @@ export function DrawPane({
         turn.failed();
         // The message goes back in the box, unless another was written there meanwhile.
         if (draftOf(key).prompt === "") {
-          updateDraft(key, { prompt: message });
+          updateDraft(key, { prompt: draft.prompt });
         }
       }
       setFailure(

@@ -12,7 +12,7 @@ AGENT_PROVIDERS: tuple[AgentProvider, ...] = ("codex", "claude")
 
 DEFAULT_INTELLIGENCE_MODELS: dict[AgentProvider, str] = {
     "codex": "gpt-6.3-astra",
-    "claude": "claude-opus-5-5",
+    "claude": "claude-opus-5-6",
 }
 DEFAULT_REASONING_EFFORT: ReasoningEffort = "high"
 REASONING_EFFORTS: tuple[ReasoningEffort, ...] = get_args(ReasoningEffort)
@@ -114,7 +114,9 @@ INTELLIGENCE_MODELS: tuple[IntelligenceModel, ...] = (
     _model("codex", "gpt-6.1-sol", "GPT-6.1 Sol", CODEX_EFFORTS_WITHOUT_PERSISTENT),
     _model("codex", "gpt-6.1-terra", "GPT-6.1 Terra", CODEX_EFFORTS_WITHOUT_PERSISTENT),
     _model("codex", "gpt-6-astra", "GPT-6 Astra", CODEX_EFFORTS_WITHOUT_PERSISTENT),
+    _model("claude", "claude-opus-5-6", "Claude Opus 5.6"),
     _model("claude", "claude-opus-5-5", "Claude Opus 5.5"),
+    _model("claude", "claude-sonnet-5-6", "Claude Sonnet 5.6"),
     _model("claude", "claude-sonnet-5-5", "Claude Sonnet 5.5"),
     _model("claude", "claude-fable-5-2", "Claude Fable 5.2"),
 )
@@ -169,7 +171,7 @@ class Mark(BaseModel):
         description="For a sketch drawn in several strokes, each stroke after the first, which `points` is",
     )
     color: str = Field(default="red", description="A CSS color name or a hex code")
-    note: str = ""
+    note: str = Field(default="", description="What it points at, or what the person asks for there")
     numbered: bool = Field(
         default=False,
         description="Whether its number, its place among the marks from 1, is drawn beside it, so a prompt can name "
@@ -852,6 +854,7 @@ class ImageDesignConfig(BaseModel):
 ThemePreference = Literal["system", "light", "dark"]
 AppMethod = Literal["model", "svg"]
 ImagesView = Literal["details", "grid"]
+ImagesSort = Literal["name", "latest"]
 AppImageKind = Literal["image", "animation"]
 
 
@@ -869,6 +872,13 @@ class AppLayout(BaseModel):
     request: PaneLayout = Field(default_factory=PaneLayout)
 
 
+class DialogSize(BaseModel):
+    """How large the person made one of the app's dialogs."""
+
+    width: int | None = Field(default=None, ge=1, description="In pixels; None for the dialog's own")
+    height: int | None = Field(default=None, ge=1, description="In pixels; None for the dialog's own")
+
+
 class AppSettings(BaseModel):
     """app-settings.json in the user's config directory: how the person set up the app, the same in every workspace."""
 
@@ -876,9 +886,16 @@ class AppSettings(BaseModel):
     images_view: ImagesView = Field(
         default="details", description="How Your images lists them: a file tree with columns, or a grid of previews"
     )
+    images_sort: ImagesSort = Field(
+        default="name",
+        description="The order Your images lists each folder in: by name, or the latest changed first",
+    )
     advanced: bool = Field(default=False, description="Whether a request's advanced options show")
     wide: AppLayout = Field(default_factory=AppLayout, description="The panes from 1100 pixels wide")
     medium: AppLayout = Field(default_factory=AppLayout, description="The panes from 640 to 1100 pixels wide")
+    dialogs: dict[str, DialogSize] = Field(
+        default_factory=dict, description="The dialogs the person resized, by the name the view has for each"
+    )
 
 
 class AppImageRequest(BaseModel):
@@ -1064,10 +1081,6 @@ class AppWorkspaces(BaseModel):
 
     current: Path | None = Field(description="None before one is picked, or once its folder is gone")
     recent: list[RecentWorkspace] = Field(description="Those opened in the app, newest first")
-    new_in: Path = Field(
-        description="Where a new workspace is made unless another folder is picked: beside the one shown, else the "
-        "one opened last, else the home folder"
-    )
 
 
 # endregion

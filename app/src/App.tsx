@@ -34,6 +34,7 @@ import {
   bringUp,
   closeOtherTabs,
   closeTab,
+  closeAllTabs,
   closeTabsAfter,
   keepTab,
   keyOf,
@@ -295,6 +296,7 @@ function InWorkspace({ display }: { display: Display }) {
         onClose={closeTab}
         onCloseOthers={closeOtherTabs}
         onCloseAfter={closeTabsAfter}
+        onCloseAll={closeAllTabs}
         onMove={moveTab}
         onNew={() => startNew()}
       />

@@ -367,6 +367,13 @@ export function closeTabsAfter(id: string) {
   closeAround(id, (_, index) => index > at);
 }
 
+/** Close every tab, which leaves a new image in the folder the one in view showed. */
+export function closeAllTabs() {
+  const left = newTab(folderOf(activeOf(tabs)?.image ?? ""));
+  tabs.tabs.forEach(forget);
+  set({ tabs: [left], active: left.id });
+}
+
 // A tab stays on its image under the name it has now.
 onRenamed((from, to) => {
   if (

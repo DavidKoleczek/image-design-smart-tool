@@ -36,7 +36,9 @@ Default: --agent-provider codex --model gpt-6.3-astra --reasoning-effort high
 - codex gpt-6.1-sol (GPT-6.1 Sol): low, medium, high, xhigh, max, ultra; vision
 - codex gpt-6.1-terra (GPT-6.1 Terra): low, medium, high, xhigh, max, ultra; vision
 - codex gpt-6-astra (GPT-6 Astra): low, medium, high, xhigh, max, ultra; vision
+- claude claude-opus-5-6 (Claude Opus 5.6): low, medium, high, xhigh, max; vision
 - claude claude-opus-5-5 (Claude Opus 5.5): low, medium, high, xhigh, max; vision
+- claude claude-sonnet-5-6 (Claude Sonnet 5.6): low, medium, high, xhigh, max; vision
 - claude claude-sonnet-5-5 (Claude Sonnet 5.5): low, medium, high, xhigh, max; vision
 - claude claude-fable-5-2 (Claude Fable 5.2): low, medium, high, xhigh, max; vision
 ```

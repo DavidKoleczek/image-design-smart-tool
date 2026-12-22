@@ -3,12 +3,13 @@ import type { PointerEvent } from "react";
 import { Icon } from "@/components/ui/icon";
 import { Tooltip } from "@/components/ui/tooltip";
 import {
-  BADGE,
-  badgeCorner,
+  LINE,
   markBox,
   markColor,
   markName,
   markPath,
+  NUMBER_FONT,
+  numberPlace,
   type Mark,
   type MarkColor,
   type Shape,
@@ -16,14 +17,6 @@ import {
 import { cn } from "@/lib/utils";
 
 const TILE = { width: 64, height: 48 };
-// A mark's line on the canvas, the white under it that keeps it readable on any image, and how near counts as on it.
-const LINE = { width: 3, halo: 6, reach: 18 };
-const NUMBER = {
-  side: LINE.width * BADGE.lines,
-  font: LINE.width * BADGE.lines * BADGE.font,
-};
-// How wide a digit of the mono font is, as a share of its size.
-const DIGIT = 0.6;
 
 /** A mark drawn over the image, in an SVG `width` by `height`. With `onPress`, it can be picked up. */
 export function MarkLine({
@@ -83,16 +76,7 @@ export function MarkNumber({
   onPress?: (event: PointerEvent<SVGElement>) => void;
 }) {
   const color = markColor(mark.color);
-  const number = String(mark.id);
-  const across = Math.max(
-    NUMBER.side,
-    number.length * NUMBER.font * DIGIT + NUMBER.side / 2,
-  );
-  const [x, y] = badgeCorner(mark, width, height, {
-    across,
-    side: NUMBER.side,
-    edge: LINE.halo / 2,
-  });
+  const { x, y, across, side } = numberPlace(mark, width, height);
   return (
     <g
       onPointerDown={onPress}
@@ -102,8 +86,8 @@ export function MarkNumber({
         x={x}
         y={y}
         width={across}
-        height={NUMBER.side}
-        rx={NUMBER.side / 9}
+        height={side}
+        rx={side / 9}
         fill={color.hex}
         stroke="#ffffff"
         strokeOpacity={0.9}
@@ -111,14 +95,14 @@ export function MarkNumber({
       />
       <text
         x={x + across / 2}
-        y={y + NUMBER.side / 2}
+        y={y + side / 2}
         fill={color.on}
-        fontSize={NUMBER.font}
+        fontSize={NUMBER_FONT}
         textAnchor="middle"
         dominantBaseline="central"
         className="font-mono font-semibold"
       >
-        {number}
+        {mark.id}
       </text>
     </g>
   );

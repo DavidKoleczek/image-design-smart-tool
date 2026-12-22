@@ -326,8 +326,8 @@ MARKS = {
     "type": "array",
     "items": {"type": "object"},
     "description": "Shapes drawn over the image being edited, each with a `shape`, its `points` as fractions of the "
-    "image, a `color`, for a sketch of several strokes its further `strokes`, and `numbered` true to draw its number "
-    "beside it",
+    "image, a `color`, for a sketch of several strokes its further `strokes`, a `note` of what the person says about "
+    "it, and `numbered` true to draw its number beside it",
 }
 OPENAI_REQUEST = {
     "type": "object",
@@ -661,34 +661,17 @@ OPEN_WORKSPACE = Tool(
 )
 CHOOSE_WORKSPACE = Tool(
     name="choose_app_workspace",
-    description="Ask the person in their platform's folder dialog for a workspace, or for the folder to make a new "
-    "one in, opened where `read_app_workspaces` makes one by default, and return its path, or null when they "
-    "cancel. Called by the view, to open it or make one there.",
+    description="Ask the person in their platform's folder dialog for a workspace, opened beside the one shown, and "
+    "return its path, or null when they cancel. Called by the view, which then opens it.",
     input_schema={
         "type": "object",
         "properties": {
-            "parent": {
+            "new": {
                 "type": "boolean",
-                "description": "True to ask for the folder a new workspace is made in, rather than a workspace",
+                "description": "True to ask for a new workspace's folder: one picked, or one named there, which is "
+                "made when it does not exist",
             }
         },
-    },
-    _meta=APP_ONLY,
-)
-CREATE_WORKSPACE = Tool(
-    name="create_app_workspace",
-    description="Make a new folder for a workspace, `name` in `parent`, show it, keep it as the one opened last, and "
-    "return what `read_app_workspaces` does. A name already taken in `parent` fails. Called by the view.",
-    input_schema={
-        "type": "object",
-        "properties": {
-            "name": {"type": "string", "description": "The new folder's name"},
-            "parent": {
-                "type": "string",
-                "description": "The folder to make it in, such as `new_in` from `read_app_workspaces`",
-            },
-        },
-        "required": ["name", "parent"],
     },
     _meta=APP_ONLY,
 )
@@ -880,7 +863,6 @@ VIEW_TOOLS = [
     READ_WORKSPACES,
     OPEN_WORKSPACE,
     CHOOSE_WORKSPACE,
-    CREATE_WORKSPACE,
     FORGET_WORKSPACE,
     READ_FOLDERS,
     OPEN_FOLDER,

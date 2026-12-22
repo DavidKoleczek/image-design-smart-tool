@@ -28,7 +28,7 @@ export function Thumb({
   return (
     <span
       className={cn(
-        "relative grid shrink-0 place-items-center overflow-hidden rounded-sm border border-line bg-field",
+        "relative grid shrink-0 grid-rows-1 place-items-center overflow-hidden rounded-sm border border-line bg-field",
         className,
       )}
     >

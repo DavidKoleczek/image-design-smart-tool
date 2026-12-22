@@ -202,8 +202,12 @@ export function SkillDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && !working && onClose()}>
-      <DialogContent title="Agent Skill" className="sm:max-w-120">
-        <div className="flex flex-col gap-3 overflow-y-auto px-5 py-4">
+      <DialogContent
+        title="Agent Skill"
+        resizes="skill"
+        className="sm:max-w-120"
+      >
+        <div className="flex min-h-0 flex-auto flex-col gap-3 overflow-y-auto px-5 py-4">
           <p className="text-ink-muted">
             Teaches your agents to create and edit images with this tool. It
             goes in your user folder, so it works in every project.
@@ -231,7 +235,7 @@ export function SkillDialog({
           )}
           {listed !== null && (
             <>
-              <div className="flex flex-col overflow-hidden rounded-md border border-line">
+              <div className="flex flex-[1_0_auto] flex-col overflow-hidden rounded-md border border-line">
                 <input
                   type="text"
                   value={filter}
@@ -240,12 +244,12 @@ export function SkillDialog({
                   spellCheck={false}
                   autoComplete="off"
                   onChange={(event) => setFilter(event.target.value)}
-                  className="h-8 border-b border-line bg-field px-2.5 text-label text-ink outline-none placeholder:text-ink-faint focus-visible:bg-panel"
+                  className="h-8 shrink-0 border-b border-line bg-field px-2.5 text-label text-ink outline-none placeholder:text-ink-faint focus-visible:bg-panel"
                 />
                 <div
                   role="group"
                   aria-label="Agents"
-                  className="h-49 overflow-y-auto p-1"
+                  className="h-49 shrink-0 grow overflow-y-auto p-1"
                 >
                   {sharedShown && (
                     <AgentRow

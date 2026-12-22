@@ -72,7 +72,7 @@ type Guides = {
   mask: string | null;
 };
 
-const TILE = "size-10 shrink-0 rounded-sm border border-line";
+const TILE = "size-16 shrink-0 rounded-sm border border-line";
 
 /** The marks as the request sends them: alone on a layer of their own, or drawn on a copy of the source. */
 function MarksTile({
@@ -168,10 +168,10 @@ function Preview({
                 <Thumb
                   picture={sourcePicture(own, true)}
                   shape={own.shown}
-                  className="size-10"
+                  className="size-16"
                 />
               ) : reference ? (
-                <ReferenceThumb reference={reference} className="size-10" />
+                <ReferenceThumb reference={reference} className="size-16" />
               ) : marked ? (
                 <MarksTile
                   marks={marks}
@@ -186,7 +186,7 @@ function Preview({
                   className={cn(TILE, "checker object-contain")}
                 />
               ) : (
-                <span className="grid size-10 shrink-0 place-items-center rounded-sm border border-line bg-field text-ink-muted">
+                <span className="grid size-16 shrink-0 place-items-center rounded-sm border border-line bg-field text-ink-muted">
                   <Icon name={ROLE_ICONS[image.role]} size={20} />
                 </span>
               )}
@@ -286,6 +286,7 @@ export function RequestPreview({
             </span>
           )
         }
+        resizes="request"
         className="sm:max-w-200"
       >
         {preview ? (

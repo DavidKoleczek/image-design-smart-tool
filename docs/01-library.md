@@ -51,7 +51,7 @@ result = await run.result()
 
 `prompt` is what the person wants, for the agent, not what an image model receives. A new `name` creates the image, and the name of one that exists edits it. It cannot be an `.svg`, which `draw_svg_image` draws.
 
-- `references`, `marks`, `mask`: What goes with the request. The agent is shown the references and the image with the marks drawn on it, and is given each as a file it can pass on to a call.
+- `references`, `marks`, `mask`: What goes with the request. The agent is shown the references and the image with the marks drawn on it, and is told what each mark's note says. It is given each as a file it can pass on to a call, the marks without their notes.
 - `version`, `frame`: The version, and for an animation the frame, the request is about.
 - `resume_session`: Pass `True` to continue the image's agent's last session, or a session ID to continue that one. A new session is told the image's history: each call made on it, written as the command that would make it again, with what it made. A session that goes on is told only what happened since its last turn, such as a call the person made themselves.
 - `image_model`: What the agent makes its images with: an OpenAI image model's ID, through `generate_openai_image`, or `chatgpt`, through `generate_chatgpt_image`. The agent's calls to any other are refused before anything is sent, and a call to `generate_openai_image` that names no model goes to this one. When it is None, the first of the [config's](#config) `design_image_models` whose method is set up and that makes the image's format, then the rest in the tool's own order: the default OpenAI image model first, `chatgpt` last. Its method must be set up, and `chatgpt` makes only a `.png`.
@@ -158,7 +158,7 @@ class Mark(BaseModel):
     points: list[tuple[float, float]]  # fractions of the image's width and height
     strokes: list[list[tuple[float, float]]] = []  # for a sketch, each stroke after the first
     color: str = "red"
-    note: str = ""
+    note: str = ""  # what it points at, or what the person asks for there
     numbered: bool = False  # draw its number, its place among the marks from 1, beside it
 ```
 
@@ -399,6 +399,7 @@ The agent runs on one of two agent providers. Each is installed through the extr
 - `claude`: Built on the [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-python). It uses the user's Claude Code settings and credentials: `ANTHROPIC_API_KEY`, or a cloud provider's. Its shell is Bash, which Claude Code runs through Git Bash on Windows; on Windows without Git Bash, found where Claude Code looks for it, the agent gets Claude Code's PowerShell tool in its place.
 
 Codex defaults to GPT-6.3 Astra (`gpt-6.3-astra`). For long tasks with this model, pass `reasoning_effort="persistent"`.
+Claude defaults to Claude Opus 5.6 (`claude-opus-5-6`).
 `design_image` and `draw_svg_image` default to `high` effort with either provider. `generate_chatgpt_image` defaults to `medium`.
 
 `list_intelligence_models` returns the models to choose from and the reasoning efforts each one accepts.
@@ -603,10 +604,9 @@ The other tools are for the view. They are listed only to hosts that render MCP 
 
 A view tool that works in the app's workspace takes `workspace`, the one the view shows. The call works in the workspace shown when it arrives, to its end, so a switch partway through does not move it to another. It is refused with reason `workspace-changed` when it was sent for a workspace the app no longer shows, with `no-workspace` before one is picked, and with `no-such-workspace` once the workspace's folder is gone, which is not made again. `upload_file`, `list_image_methods`, the OpenAI key, settings, config, folder, agent provider, and Windows app tools, and the workspace tools work in no workspace and are never refused.
 
-- `read_app_workspaces` returns the workspace shown, the workspaces opened in the app, newest first, each with whether it is still a folder, and `new_in`, where a new one is made by default.
+- `read_app_workspaces` returns the workspace shown, the workspaces opened in the app, newest first, each with whether it is still a folder.
 - `open_app_workspace` switches the app to a workspace, and keeps it as the one opened last. Opening a workspace writes nothing in it.
-- `choose_app_workspace` asks the user for a workspace, or with `parent` for the folder to make one in, in the platform's folder dialog. When the dialog cannot show, its failure names `image-design app --workspace <folder>`.
-- `create_app_workspace` makes a folder `name` in `parent` and switches to it. A name that is taken is refused.
+- `choose_app_workspace` asks the user for a workspace in the platform's folder dialog, and returns its path, or null when they cancel. With `new`, the dialog is for a new one, and a folder named there that does not exist is made. When the dialog cannot show, its failure names `image-design app --workspace <folder>`.
 - `forget_app_workspace` drops a workspace from those offered, and leaves its folder alone.
 - `list_images`, `view_image`, `move_image`, `copy_image`, `delete_image`, `create_folder`, `move_folder`, `delete_folder`, `restore_image_version`, `read_image_activity`, `cancel_image`, and `list_image_methods` call the library function of the same name on the app's workspace.
   - `list_images` first calls `relink_images`, so an image moved outside the app is listed where its file is. It also returns `shown`, the image the app showed last, and `likely`, the images `relink_images` left as likely.
@@ -626,7 +626,7 @@ A view tool that works in the app's workspace takes `workspace`, the one the vie
 - `choose_reference_files` and `choose_reference_folder` ask the user in the platform's own file dialog, which needs Tk in the Python that runs the app.
 - `keep_reference` copies an upload into `app/pins` in the data directory, so a dropped image can be pinned. The copy is cleared once the state is saved without it among the pins.
 - `read_openai_key`, `enter_openai_key`, and `clear_openai_key` are over `openai_api_key_status`, `save_openai_api_key`, and `clear_openai_api_key`. None takes or returns the key. `enter_openai_key` has the user type it into a window on the machine the server runs on, so the key is in no message between the view, its host, and the server.
-- `read_app_settings` and `save_app_settings` keep the theme, how Your images is listed, whether a request's advanced options show, and the pane sizes.
+- `read_app_settings` and `save_app_settings` keep the theme, how Your images is listed and sorted, whether a request's advanced options show, and the sizes of the panes and dialogs.
 - `read_config` and `update_config` are over the library's, for the order the image's agent picks an image model in.
 - `read_app_folders` names the folder the person's settings are kept in, and `open_app_folder` opens it in the platform's file manager.
 - `list_agent_providers` is the library's, for the settings to say how each agent provider is signed in, with a link to the tool's docs for one installed and not signed in.
@@ -641,7 +641,7 @@ The view reads images as resources, each as base64. A read is refused unless the
 - `image-design://frames/{version}/{index}/{+name}` is one frame of a version as a PNG, by its index from 0. Use `file` as the version for the image's file.
 - `image-design://frame-thumbnails/{version}/{index}/{+name}` is a WebP of one frame that fits 256 by 256 pixels.
 - `image-design://previews/{run}/{index}/{+name}` is an in-progress image of a run. `run` is the run's ID, and `index` is the one its `preview` event has.
-- `image-design://references/{+path}` is a WebP that fits 256 by 256 pixels of an image the app offers as a reference, by its path on the machine. It is refused unless the file is an image in the app's workspace, pinned, anywhere inside a folder pinned to show its files, used before, chosen in the file dialog, or kept in the data directory as a version or as a copy of what a run was given. A request's references are held to the same rule.
+- `image-design://references/{+path}` is a WebP that fits 512 by 512 pixels of an image the app offers as a reference, by its path on the machine. It is refused unless the file is an image in the app's workspace, pinned, anywhere inside a folder pinned to show its files, used before, chosen in the file dialog, or kept in the data directory as a version or as a copy of what a run was given. A request's references are held to the same rule.
 - `image-design://reference-files/{+path}` is the same reference as a request sends it, so the view can show it large: a PNG, JPEG, or WebP as it is, and any other image as a PNG. It is held to the same rule.
 
 The app keeps what it remembers in these files:

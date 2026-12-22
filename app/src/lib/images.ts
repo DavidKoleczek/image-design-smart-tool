@@ -299,6 +299,13 @@ export function useImages(): Images & { refresh: () => Promise<void> } {
   return { ...images, refresh };
 }
 
+/** When an image last changed, in milliseconds: its file, or before it has one, when the run making it started. */
+export function changedAt(image: ImageSummary): number {
+  const when =
+    image.modified ?? image.last_run?.started ?? image.design?.started;
+  return when ? Date.parse(when) : 0;
+}
+
 /** The images that show while their files are still going up, each by its name with the upload it goes up as. */
 export function useArriving(): ReadonlyMap<string, string> {
   return useSyncExternalStore(subscribe, () => arriving);

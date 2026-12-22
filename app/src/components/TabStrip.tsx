@@ -37,6 +37,7 @@ function TabItem({
   onClose,
   onCloseOthers,
   onCloseAfter,
+  onCloseAll,
 }: {
   tab: Tab;
   /** The image the tab shows; none for a new image, or one not listed yet. */
@@ -53,6 +54,7 @@ function TabItem({
   onClose: () => void;
   onCloseOthers: () => void;
   onCloseAfter: () => void;
+  onCloseAll: () => void;
 }) {
   const draft = useDraft(keyOf(tab));
   const item = useRef<HTMLDivElement>(null);
@@ -139,6 +141,7 @@ function TabItem({
         <MenuItem disabled={!after} onClick={onCloseAfter}>
           Close all to the right
         </MenuItem>
+        <MenuItem onClick={onCloseAll}>Close all tabs</MenuItem>
       </ContextMenuContent>
     </ContextMenu>
   );
@@ -147,8 +150,8 @@ function TabItem({
 /**
  * The tabs open over the canvas and the request, one for each image being worked on, in the order they opened or were
  * dragged into. A tab opened by a click in Your images is a preview, in italics, which the next image opened takes
- * until something is done in it or it is double-clicked. A right click on a tab closes it, the others, or those after
- * it.
+ * until something is done in it or it is double-clicked. A right click on a tab closes it, the others, those after it,
+ * or all of them.
  */
 export function TabStrip({
   tabs,
@@ -159,6 +162,7 @@ export function TabStrip({
   onClose,
   onCloseOthers,
   onCloseAfter,
+  onCloseAll,
   onMove,
   onNew,
 }: {
@@ -171,6 +175,7 @@ export function TabStrip({
   onClose: (id: string) => void;
   onCloseOthers: (id: string) => void;
   onCloseAfter: (id: string) => void;
+  onCloseAll: () => void;
   /** Put a tab at an index among the tabs. */
   onMove: (id: string, index: number) => void;
   onNew: () => void;
@@ -227,6 +232,7 @@ export function TabStrip({
             onClose={() => !reorder.dragged() && onClose(tab.id)}
             onCloseOthers={() => onCloseOthers(tab.id)}
             onCloseAfter={() => onCloseAfter(tab.id)}
+            onCloseAll={onCloseAll}
           />
         ))}
       </div>

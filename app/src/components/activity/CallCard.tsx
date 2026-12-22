@@ -120,7 +120,7 @@ export function CallCard({
                 title={ROLE_LABELS[image.role]}
                 className="relative"
               >
-                <span className="grid size-10 place-items-center rounded-sm border border-line bg-field text-ink-muted">
+                <span className="grid size-14 place-items-center rounded-sm border border-line bg-field text-ink-muted">
                   <Icon name={ROLE_ICONS[image.role]} size={20} />
                 </span>
                 {number}
@@ -131,7 +131,7 @@ export function CallCard({
                 path={image.path}
                 label={ROLE_LABELS[image.role]}
                 onExpand={() => setShown(image.path)}
-                className="size-10"
+                className="size-14"
               >
                 {number}
               </ExpandableThumb>

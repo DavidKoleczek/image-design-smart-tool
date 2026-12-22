@@ -73,7 +73,6 @@ def marks(given: list[Mark], marked: Path | None, under: list[list[tuple[str, fl
         return ""
     lines = [MARKED.format(marked=marked) if marked is not None else UNMARKED]
     for line, parts, mark in zip(marking.describe(given).splitlines(), under, given, strict=True):
-        line = line if line.endswith(".") else line + "."
         if marked is None:
             line += f" Its points: {', '.join(f'({x:.2f}, {y:.2f})' for x, y in mark.points)}."
         elif parts:

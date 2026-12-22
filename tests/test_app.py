@@ -37,6 +37,7 @@ from image_design.schemas import (
     AppState,
     AppTab,
     AppWorkspaces,
+    DialogSize,
     ImageActivity,
     ImageDesignConfig,
     ImageDesignError,
@@ -214,7 +215,12 @@ async def test_the_view_keeps_the_person_s_settings_in_their_config_directory_fo
     (tmp_path / "photos").mkdir()
     logos = open_app(tmp_path / "logos")
     photos = open_app(tmp_path / "photos")
-    settings = AppSettings(theme="dark", wide=AppLayout(images=PaneLayout(open=False), request=PaneLayout(size=420)))
+    settings = AppSettings(
+        theme="dark",
+        images_sort="latest",
+        wide=AppLayout(images=PaneLayout(open=False), request=PaneLayout(size=420)),
+        dialogs={"references": DialogSize(width=1400)},
+    )
     kept = config_directory / "image-design" / "app-settings.json"
 
     async with Client(f"{logos.open().url}/mcp") as client:
@@ -702,7 +708,7 @@ async def test_the_view_guides_a_request_with_uploads_marks_and_the_references_t
     chosen.write_bytes(picture(32, 32, "#0000ff"))
     app_server = open_app()
     monkeypatch.setattr(app_server, "_choose_files", lambda directory, title, instead: [chosen])
-    monkeypatch.setattr(app_server, "_choose_folder", lambda directory, title, instead: folder)
+    monkeypatch.setattr(app_server, "_choose_folder", lambda directory, title, instead, must_exist: folder)
     dropped = picture(800, 600, "#123456")
     mask = Image.new("RGBA", (1024, 1024), (0, 0, 0, 255))
     mask.paste((0, 0, 0, 0), (100, 100, 400, 400))
@@ -1142,7 +1148,6 @@ async def test_with_no_workspace_given_the_app_opens_on_the_last_one_opened_that
     assert AppWorkspaces.model_validate(workspaces.structured_content) == AppWorkspaces(
         current=None,
         recent=[RecentWorkspace(path=second, missing=True), RecentWorkspace(path=first, missing=True)],
-        new_in=tmp_path,
     )
     for result in refused:
         assert result.structured_content == {"reason": "no-workspace", "image": None}
@@ -1229,7 +1234,7 @@ async def test_a_workspace_chosen_in_the_folder_dialog_comes_back_by_path_and_a_
     shown: list[Path] = []
     answers: list[Path | None] = [harbor, None]
 
-    def choose(directory: Path, title: str, instead: str) -> Path | None:
+    def choose(directory: Path, title: str, instead: str, must_exist: bool) -> Path | None:
         shown.append(directory)
         return answers.pop(0)
 
@@ -1249,45 +1254,39 @@ async def test_a_workspace_chosen_in_the_folder_dialog_comes_back_by_path_and_a_
     assert "`image-design app --workspace <folder>`" in text_of(unshown)
 
 
-async def test_a_new_workspace_is_a_folder_made_where_asked_and_opened_and_one_that_cannot_be_is_refused(
+async def test_a_new_workspace_is_a_folder_picked_or_named_in_the_dialog_which_makes_the_one_not_there_yet(
     open_app: Callable[..., lib.AppServer], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     projects = tmp_path / "projects"
-    garden = projects / "garden"
+    garden, harbor, notes = projects / "garden", projects / "harbor", projects / "notes.txt"
     garden.mkdir(parents=True)
-    (projects / "notes.txt").write_text("", encoding="utf-8")
+    notes.write_text("", encoding="utf-8")
     app_server = open_app(garden)
-    shown: list[Path] = []
+    asked: list[tuple[Path, bool]] = []
+    answers: list[Path | None] = [harbor, garden, notes, None]
 
-    def choose(directory: Path, title: str, instead: str) -> Path:
-        shown.append(directory)
-        return tmp_path / "elsewhere"
+    def choose(directory: Path, title: str, instead: str, must_exist: bool) -> Path | None:
+        asked.append((directory, must_exist))
+        return answers.pop(0)
 
     monkeypatch.setattr(app_server, "_choose_folder", choose)
 
     async with Client(f"{app_server.open().url}/mcp") as client:
-        before = AppWorkspaces.model_validate((await client.call_tool("read_app_workspaces", {})).structured_content)
-        chosen = await client.call_tool("choose_app_workspace", {"parent": True})
-        made = await client.call_tool("create_app_workspace", {"name": " harbor ", "parent": str(before.new_in)})
-        refused = [
-            await client.call_tool("create_app_workspace", {"name": name, "parent": str(before.new_in)})
-            for name in ("garden", "notes.txt", "a/b", "..", "")
+        named, picked, refused, cancelled = [
+            await client.call_tool("choose_app_workspace", {"new": True}) for _ in range(4)
         ]
-        nowhere = await client.call_tool("create_app_workspace", {"name": "dock", "parent": str(tmp_path / "gone")})
+        opened = await client.call_tool("open_app_workspace", {"path": str(harbor)})
 
-    harbor = projects / "harbor"
-    workspaces = AppWorkspaces.model_validate(made.structured_content)
-    assert before.new_in == projects
-    assert (chosen.structured_content, shown) == ({"path": str(tmp_path / "elsewhere")}, [projects])
+    workspaces = AppWorkspaces.model_validate(opened.structured_content)
+    assert asked == [(projects, False)] * 4
+    assert named.structured_content == {"path": str(harbor)}
+    assert picked.structured_content == {"path": str(garden)}
+    assert refused.structured_content == {"reason": "no-such-folder", "image": None}
+    assert f"Could not make {notes}" in text_of(refused)
+    assert cancelled.structured_content == {"path": None}
     assert (workspaces.current, app_server.workspace) == (harbor, harbor)
     assert [workspace.path for workspace in workspaces.recent] == [harbor, garden]
     assert list(harbor.iterdir()) == []
-    assert [result.structured_content for result in refused[:2]] == [{"reason": "name-in-use", "image": None}] * 2
-    assert "already exists. Open it with Open Workspace, or choose another name." in text_of(refused[0])
-    assert all("is not a folder's name" in text_of(result) for result in refused[2:])
-    assert "is not a folder, so no workspace can be made in it" in text_of(nowhere)
-    assert sorted(path.name for path in projects.iterdir()) == ["garden", "harbor", "notes.txt"]
-    assert not (tmp_path / "gone").exists()
 
 
 async def test_every_app_offers_the_workspaces_the_others_opened_too(
@@ -1362,9 +1361,7 @@ async def test_a_workspace_removed_while_the_app_shows_it_is_refused_and_not_mad
     assert f"The workspace {garden} is no longer a folder." in text_of(refused[1])
     assert (garden.exists(), shown) == (False, [])
     assert (workspaces.current, [workspace.missing for workspace in workspaces.recent]) == (None, [True])
-    assert AppWorkspaces.model_validate(forgotten.structured_content) == AppWorkspaces(
-        current=None, recent=[], new_in=tmp_path
-    )
+    assert AppWorkspaces.model_validate(forgotten.structured_content) == AppWorkspaces(current=None, recent=[])
 
 
 async def test_images_and_a_folder_of_them_chosen_in_the_dialogs_come_in_under_free_names(
@@ -1387,7 +1384,7 @@ async def test_images_and_a_folder_of_them_chosen_in_the_dialogs_come_in_under_f
     opened_at: list[Path] = []
     files: list[list[Path]] = [[loose, text], []]
 
-    def choose_folder(directory: Path, title: str, instead: str) -> Path:
+    def choose_folder(directory: Path, title: str, instead: str, must_exist: bool) -> Path:
         opened_at.append(directory)
         return trip
 

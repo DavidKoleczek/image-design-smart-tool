@@ -443,13 +443,16 @@ async def test_marks_a_mask_and_references_go_with_the_request_as_files(agent: F
     Image.new("RGB", (64, 48), "#2a9d8f").save(reference)
     mask = tmp_path / "mask.png"
     Image.new("RGBA", (1024, 1024), (0, 0, 0, 0)).save(mask)
+    bud = Mark(shape="circle", points=[(0.4, 0.1), (0.6, 0.3)], note="Can it open?\nMake it pink.", numbered=True)
 
-    run = await designed(agent, marks=[BUD], mask=mask, references=[reference])
+    run = await designed(agent, marks=[bud, BUD], mask=mask, references=[reference])
 
     request = agent.runs[0].request
     folder = Path(started(lib.read_image_activity("cactus.png").events)[run.run_id]["run_folder"])
     marks = json.loads((folder / "inputs" / "marks.json").read_text(encoding="utf-8"))
-    assert marks[0]["note"] == "this bud"
+    assert marks == [bud.model_dump(mode="json", exclude={"note"}), BUD.model_dump(mode="json", exclude={"note"})]
+    assert "- Mark 1 is a red circle with a 1 beside it: Can it open? Make it pink." in request.prompt
+    assert "- Mark 2 is a red circle: this bud." in request.prompt
     assert str(folder / "inputs" / "marks.json") in request.prompt
     assert str(folder / "inputs" / "mask.png") in request.prompt
     assert str(folder / "inputs" / "reference-1.png") in request.prompt
@@ -568,7 +571,7 @@ async def test_the_app_starts_the_agent_and_goes_on_in_its_session(
                     "name": "cactus.png",
                     "resume_session": True,
                     "agent_provider": "claude",
-                    "model": "claude-sonnet-5-5",
+                    "model": "claude-sonnet-5-6",
                     "reasoning_effort": "medium",
                 },
             )

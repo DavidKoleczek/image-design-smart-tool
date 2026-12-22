@@ -121,10 +121,10 @@ def test_a_model_the_tool_does_not_list_takes_every_effort_its_agent_provider_ha
 
 
 def test_a_reasoning_effort_the_model_does_not_take_names_the_ones_it_does() -> None:
-    assert require_reasoning_effort("max", "claude", "claude-opus-5-5") == "max"
+    assert require_reasoning_effort("max", "claude", "claude-opus-5-6") == "max"
     assert require_reasoning_effort("ultra") == "ultra"
 
-    with pytest.raises(ImageDesignError, match="'ultra' is not a reasoning effort claude-opus-5-5 takes"):
-        require_reasoning_effort("ultra", "claude", "claude-opus-5-5")
+    with pytest.raises(ImageDesignError, match="'ultra' is not a reasoning effort claude-opus-5-6 takes"):
+        require_reasoning_effort("ultra", "claude", "claude-opus-5-6")
     with pytest.raises(ImageDesignError, match=r"'extreme' is not a reasoning effort. Pass one of: low"):
         require_reasoning_effort("extreme")

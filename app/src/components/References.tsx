@@ -1,7 +1,7 @@
 import { useRef, useState, type PointerEvent } from "react";
 
+import { ExpandableThumb, ImageViewer } from "@/components/ImageViewer";
 import { ReferenceLibrary } from "@/components/ReferenceLibrary";
-import { ReferenceThumb } from "@/components/ReferenceThumb";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { LoadingMark } from "@/components/ui/loading-mark";
@@ -15,6 +15,7 @@ import {
   moveReference,
   removeReference,
   togglePinned,
+  viewedReference,
   type Reference,
 } from "@/lib/references";
 import { useAppState } from "@/lib/state";
@@ -22,7 +23,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * The images the model looks at without editing them, in the order they go out, which is how the prompt names them.
- * They are added from the library, or by dropping image files here.
+ * They are added from the library, or by dropping image files here, and each shows large once clicked.
  */
 export function References({
   open,
@@ -62,6 +63,7 @@ export function References({
   const [picking, setPicking] = useState(false);
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState(false);
+  const [shown, setShown] = useState<string | null>(null);
   const list = useRef<HTMLOListElement>(null);
   const single = references.length < 2;
 
@@ -140,7 +142,7 @@ export function References({
                 <li
                   key={reference.id}
                   className={cn(
-                    "group flex h-11 items-center gap-2 rounded-sm",
+                    "group flex h-18 items-center gap-2 rounded-sm",
                     dragging === reference.id && "bg-accent-soft",
                   )}
                 >
@@ -170,20 +172,28 @@ export function References({
                       <Icon name="grip" />
                     </button>
                   </Tooltip>
-                  <ReferenceThumb reference={reference} className="size-9" />
-                  <span
-                    title={reference.name}
-                    className="min-w-0 flex-1 truncate mono-value"
-                  >
-                    {reference.name}
+                  <ExpandableThumb
+                    path={reference.path}
+                    thumb={reference.thumb}
+                    label={reference.name}
+                    onExpand={() => setShown(viewedReference(reference).path)}
+                    className="size-16"
+                  />
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span
+                      title={reference.name}
+                      className="truncate mono-value"
+                    >
+                      {reference.name}
+                    </span>
+                    <span className="mono-annotation text-ink-muted">
+                      {noun} {index + first}
+                    </span>
                   </span>
                   {reference.state === "uploading" && <LoadingMark size={12} />}
                   {reference.state === "failed" && (
                     <Icon name="warning" className="text-danger" />
                   )}
-                  <span className="shrink-0 mono-annotation text-ink-muted">
-                    {noun} {index + first}
-                  </span>
                   <Tooltip content={pinned ? "Unpin" : "Pin"}>
                     <Button
                       size="sm"
@@ -226,6 +236,11 @@ export function References({
           </ol>
         )}
       </div>
+      <ImageViewer
+        items={references.map(viewedReference)}
+        path={shown}
+        onShow={setShown}
+      />
       <ReferenceLibrary
         open={picking}
         onOpenChange={setPicking}

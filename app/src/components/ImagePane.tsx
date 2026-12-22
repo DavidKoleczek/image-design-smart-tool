@@ -45,7 +45,7 @@ import { agentOf } from "@/lib/drawing";
 import { describe } from "@/lib/errors";
 import { dimensions } from "@/lib/format";
 import { useSourceFrame } from "@/lib/frames";
-import { sentMark } from "@/lib/marks";
+import { messageOf, sentMark } from "@/lib/marks";
 import { typedProblem } from "@/lib/paths";
 import { earlierPrompts } from "@/lib/prompts";
 import {
@@ -344,10 +344,11 @@ export function ImagePane({
   const bare = typedName(typed, folder);
   const name = image ? image.name : bare === "" ? null : `${bare}${format}`;
   const marks = image && mode === "markup" ? guides.marks : [];
+  const message = messageOf(draft.message, marks);
   const edited = shown && !shown.file ? (shown.version?.id ?? null) : null;
   const problem = problemOf(
     name,
-    draft.message,
+    message,
     methods,
     imageModel,
     listing,
@@ -365,7 +366,6 @@ export function ImagePane({
     }
     setSending(true);
     setFailure(null);
-    const message = draft.message;
     const output = outputOf(state.design, methods, imageModel);
     const sent = sentReferences(references);
     const sentMarks = marks.map((mark) => sentMark(mark, numbered));
@@ -443,7 +443,7 @@ export function ImagePane({
         turn.failed();
         // The message goes back in the box, unless another was written there meanwhile.
         if (draftOf(key).message === "") {
-          updateDraft(key, { message });
+          updateDraft(key, { message: draft.message });
         }
       }
       setFailure(

@@ -81,8 +81,9 @@ with `image-design delete-image --name <scratch>`.
 
 Marks (`--marks marks.json`) point at things: which chair, which window. They say what the request is about, not where
 pixels may change, so still list what stays. Give each mark a `note` and refer to it as mark 1, mark 2 in the prompt;
-the tool adds a line for each after the prompt. Marks you are given as a file can be passed on as they are; put them in
-words instead when the thing is easy to name.
+the tool adds a line for each after the prompt. Marks you are given as a file have no notes, since what the person wrote
+at each is for you: pass the file on as it is and say in the prompt what to change at each mark, or leave the marks out
+and use words instead when the thing is easy to name.
 
 ```json
 [{"shape": "circle", "points": [[0.40, 0.50], [0.60, 0.90]], "color": "red", "note": "this chair"}]

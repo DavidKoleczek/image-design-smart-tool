@@ -108,8 +108,8 @@ function beside(list: HTMLElement, path: string, down: boolean): string | null {
 }
 
 /**
- * A file tree, as details, one line an entry with folders that open and close, or as a grid of the files under the
- * folder each is in. Clicks, Ctrl and Shift, the arrow keys, and a box drawn from blank space select as in a file
+ * A file tree, as details, one line an entry, or as a grid of the files under the folder each is in, with folders that
+ * open and close in both. Clicks, Ctrl and Shift, the arrow keys, and a box drawn from blank space select as in a file
  * manager. A name is typed in place, entries are dragged to another folder or cut, copied, and pasted there, and
  * files are dropped in from outside. `useExplorer` holds what it shows.
  */
@@ -458,6 +458,7 @@ export function Explorer({
         key={row.path}
         {...props}
         aria-level={1}
+        aria-expanded={row.open}
         className={cn(
           "mt-1 flex h-7 scroll-mt-1 items-center rounded-sm px-2 mono-annotation whitespace-nowrap text-ink-muted outline-none focus-visible:focus-ring",
           selected ? "bg-accent-soft text-ink" : "hover:bg-hover",
@@ -472,6 +473,12 @@ export function Explorer({
             naming && "flex-1",
           )}
         >
+          <span data-toggle aria-hidden className="-m-1 p-1">
+            <Icon
+              name="chevron"
+              className={cn("transition-transform", !row.open && "-rotate-90")}
+            />
+          </span>
           <Icon name="folder" />
           {above && <span className="-mr-1.5 truncate">{above}/</span>}
           {nameOf(row)}
@@ -565,13 +572,14 @@ export function Explorer({
             {waiting && explorer.rows.slice(waiting.at).map(line)}
           </>
         ) : (
-          explorer.folders.map((folder) => {
+          explorer.sections.map((folder) => {
             const row = explorer.row(folder.path);
+            const open = row?.open ?? true;
             const here = pending?.folder === folder.path;
             return (
               <div key={folder.path} role="none" data-folder={folder.path}>
                 {row && heading(row)}
-                {(folder.files.length > 0 || here) && (
+                {open && (folder.files.length > 0 || here) && (
                   <div
                     role="none"
                     className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-1.5 p-0.5"

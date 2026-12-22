@@ -8,12 +8,19 @@ import { LoadingMark } from "@/components/ui/loading-mark";
 import { Tooltip } from "@/components/ui/tooltip";
 import { readReferenceFile } from "@/lib/api";
 import { describe } from "@/lib/errors";
+import { urlOf } from "@/lib/uploads";
 
-/** An image to show large: its path on the machine the app runs on, as the app offers it, and what it is called. */
-export type Viewed = { path: string; name: string };
+/**
+ * An image to show large: its path on the machine the app runs on, as the app offers it, and what it is called. One
+ * that is only in the view has its `file`, and its path is whatever tells it from the others.
+ */
+export type Viewed = { path: string; name: string; file?: File | null };
 
-/** The image at `path` as a request sends it, as a data URL, once it is read. */
-function useLarge(path: string): { url: string | null; error: string | null } {
+/** The image as a request sends it, or `file` as it is, as a data URL, once it is read. */
+function useLarge(
+  path: string,
+  file: File | null,
+): { url: string | null; error: string | null } {
   const [read, setRead] = useState<{
     path: string;
     url: string | null;
@@ -21,7 +28,7 @@ function useLarge(path: string): { url: string | null; error: string | null } {
   } | null>(null);
   useEffect(() => {
     let current = true;
-    readReferenceFile(path).then(
+    (file ? urlOf(file) : readReferenceFile(path)).then(
       (url) => current && setRead({ path, url, error: null }),
       (cause: unknown) =>
         current && setRead({ path, url: null, error: describe(cause) }),
@@ -29,15 +36,15 @@ function useLarge(path: string): { url: string | null; error: string | null } {
     return () => {
       current = false;
     };
-  }, [path]);
+  }, [path, file]);
   return read && read.path === path
     ? { url: read.url, error: read.error }
     : { url: null, error: null };
 }
 
-/** An image the app offers or keeps, by its path, shown as large as the box it fills. */
-function LargeImage({ path, name }: { path: string; name: string }) {
-  const { url, error } = useLarge(path);
+/** An image shown as large as the box it fills. */
+function LargeImage({ path, name, file = null }: Viewed) {
+  const { url, error } = useLarge(path, file);
   return (
     <div className="absolute inset-x-14 inset-y-4 flex items-center justify-center">
       {url ? (
@@ -58,15 +65,17 @@ function LargeImage({ path, name }: { path: string; name: string }) {
   );
 }
 
-/** A small preview of an image, by its path, that shows it large once clicked. */
+/** A small preview of an image, by its path or the small copy made of it here, that shows it large once clicked. */
 export function ExpandableThumb({
   path,
+  thumb,
   label,
   onExpand,
   className,
   children,
 }: {
-  path: string;
+  path: string | null;
+  thumb?: string | null;
   /** What it is, for its tooltip and the button's name. */
   label: string;
   onExpand: () => void;
@@ -84,7 +93,7 @@ export function ExpandableThumb({
       // Clickable inside a card whose content lets clicks through to the card.
       className="pointer-events-auto relative block shrink-0 cursor-zoom-in rounded-sm focus-visible:focus-ring focus-visible:outline-none"
     >
-      <ReferenceThumb reference={{ path }} className={className} />
+      <ReferenceThumb reference={{ path, thumb }} className={className} />
       {children}
     </button>
   );
@@ -152,11 +161,17 @@ export function ImageViewer<Item extends Viewed>({
     >
       <DialogContent
         title={item.name}
-        subtitle={item.path}
+        subtitle={item.file ? undefined : item.path}
+        resizes="image"
         className="sm:h-full sm:max-w-400"
       >
         <div className="relative min-h-64 flex-1 bg-field">
-          <LargeImage key={item.path} path={item.path} name={item.name} />
+          <LargeImage
+            key={item.path}
+            path={item.path}
+            name={item.name}
+            file={item.file}
+          />
           {items.length > 1 && (
             <>
               <Tooltip content="Previous" keys="Left" side="right">

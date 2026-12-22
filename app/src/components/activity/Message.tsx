@@ -6,25 +6,31 @@ import { fileName } from "@/lib/references";
 import type { Block, Chip } from "@/lib/thread";
 import { cn } from "@/lib/utils";
 
-/** A mark a message carried: its number in the mark's color, and its shape. */
+/** A mark a message carried: its number in the mark's color, and what was written at it, or its shape. */
 export function MarkChip({
   chip,
   children,
 }: {
   chip: Extract<Chip, { kind: "mark" }>;
-  /** What follows the shape, such as a button that takes it off a message not yet sent. */
+  /** What comes last in it, such as a button that takes it off a message not yet sent. */
   children?: ReactNode;
 }) {
   const color = markColor(chip.color);
   return (
-    <span className="inline-flex h-6 items-center gap-1.5 rounded-sm border border-line bg-panel pr-1.5 pl-0.5">
+    <span className="inline-flex h-6 max-w-full items-center gap-1.5 rounded-sm border border-line bg-panel pr-1.5 pl-0.5">
       <span
         style={{ background: color.hex, color: color.on }}
         className="grid size-4.5 shrink-0 place-items-center rounded-sm mono-annotation"
       >
         {chip.number}
       </span>
-      <span className="mono-annotation">{chip.shape}</span>
+      {chip.note ? (
+        <span title={chip.note} className="min-w-0 truncate text-caption">
+          {chip.note}
+        </span>
+      ) : (
+        <span className="mono-annotation">{chip.shape}</span>
+      )}
       {children}
     </span>
   );
@@ -64,7 +70,7 @@ export function Message({
               path={chip.path}
               label={chip.label}
               onExpand={() => setShown(chip.path)}
-              className="size-10"
+              className="size-16"
             />
           ))}
         </div>

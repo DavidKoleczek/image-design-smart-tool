@@ -25,6 +25,7 @@ import {
 import {
   folderTree,
   foldersOf,
+  onlyFolders,
   rowsOf,
   type Entry,
   type Row,
@@ -48,9 +49,11 @@ export function useExplorer({
   entries,
   every = entries,
   view,
+  changed,
   current,
   closed,
   fixed,
+  keeps = null,
   onOpen,
   onOpenTab,
   onToggle,
@@ -65,12 +68,16 @@ export function useExplorer({
   /** Everything there is, when `entries` is only some of it, so a name is known to be taken though it does not show. */
   every?: Entry[];
   view: View;
+  /** When each file last changed, to list the latest first; left out, everything is in name order. */
+  changed?: (file: string) => number;
   /** The file in view, which the selection goes to when something else brings another into view; none clears it. */
   current: string | null;
-  /** The folders that are closed in the details view. */
+  /** The folders that are closed. */
   closed: ReadonlySet<string>;
   /** The files that cannot be renamed, moved, cut, or copied for now, nor a folder one of them is in. */
   fixed: ReadonlySet<string>;
+  /** A folder the grid shows whatever is in it, as while a new file is described there. */
+  keeps?: string | null;
   /** A file was picked alone, by a click, an arrow, or Enter. */
   onOpen: (path: string) => void;
   /** A file was asked to open in a tab of its own, by a double click or a middle click. */
@@ -115,16 +122,28 @@ export function useExplorer({
     editing?.kind === "new"
       ? [...entries, { path: editing.path, folder: true }]
       : entries,
+    changed,
   );
   const folders = foldersOf(root);
+  // Each folder in the grid is headed by its whole path, so one with only folders in it would add nothing but its name.
+  const sections = folders.filter(
+    (folder) => folder.path === keeps || !onlyFolders(folder),
+  );
   const rows: Row[] =
     view === "details"
       ? rowsOf(root, closed)
-      : folders.flatMap((folder) => [
+      : sections.flatMap((folder) => [
           ...(folder.path === ""
             ? []
-            : [{ path: folder.path, folder: true, depth: 0, open: true }]),
-          ...folder.files.map((path) => ({
+            : [
+                {
+                  path: folder.path,
+                  folder: true,
+                  depth: 0,
+                  open: !closed.has(folder.path),
+                },
+              ]),
+          ...(closed.has(folder.path) ? [] : folder.files).map((path) => ({
             path,
             folder: false,
             depth: 0,
@@ -158,7 +177,7 @@ export function useExplorer({
 
   const toggle = (path: string) => {
     const row = byPath.get(path);
-    if (row?.folder && view === "details") {
+    if (row?.folder) {
       onToggle(path, !row.open);
     }
   };
@@ -225,8 +244,10 @@ export function useExplorer({
 
   return {
     view,
-    /** The folders from the top down, each with the files in it, for a view that shows them as sections. */
-    folders,
+    /** The path of every folder but the top, showing or not. */
+    folders: folders.map((folder) => folder.path).filter(Boolean),
+    /** The folders the grid shows from the top down, each with the files in it. */
+    sections,
     /** What shows, from top to bottom. */
     rows,
     order,
@@ -346,7 +367,8 @@ export function useExplorer({
     putInto,
     /** Open the entry when it is a closed folder, as when something is held over it. */
     hold(path: string) {
-      if (byPath.get(path)?.open === false && view === "details") {
+      const row = byPath.get(path);
+      if (row?.folder && !row.open) {
         onToggle(path, true);
       }
     },

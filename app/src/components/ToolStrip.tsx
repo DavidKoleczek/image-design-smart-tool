@@ -65,11 +65,12 @@ export function ToolStrip({
             <button
               type="button"
               aria-label={entry.label}
+              aria-keyshortcuts={entry.key}
               aria-pressed={!blocked && tool === entry.tool}
               aria-disabled={blocked ? true : undefined}
               onClick={() => !blocked && setTool(entry.tool)}
               className={cn(
-                "grid size-7 cursor-default place-items-center rounded-md border border-transparent focus-visible:focus-ring focus-visible:outline-none",
+                "relative grid size-8 cursor-default place-items-center rounded-md border border-transparent focus-visible:focus-ring focus-visible:outline-none",
                 blocked
                   ? "text-ink-faint"
                   : tool === entry.tool
@@ -77,7 +78,17 @@ export function ToolStrip({
                     : "text-ink hover:bg-hover",
               )}
             >
-              <Icon name={entry.icon} size={20} />
+              {/* Up and to the left of the middle, clear of the key. */}
+              <Icon name={entry.icon} size={20} className="mr-1.5 mb-1" />
+              <span
+                aria-hidden
+                className={cn(
+                  "absolute right-1 bottom-1 font-mono text-[9px] leading-none font-medium",
+                  !blocked && tool !== entry.tool && "text-ink-muted",
+                )}
+              >
+                {entry.key}
+              </span>
             </button>
           </Tooltip>
           {entry === PAN && (

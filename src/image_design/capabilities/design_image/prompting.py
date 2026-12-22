@@ -35,9 +35,14 @@ EDIT = "The image is {name}, at {path}. {state}"
 FILE = "The person is looking at its file, which is attached."
 VERSION = "The person is looking at {version}, kept at {shown}, which is attached."
 FRAME = "It is an animation, and the person means frame {frame}, counting from 0. `--frame` takes it."
+# The agent is told what the person wrote at each mark. Its calls take the marks alone, since a note is not a prompt.
 MARKED = (
     "{marked} (also attached) is that version with marks the person drew on it, which show what the request refers "
-    "to. {file} holds the marks, which `--marks` takes:"
+    "to, and what they wrote at each:"
+)
+MARKS_ALONE = (
+    "{file} holds the marks alone, without what the person wrote, for `--marks` to show them to the image model. Say "
+    "in the prompt what each is for."
 )
 MASK = "{mask} is a mask the person drew, transparent where changes may go. `--mask` takes it."
 GIVEN_REFERENCES = "References the person gave with the request:"
@@ -80,8 +85,8 @@ def given(
     """What came with the request: the marks, the mask, and the references, each as a file the agent can pass on."""
     items: list[str] = []
     if marks and marked is not None and marks_file is not None:
-        lines = [line if line.endswith(".") else line + "." for line in marking.describe(marks).splitlines()]
-        items.append("\n".join([MARKED.format(marked=marked, file=marks_file), *lines]))
+        items.append("\n".join([MARKED.format(marked=marked), marking.describe(marks)]))
+        items.append(MARKS_ALONE.format(file=marks_file))
     if mask is not None:
         items.append(MASK.format(mask=mask))
     if references:

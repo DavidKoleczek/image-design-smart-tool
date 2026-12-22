@@ -303,7 +303,7 @@ async def test_a_request_preview_is_what_the_agent_is_then_asked_and_starts_no_a
     assert len(sent_paths(asked)) == len(editing.images)
     assert asked.reasoning_effort == "low"
     assert f"-----\n{editing.prompt}\n-----" in asked.prompt
-    assert editing.added == f"{MARKS_NOTE}\n- Mark 1 is a red circle: this pot"
+    assert editing.added == f"{MARKS_NOTE}\n- Mark 1 is a red circle: this pot."
     assert editing.parameters == {
         "transparent_background": False,
         "codex_model": asked.model,
