@@ -34,3 +34,4 @@ Listed only to hosts that render MCP Apps.
 - `image-design://frame-thumbnails/{version}/{index}/{+name}`: a small WebP of one frame.
 - `image-design://previews/{run}/{index}/{+name}`: an in-progress image of a run, by the run's ID and the index its `preview` event has.
 - `image-design://references/{+path}`: a small WebP of an image the app offers as a reference, by its path on this machine.
+- `image-design://reference-files/{+path}`: the same image as a request sends it: a PNG, JPEG, or WebP as it is, and any other image as a PNG.

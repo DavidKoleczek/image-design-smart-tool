@@ -14,7 +14,7 @@ Images kept anywhere else come in as new images with [`import_images`](#manage-i
 
 `design_image` creates or edits an image by running an agent that directs an image model.
 The agent has a shell in the workspace, this installation's `image-design` on its PATH, the tool's own skill, and skills for the craft of writing image calls.
-It looks at the image, its history, and the references, writes each call to the image model it is given, and makes it with `generate-openai-image` or `generate-chatgpt-image`, choosing every other setting of the call itself.
+It looks at the image, its history, and the references, writes each call to the image model it is given, and makes it with that image provider's command, such as `generate-openai-image`, choosing every other setting of the call itself.
 It may make several images, write scripts for exact work such as a crop or a composite, and read the project to learn what the image is for.
 
 ```python
@@ -28,9 +28,15 @@ async def design_image(
     version: str | None = None,
     frame: int | None = None,
     resume_session: bool | str = False,
+    image_provider: ImageProvider | None = None,
     image_model: str | None = None,
     size: tuple[int, int] | None = None,
     quality: OpenAIImageQuality | None = None,
+    complexity: OpenAIImageComplexity | None = None,
+    background: OpenAIImageBackground | None = None,
+    aspect_ratio: str | None = None,
+    resolution: str | None = None,
+    thinking_level: str | None = None,
     agent_provider: AgentProvider | None = None,
     model: str | None = None,
     reasoning_effort: ReasoningEffort = DEFAULT_REASONING_EFFORT,
@@ -54,8 +60,8 @@ result = await run.result()
 - `references`, `marks`, `mask`: What goes with the request. The agent is shown the references and the image with the marks drawn on it, and is told what each mark's note says. It is given each as a file it can pass on to a call, the marks without their notes.
 - `version`, `frame`: The version, and for an animation the frame, the request is about.
 - `resume_session`: Pass `True` to continue the image's agent's last session, or a session ID to continue that one. A new session is told the image's history: each call made on it, written as the command that would make it again, with what it made. A session that goes on is told only what happened since its last turn, such as a call the person made themselves.
-- `image_model`: What the agent makes its images with: an OpenAI image model's ID, through `generate_openai_image`, or `chatgpt`, through `generate_chatgpt_image`. The agent's calls to any other are refused before anything is sent, and a call to `generate_openai_image` that names no model goes to this one. When it is None, the first of the [config's](#config) `design_image_models` whose method is set up and that makes the image's format, then the rest in the tool's own order: the default OpenAI image model first, `chatgpt` last. Its method must be set up, and `chatgpt` makes only a `.png`.
-- `size`, `quality`: What the person wants the image's calls to pass. The agent is told them with the flags that pass them, and chooses its own when they are None. Only with an OpenAI image model, since ChatGPT chooses its own.
+- `image_provider`, `image_model`: Where the agent makes its images, and with what. See [Image providers](#image-providers). The agent's calls to any other are refused before anything is sent, and its calls that name no model go to this one. Of the image models that fit what is given of the two, the first of the [config's](#config) `design_image_models` whose provider is set up and that makes the image's format is picked, then the rest in the tool's own order.
+- `size`, `quality`, `complexity`, `background`, `aspect_ratio`, `resolution`, `thinking_level`: What the person wants the image's calls to pass. The agent is told them with the flags that pass them, and chooses its own when they are None. One the image model does not take is refused.
 - `agent_provider`, `model`, `reasoning_effort`: The agent. See [Agent providers](#agent-providers).
 - `timeout_seconds`: How long the agent may work. None, the default, sets no limit.
 
@@ -77,6 +83,30 @@ def steer_image(
 ```
 
 `steer_image` sends a message to the agent while it works, from any process. `cancel_image` stops the agent and the calls it has going.
+
+## Image providers
+
+An image provider serves the image models: `openai`, `chatgpt`, or `elevenlabs`. Each has a function that makes an image there, and takes what its service does.
+A model has the same ID at every provider that has it, so `gpt-image-2.6-sunburst` is the same model through `generate_openai_image` and `generate_elevenlabs_image`, with other settings. ChatGPT chooses its own model.
+
+```python
+class ImageModelChoice(BaseModel):
+    provider: Literal["openai", "chatgpt", "elevenlabs"]
+    model: str | None = None  # None for ChatGPT
+```
+
+`str()` of a choice is its text, such as `elevenlabs/muse-image-2` or `chatgpt`, which is also accepted in place of one.
+
+```python
+def list_image_providers() -> ImageProviders
+def sign_in_image_provider(
+    image_provider: ImageProvider = "elevenlabs",
+    agent_provider: AgentProvider | None = None,
+) -> AgentProvider
+```
+
+- `list_image_providers` says whether an image can be made at each from this machine, with `ready`, a `problem` that says what to set up, and in `sign_ins` how each agent provider that reaches it stands. It starts each installed agent provider's runtime and asks it, so it takes a few seconds. `describe()` gives it as text.
+- `sign_in_image_provider` signs an agent provider in to ElevenLabs, in the process's terminal and the user's browser, and returns which one it was. It raises `ImageDesignError` with reason `mcp-not-signed-in` when it was not signed in.
 
 ## Generate an image with the OpenAI API
 
@@ -218,20 +248,20 @@ A request is sent with the key in `OPENAI_API_KEY` when the environment has one,
 
 ```python
 def read_config() -> ImageDesignConfig
-def update_config(design_image_models: list[str] | None = None) -> ImageDesignConfig
+def update_config(design_image_models: list[ImageModelChoice | str] | None = None) -> ImageDesignConfig
 def config_path() -> Path
 ```
 
 ```python
 class ImageDesignConfig(BaseModel):
-    design_image_models: list[str] = []
+    design_image_models: list[ImageModelChoice] = []
 ```
 
 The config holds the person's defaults for the tool. It is the same for every workspace, kept in `config.json` beside `app-settings.json`, and the app's Settings change it too.
 `update_config` changes what it is given and leaves the rest as it is. It refuses a model the agent cannot be given, and a model kept in the file that the tool no longer offers is passed over.
 `read_config` raises `ImageDesignError` for a file that is there but not valid, rather than going by defaults the person did not set.
 
-- `design_image_models`: The image models `design_image` picks from, in order, when it is given none: each an OpenAI image model's ID, or `chatgpt`. The first whose method is set up and that makes the image's format is picked, so a `.gif` passes over `chatgpt`. Those left out follow in the tool's own order, so an empty list is that order. `list_image_methods` returns the whole order as the design method's `image_models`, and the model it picks now as `default_image_model`.
+- `design_image_models`: The image models `design_image` picks from, in order, each at its image provider. The first whose provider is set up and that makes the image's format is picked, so a `.gif` passes over `chatgpt`. Those left out follow in the tool's own order, so an empty list is that order. `list_image_methods` returns the whole order as the design method's `image_models`, and the model it picks now as `default_image_model`.
 
 ## Generate an image with ChatGPT
 
@@ -274,18 +304,69 @@ The parameters that differ:
 
 The result's `usage` is None, since the run counts against the ChatGPT plan rather than being billed by the token.
 
+## Generate an image with ElevenLabs
+
+`generate_elevenlabs_image` creates or edits an image with an image model ElevenLabs serves, through its [MCP server](https://elevenlabs.io/docs/eleven-api/resources/mcp-server).
+Code calls the server with the sign-in of an installed agent provider, and no agent runs. A sign-in with any one of them is enough. It spends the ElevenLabs account's credits.
+
+```python
+async def generate_elevenlabs_image(
+    prompt: str,
+    name: str,
+    workspace: Path | None = None,
+    references: list[Path] | None = None,
+    marks: list[Mark] | None = None,
+    version: str | None = None,
+    frame: int | None = None,
+    model: str | None = None,
+    aspect_ratio: str | None = None,
+    resolution: str | None = None,
+    size: tuple[int, int] | None = None,
+    quality: str | None = None,
+    background: str | None = None,
+    thinking_level: str | None = None,
+    frames: int | None = None,
+    frame_ms: int | None = None,
+    new_flow: bool = False,
+    timeout_seconds: int = 600,
+    origin: str | None = None,
+    detach: bool = False,
+    parent: str | None = None,
+    draft: bool = False,
+) -> ImageRun
+```
+
+It creates, edits, and returns a run the same way as `generate_openai_image`. The output is a `.png`, or a `.gif` with a model that makes one. Masks are not supported.
+
+The models are `gpt-image-2.6-sunburst`, the default, `gpt-image-2.6-flare`, `gemini-nano-banana-3`, and `muse-image-2`. Each is a row of `ELEVENLABS_IMAGE_MODELS` in `schemas.py`, which says what it takes: its settings with their values, whether it takes an exact size, its formats, and the most images it is sent. Arguments are checked against that row, `list_image_methods` returns it, and the app shows its form by it, so another model is another row.
+
+The parameters that differ:
+
+- `marks`: Drawn on a copy of the image, sent second, as for `generate_chatgpt_image`.
+- `aspect_ratio`, `resolution`: An edit keeps the image's shape and the resolution nearest its size when they are None. For a new image the model chooses the shape, and ElevenLabs the resolution.
+- `size`: An exact width and height in place of the two, for a model that takes one. An edit with such a model keeps the image's size, rounded as for `generate_openai_image`.
+- `quality`, `background`, `thinking_level`: ElevenLabs's default when None.
+- `frames`, `frame_ms`: For a `.gif`. The model makes some numbers of frames only, and an edit takes the one nearest the image's own.
+- `new_flow`: Make a new flow for the workspace's images from this one on.
+- `timeout_seconds`: ElevenLabs goes on making an image it started when the run is stopped, and charges for it.
+
+A workspace's images are made on one flow in the ElevenLabs account, named after the workspace's folder. Each image has one node on it, which keeps every image made for it, fed by the images its last call sent. The flows are kept in `elevenlabs/flows.json` in the data directory. A flow or a node that was deleted in ElevenLabs is made again.
+
+A `sent` event has the `node_url` of the image in ElevenLabs once it is being made. The result's `usage` has the `credits` the image was priced at and their `cost` in dollars, before any discount. The account's credits are read before each image, and `list_images` has them as `credits`, with the `flow` the workspace's images are made on. ElevenLabs counts them a few minutes behind. A sign-in that cannot read them still makes images.
+
 ## Preview a request
 
-`preview_openai_image_request` and `preview_chatgpt_image_request` return what a request would send, without sending it.
+`preview_openai_image_request`, `preview_chatgpt_image_request`, and `preview_elevenlabs_image_request` return what a request would send, without sending it.
 
 ```python
 def preview_openai_image_request(prompt: str, name: str, ...) -> ImageRequestPreview
 def preview_chatgpt_image_request(prompt: str, name: str, ...) -> ImageRequestPreview
+def preview_elevenlabs_image_request(prompt: str, name: str, ...) -> ImageRequestPreview
 ```
 
-Each takes the arguments of the function it previews, except `timeout_seconds`, `origin`, `detach`, and `intelligence`.
+Each takes the arguments of the function it previews, except those about how the run goes, such as `timeout_seconds` and `detach`.
 The arguments are checked the same way, so a preview raises `ImageDesignError` for whatever the request would.
-Nothing is sent and nothing is kept for the image. A preview needs no API key, and does not check that Codex is signed in.
+Nothing is sent and nothing is kept for the image. A preview needs no API key, and does not check any sign-in.
 
 ```python
 class ImageRequestPreview(BaseModel):
@@ -304,8 +385,8 @@ class ImageRequestImage(BaseModel):
 ```
 
 - `added`: The tool adds to a prompt only when the request has marks, to say what they are. Otherwise the prompt is sent as written and `added` is None.
-- `images`: `source` is the image being edited. The OpenAI API receives the marks as `marks`, a layer beside the image. ChatGPT receives them as `marked-copy`, a copy of the image with the marks drawn on it.
-- `parameters`: For the OpenAI API, each parameter the request sets, under the name the Images API gives it. A parameter that is left out takes the API's default. On an edit, `size` is the size worked out from the image. For ChatGPT, `transparent_background`, and the `codex_model` and `reasoning_effort` that carry the request.
+- `images`: `source` is the image being edited. The OpenAI API receives the marks as `marks`, a layer beside the image. ChatGPT and ElevenLabs receive them as `marked-copy`, a copy of the image with the marks drawn on it.
+- `parameters`: For the OpenAI API, each parameter the request sets, under the name the Images API gives it. A parameter that is left out takes the API's default. On an edit, `size` is the size worked out from the image. For ChatGPT, `transparent_background`, and the `codex_model` and `reasoning_effort` that carry the request. For ElevenLabs, the `model` and its parameters by the names ElevenLabs gives them.
 
 ## Draw an SVG image
 
@@ -502,7 +583,7 @@ def list_image_methods() -> ImageMethods
 - With `numbered`, a name that is taken becomes the first free one of `name (2)`, `name (3)`, and so on, as in `cactus (2).png`. Without it, a name that is taken is refused.
 - `cancel_image` stops the run, the drafts, and the agent working on an image. It can be called from any process.
 - `read_image_activity` returns the history of an image: each request, what the agent did, and how each run ended. Pass the `cursor` from an earlier call as `after` to get only what is new. Each run's `started` event has its request, which names the files the run was given relative to the event's `run_folder`.
-- `list_image_methods` returns the three ways of making an image and, as `design`, the agent that directs the first two: whether each is set up on this machine, and the models and options each supports. Set up means installed, and for the OpenAI API that the key is set. The agent is set up when an agent provider is installed and one of the first two methods is set up.
+- `list_image_methods` returns the ways of making an image and, as `design`, the agent that directs the image providers': whether each is set up on this machine, and the models and options each supports. Set up means installed, and for the OpenAI API that the key is set. The agent is set up when an agent provider is installed and an image provider is set up.
 
 ```python
 class ImageView(ImageSummary):
@@ -602,7 +683,7 @@ class AppServer:
 The server has one tool for an agent, `open_app`. It opens the browser page and returns its URL. It also takes `workspace`, and switches the app to it when it can be listed, and `name`, an image to bring up as `show` does. Its result names the workspace shown, or says the app shows none yet, and gives the `--workspace` to pass to commands when that is not the server's working directory.
 The other tools are for the view. They are listed only to hosts that render MCP Apps, and marked for the app alone. The view and the resource templates are listed to the same hosts.
 
-A view tool that works in the app's workspace takes `workspace`, the one the view shows. The call works in the workspace shown when it arrives, to its end, so a switch partway through does not move it to another. It is refused with reason `workspace-changed` when it was sent for a workspace the app no longer shows, with `no-workspace` before one is picked, and with `no-such-workspace` once the workspace's folder is gone, which is not made again. `upload_file`, `list_image_methods`, the OpenAI key, settings, config, folder, agent provider, and Windows app tools, and the workspace tools work in no workspace and are never refused.
+A view tool that works in the app's workspace takes `workspace`, the one the view shows. The call works in the workspace shown when it arrives, to its end, so a switch partway through does not move it to another. It is refused with reason `workspace-changed` when it was sent for a workspace the app no longer shows, with `no-workspace` before one is picked, and with `no-such-workspace` once the workspace's folder is gone, which is not made again. `upload_file`, `list_image_methods`, the OpenAI key, image provider, settings, config, folder, agent provider, and Windows app tools, and the workspace tools work in no workspace and are never refused.
 
 - `read_app_workspaces` returns the workspace shown, the workspaces opened in the app, newest first, each with whether it is still a folder.
 - `open_app_workspace` switches the app to a workspace, and keeps it as the one opened last. Opening a workspace writes nothing in it.
@@ -613,11 +694,11 @@ A view tool that works in the app's workspace takes `workspace`, the one the vie
 - `relink_image` relinks one of those images to its likely file.
 - `import_image` brings an upload into the app's workspace as a new image, in a `folder` or at the top. `choose_image_files` asks the user for files in the platform's file dialog, and `choose_image_folder` for a folder in its folder dialog. Each brings what was chosen in with `import_images` and returns its `ImageImports`.
 - `show_image` records the image the user is looking at, which the app opens on next time.
-- `generate_openai_image` and `generate_chatgpt_image` start a run on the app's workspace with `detach=True` and `origin="app"`, so the image goes on being made when the app closes. They return the image's name and the run's ID once the run has started. They take the prompt, the name, the version to edit, the model and output options, and what guides the request: `references`, `marks`, and for the OpenAI API a `mask`. For the OpenAI API they also take `frame`, `frames`, and `frame_ms`. Each reference is a `path` the app offers or an `upload`, and the mask is an upload. A `path` can have a `frame`, which sends that one frame of an animation as a still image. A started run has copied what it was given, so the uploads it took are cleared, and the result's `references` says where each is offered from now.
-- `preview_openai_image_request` and `preview_chatgpt_image_request` take the same arguments and return the `ImageRequestPreview`.
+- `generate_openai_image`, `generate_chatgpt_image`, and `generate_elevenlabs_image` start a run on the app's workspace with `detach=True` and `origin="app"`, so the image goes on being made when the app closes. They return the image's name and the run's ID once the run has started. They take the prompt, the name, the version to edit, the model and output options, and what guides the request: `references`, `marks`, and for the OpenAI API a `mask`. For the OpenAI API they also take `frame`, `frames`, and `frame_ms`. Each reference is a `path` the app offers or an `upload`, and the mask is an upload. A `path` can have a `frame`, which sends that one frame of an animation as a still image. A started run has copied what it was given, so the uploads it took are cleared, and the result's `references` says where each is offered from now.
+- `preview_openai_image_request`, `preview_chatgpt_image_request`, and `preview_elevenlabs_image_request` take the same arguments and return the `ImageRequestPreview`.
 - `draw_svg_image` starts a drawing the same way. It takes the prompt, the name, `references`, `marks`, the budgets, `resume_session`, the agent provider, model, and reasoning effort, and `timeout_seconds`.
 - `steer_svg_image` leaves a message for the agent drawing an image, with `references` and `marks`. The message holds copies of what it was given, so the uploads it took are cleared.
-- `design_image` starts the image's agent the same way. It takes the prompt, the name, `references`, `marks`, a `mask`, the `version` and `frame` the request is about, `resume_session`, the image model and a new image's size and quality, the agent provider, model, and reasoning effort, and `timeout_seconds`. `steer_image` leaves a message for it, as `steer_svg_image` does.
+- `design_image` starts the image's agent the same way. It takes the prompt, the name, `references`, `marks`, a `mask`, the `version` and `frame` the request is about, `resume_session`, the image provider and model and what a new image's calls pass, the agent provider, model, and reasoning effort, and `timeout_seconds`. `steer_image` leaves a message for it, as `steer_svg_image` does.
 - `list_images` gives each image its agent's last run as `design`, which is None when it has had none.
 - `export_svg_image` asks the user where to save in the platform's save dialog, then renders the drawing, or one of its versions, there at a `scale` of its canvas.
 - `upload_file` takes a file from the view in base64 pieces, under an ID the view makes up: a reference dropped or pasted into the app, an image file dropped on Your images, or the mask painted in it. Uploads wait in `image-design-uploads` in the system's temp folder. One that nothing takes is cleared when the app closes, or by the next app to start a day later.
@@ -629,9 +710,10 @@ A view tool that works in the app's workspace takes `workspace`, the one the vie
 - `read_app_settings` and `save_app_settings` keep the theme, how Your images is listed and sorted, whether a request's advanced options show, and the sizes of the panes and dialogs.
 - `read_config` and `update_config` are over the library's, for the order the image's agent picks an image model in.
 - `read_app_folders` names the folder the person's settings are kept in, and `open_app_folder` opens it in the platform's file manager.
+- `list_image_providers` is the library's, and `sign_in_elevenlabs` has the user sign in to ElevenLabs, in a terminal window on the machine the server runs on, on Windows. Elsewhere it fails with the command to run.
 - `list_agent_providers` is the library's, for the settings to say how each agent provider is signed in, with a link to the tool's docs for one installed and not signed in.
 - `read_windows_app`, `change_windows_app`, `check_for_update`, `install_update`, `install_agent_provider`, `list_skill_agents`, `install_skill`, and `remove_skill` ask the [Windows app](03-windows-app.md) when it started the process, and fail with `no-windows-app` otherwise, where `read_windows_app` returns null. With them the settings show its version and any newer one to update to, Start when I sign in, the agents the Agent Skill is installed for, and Install beside an agent provider that is not installed, and the browser page loads again by itself once the app is back from an update or an install. `app_server` takes where the Windows app listens out of the environment, so nothing the server starts, such as a run's agent, can reach it.
-- `read_app_state` and `save_app_state` keep what was last picked for the images in the app's workspace, such as the image model and its output options, whether a new image is a still image or an animation, the agent and budgets for a new drawing, the image's agent and its image model, the pinned references and folders, and the images open in tabs, each with whether it is a preview that the next image opened takes.
+- `read_app_state` and `save_app_state` keep what was last picked for the images in the app's workspace, such as the image provider, the image model, and its output options, whether a new image is a still image or an animation, the agent and budgets for a new drawing, the image's agent with its image provider and model, the pinned references and folders, and the images open in tabs, each with whether it is a preview that the next image opened takes.
 
 The view reads images as resources, each as base64. A read is refused unless the listing has that image or version, the version has that frame, or the image's activity has that preview.
 

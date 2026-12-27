@@ -36,9 +36,15 @@ export const DEFAULT_DESIGN: AppDesignRequest = {
   agent_provider: null,
   model: null,
   reasoning_effort: null,
+  image_provider: null,
   image_model: null,
   size: null,
+  aspect_ratio: null,
+  resolution: null,
   quality: null,
+  complexity: null,
+  background: null,
+  thinking_level: null,
 };
 
 /** The canvases offered for a new drawing. A drawing keeps its canvas, which a message can ask to change. */

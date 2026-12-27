@@ -7,6 +7,7 @@ from image_design.capabilities.app import folders as app_folders
 from image_design.capabilities.app import mcp_server as app_server_module
 from image_design.capabilities.app import server as app_module
 from image_design.capabilities.app import settings as app_settings
+from image_design.capabilities.app import sign_in as app_sign_in
 from image_design.capabilities.app import windows_app as app_windows_app
 from image_design.capabilities.app import workspaces as app_workspaces
 from image_design.capabilities.app.mcp_server import AppServer
@@ -17,6 +18,10 @@ from image_design.capabilities.design_image import design
 from image_design.capabilities.design_image import method as design_method
 from image_design.capabilities.design_image import steering as design_steering
 from image_design.capabilities.design_image.runs import DesignRun
+from image_design.capabilities.elevenlabs_image import flows as elevenlabs_flows
+from image_design.capabilities.elevenlabs_image import generate as elevenlabs_image
+from image_design.capabilities.elevenlabs_image import method as elevenlabs_method
+from image_design.capabilities.image_providers import image_providers
 from image_design.capabilities.intelligence_models import intelligence_models
 from image_design.capabilities.manage_images import folders as image_folders
 from image_design.capabilities.manage_images import imports as image_imports
@@ -45,6 +50,9 @@ from image_design.schemas import (
     ImageImports,
     ImageListing,
     ImageMethods,
+    ImageModelChoice,
+    ImageProvider,
+    ImageProviders,
     ImageRelinking,
     ImageRequestPreview,
     ImageSummary,
@@ -220,6 +228,93 @@ async def generate_chatgpt_image(
     )
 
 
+async def generate_elevenlabs_image(
+    prompt: str,
+    name: str,
+    workspace: Path | None = None,
+    references: list[Path] | None = None,
+    marks: list[Mark] | None = None,
+    version: str | None = None,
+    frame: int | None = None,
+    model: str | None = None,
+    aspect_ratio: str | None = None,
+    resolution: str | None = None,
+    size: tuple[int, int] | None = None,
+    quality: str | None = None,
+    background: str | None = None,
+    thinking_level: str | None = None,
+    frames: int | None = None,
+    frame_ms: int | None = None,
+    new_flow: bool = False,
+    timeout_seconds: int = 600,
+    origin: str | None = None,
+    detach: bool = False,
+    parent: str | None = None,
+    draft: bool = False,
+) -> ImageRun:
+    """Create or edit an image with an image model ElevenLabs serves, through its MCP server. Model-backed.
+
+    It spends the credits of the ElevenLabs account that an installed agent provider is signed in to, which
+    `sign_in_image_provider` does once. No agent runs. Each image has a node on the workspace's flow in ElevenLabs,
+    where every image made for it stays.
+
+    Args:
+        prompt: What to make, or what to change.
+        name: The image's path in the workspace's images. A .png, or a .gif with a model that makes one. A new name
+            creates the image, and one that exists edits it, overwriting its file.
+        workspace: The top-level directory of the user's project, whose `.image-design` holds the images; the working
+            directory when None.
+        references: Other images to send with the prompt. Each model takes a most, counting the image being edited and
+            its marked copy.
+        marks: Shapes drawn on a copy of the image being edited, to show what the prompt refers to. The copy is sent
+            second, so with marks the references start at image 3.
+        version: The version to edit; the one in the image's file when None.
+        frame: When the image being edited is an animation, the frame to send; the first when None.
+        model: `gpt-image-2.6-sunburst` when None. `list_image_methods` returns the others, and the settings each one
+            takes with their values.
+        aspect_ratio: When None, the shape of the image being edited, and for a new image the model's choice.
+        resolution: When None, the one nearest the image being edited, and for a new image ElevenLabs's default.
+        size: An exact width and height in place of `aspect_ratio` and `resolution`, for a model that takes one.
+        quality, background, thinking_level: ElevenLabs's default when None.
+        frames, frame_ms: For a .gif, how many frames it has and how long each shows; an edit keeps the image's own.
+        new_flow: Make a new flow for the workspace's images from this one on.
+        timeout_seconds: How long the request may take before it is stopped. ElevenLabs goes on making an image it
+            started, and charges for it.
+        origin: Who asked, such as `app`.
+        detach: Run the request in a process of its own, which goes on when the caller exits.
+        parent: The run of the image's agent that makes the call, as for `generate_openai_image`.
+        draft: Try the edit without changing the image, as for `generate_openai_image`.
+
+    Returns:
+        The run, once the request is checked. Its `events()` include `sent`, whose data has the `node_url` of the
+        image in ElevenLabs, and `result()` waits for the `ImageResult`, whose `usage` has the credits.
+    """
+    request = elevenlabs_image.request_of(
+        prompt=prompt,
+        name=name,
+        workspace=workspace,
+        references=references,
+        marks=marks,
+        version=version,
+        frame=frame,
+        model=model,
+        aspect_ratio=aspect_ratio,
+        resolution=resolution,
+        size=size,
+        quality=quality,
+        background=background,
+        thinking_level=thinking_level,
+        frames=frames,
+        frame_ms=frame_ms,
+        new_flow=new_flow,
+        timeout_seconds=timeout_seconds,
+        origin=origin,
+        parent=parent,
+        draft=draft,
+    )
+    return await elevenlabs_image.generate_elevenlabs_image(request, detach)
+
+
 async def design_image(
     prompt: str,
     name: str,
@@ -230,9 +325,15 @@ async def design_image(
     version: str | None = None,
     frame: int | None = None,
     resume_session: bool | str = False,
+    image_provider: ImageProvider | None = None,
     image_model: str | None = None,
     size: tuple[int, int] | None = None,
     quality: OpenAIImageQuality | None = None,
+    complexity: OpenAIImageComplexity | None = None,
+    background: OpenAIImageBackground | None = None,
+    aspect_ratio: str | None = None,
+    resolution: str | None = None,
+    thinking_level: str | None = None,
     agent_provider: AgentProvider | None = None,
     model: str | None = None,
     reasoning_effort: ReasoningEffort = DEFAULT_REASONING_EFFORT,
@@ -244,10 +345,10 @@ async def design_image(
     """Create or edit an image with an agent that writes the image calls and makes them. Agentic.
 
     The agent has a shell in the workspace and drives this tool's own commands, with skills for the craft: it looks at
-    the image and its history, and writes each call to the image model it is given and makes it, with
-    `generate_openai_image` or `generate_chatgpt_image`, choosing every other argument of the call itself. It may make
-    several images, write scripts for exact work, and read the project. Needs the codex or claude extra, and the method
-    of the image model set up.
+    the image and its history, and writes each call to the image model it is given and makes it, with the image
+    provider's own function, such as `generate_openai_image`, choosing every other argument of the call itself. It may
+    make several images, write scripts for exact work, and read the project. Needs the codex or claude extra, and the
+    image provider set up.
 
     Args:
         prompt: What the person wants, for the agent; not what an image model receives.
@@ -261,12 +362,14 @@ async def design_image(
         frame: For an animation, the frame the request is about.
         resume_session: True to go on in the image's agent's last session, or the ID of an earlier one. A new session
             is told the image's history; one that goes on is told what happened since its last turn.
-        image_model: What the agent makes its images with: an OpenAI image model, through `generate_openai_image`,
-            or `chatgpt`, through `generate_chatgpt_image`; its calls to any other are refused. When None, the first
-            of the config's `design_image_models` whose method is set up and that makes the image, then the rest in the
-            tool's own order: the default OpenAI image model first, `chatgpt` last. See `list_image_methods`.
-        size, quality: What the person wants the image's calls to pass, which the agent is told; its own choice when
-            None. Only with an OpenAI image model, since ChatGPT chooses its own.
+        image_provider: Where the agent makes its images: `openai`, `chatgpt`, or `elevenlabs`.
+        image_model: The image model it makes them with, which has the same ID at every provider that has it. ChatGPT
+            chooses its own. The agent's calls to any other model or provider are refused. Of the models that fit what
+            is given of these two, the first of the config's `design_image_models` whose provider is set up and that
+            makes the image is picked, then the rest in the tool's own order. See `list_image_methods`.
+        size, quality, complexity, background, aspect_ratio, resolution, thinking_level: What the person wants the
+            image's calls to pass, which the agent is told; its own choice when None. Each only with an image model
+            that takes it.
         agent_provider: `codex` or `claude`; the resumed session's, else the first installed, when None.
         model: The agent provider's model; its default when None. See `list_intelligence_models`.
         reasoning_effort: The model's reasoning effort.
@@ -280,15 +383,20 @@ async def design_image(
         `steer()` sends it a message, and `result()` waits for the `ImageResult`. The calls it makes are runs of their
         own, which name it as their `parent`, and `read_image_activity` has them with it.
     """
-    image_model = design_method.image_model(
-        image_model, name, openai_method.describe(), chatgpt_method.describe(), read_config().design_image_models
+    picked = design_method.image_model(
+        image_provider, image_model, name, _image_provider_setups(), read_config().design_image_models
     )
     return await design.design_image(
         prompt=prompt,
         name=name,
-        image_model=image_model,
+        image_model=picked,
         size=size,
         quality=quality,
+        complexity=complexity,
+        background=background,
+        aspect_ratio=aspect_ratio,
+        resolution=resolution,
+        thinking_level=thinking_level,
         workspace=workspace,
         references=references,
         marks=marks,
@@ -404,6 +512,53 @@ def preview_chatgpt_image_request(
     )
 
 
+def preview_elevenlabs_image_request(
+    prompt: str,
+    name: str,
+    workspace: Path | None = None,
+    references: list[Path] | None = None,
+    marks: list[Mark] | None = None,
+    version: str | None = None,
+    frame: int | None = None,
+    model: str | None = None,
+    aspect_ratio: str | None = None,
+    resolution: str | None = None,
+    size: tuple[int, int] | None = None,
+    quality: str | None = None,
+    background: str | None = None,
+    thinking_level: str | None = None,
+    frames: int | None = None,
+    frame_ms: int | None = None,
+) -> ImageRequestPreview:
+    """What `generate_elevenlabs_image` would send for the same arguments, without sending it or keeping anything.
+
+    The arguments are checked as a request's are. Whether an agent provider is signed in to ElevenLabs is not.
+
+    Returns:
+        The prompt as the model receives it, the images in the order they are sent, and each parameter the request
+        sets by the name ElevenLabs gives it.
+    """
+    request = elevenlabs_image.request_of(
+        prompt=prompt,
+        name=name,
+        workspace=workspace,
+        references=references,
+        marks=marks,
+        version=version,
+        frame=frame,
+        model=model,
+        aspect_ratio=aspect_ratio,
+        resolution=resolution,
+        size=size,
+        quality=quality,
+        background=background,
+        thinking_level=thinking_level,
+        frames=frames,
+        frame_ms=frame_ms,
+    )
+    return elevenlabs_image.preview_elevenlabs_image_request(request)
+
+
 async def draw_svg_image(
     prompt: str,
     name: str,
@@ -513,9 +668,12 @@ def list_images(workspace: Path | None = None) -> ImageListing:
 
     The workspace is the top-level directory of the user's project, the working directory when None, and its images
     are in its `.image-design`. An image file put there by hand is listed too, with no versions until the tool changes
-    it. A workspace with no `.image-design` yet lists as empty.
+    it. A workspace with no `.image-design` yet lists as empty. Once an image was made through ElevenLabs, the listing
+    has the flow it is on and the account's credits, as they were before the last one.
     """
-    return manage_images.list_images(workspace)
+    listing = manage_images.list_images(workspace)
+    kept = elevenlabs_flows.kept(listing.data_directory)
+    return listing.model_copy(update={"flow": kept.flows[-1] if kept.flows else None, "credits": kept.credits})
 
 
 def view_image(
@@ -670,15 +828,51 @@ def relink_images(likely: list[str] | None = None, workspace: Path | None = None
 
 
 def list_image_methods() -> ImageMethods:
-    """The three ways of making an image and the agent that directs the first two, whether each is set up on this
+    """The ways of making an image and the agent that directs the image providers', whether each is set up on this
     machine, and what each takes.
 
-    Set up means what a method needs is installed and, for the OpenAI API, that its key is set. Whether Codex or
-    Claude is signed in is checked when a request is sent.
+    Set up means what a method needs is installed and, for the OpenAI API, that its key is set. Sign-ins are checked
+    when a request is sent, and by `list_image_providers`.
     """
-    openai, chatgpt = openai_method.describe(), chatgpt_method.describe()
-    design = design_method.describe(openai, chatgpt, read_config().design_image_models)
-    return ImageMethods(openai=openai, chatgpt=chatgpt, svg=svg_method.describe(), design=design)
+    openai, chatgpt, elevenlabs = openai_method.describe(), chatgpt_method.describe(), elevenlabs_method.describe()
+    setups: design_method.ImageProviderSetups = {"openai": openai, "chatgpt": chatgpt, "elevenlabs": elevenlabs}
+    design = design_method.describe(setups, read_config().design_image_models)
+    svg = svg_method.describe()
+    return ImageMethods(openai=openai, chatgpt=chatgpt, elevenlabs=elevenlabs, svg=svg, design=design)
+
+
+def _image_provider_setups() -> design_method.ImageProviderSetups:
+    return {
+        "openai": openai_method.describe(),
+        "chatgpt": chatgpt_method.describe(),
+        "elevenlabs": elevenlabs_method.describe(),
+    }
+
+
+def list_image_providers() -> ImageProviders:
+    """Each image provider, and whether an image can be made there from this machine: the OpenAI API with its key,
+    ChatGPT with Codex's sign-in, and ElevenLabs with the sign-in of any installed agent provider.
+
+    Each installed agent provider's runtime is started and asked, so it takes a few seconds.
+    `ImageProviders.describe` gives it as text.
+    """
+    return image_providers.list_image_providers(openai_method.describe())
+
+
+def sign_in_image_provider(
+    image_provider: ImageProvider = "elevenlabs", agent_provider: AgentProvider | None = None
+) -> AgentProvider:
+    """Sign an agent provider in to an image provider, in this process's terminal and the user's browser, and return
+    which agent provider it was. Once is enough, for every workspace. Only ElevenLabs is signed in to this way.
+
+    Args:
+        image_provider: `elevenlabs`.
+        agent_provider: `codex` or `claude`, which keeps the sign-in; the first installed when None.
+
+    Raises:
+        ImageDesignError: With reason `mcp-not-signed-in` when it was not signed in.
+    """
+    return image_providers.sign_in_image_provider(image_provider, agent_provider)
 
 
 def read_config() -> ImageDesignConfig:
@@ -691,13 +885,14 @@ def read_config() -> ImageDesignConfig:
     return config_module.read_config(config_module.config_path())
 
 
-def update_config(design_image_models: list[str] | None = None) -> ImageDesignConfig:
+def update_config(design_image_models: list[ImageModelChoice | str] | None = None) -> ImageDesignConfig:
     """Change the person's defaults for the tool, leaving those not given as they are, and return them all as kept.
 
     Args:
         design_image_models: The image models `design_image` picks from, in order, when it is given none: each an
-            OpenAI image model's ID, or `chatgpt`. The first whose method is set up and that makes the image's format
-            is picked. Those left out follow in the tool's own order, so an empty list goes back to that order.
+            `ImageModelChoice`, or its text, such as `elevenlabs/muse-image-2` or `chatgpt`. The first whose provider
+            is set up and that makes the image's format is picked. Those left out follow in the tool's own order, so an
+            empty list goes back to that order.
     """
     return config_module.update_config(config_module.config_path(), design_image_models)
 
@@ -814,8 +1009,10 @@ def app_server(workspace: Path | None = None) -> AppServer:
         list_image_methods,
         generate_openai_image,
         generate_chatgpt_image,
+        generate_elevenlabs_image,
         preview_openai_image_request,
         preview_chatgpt_image_request,
+        preview_elevenlabs_image_request,
         draw_svg_image,
         steer_svg_image,
         design_image,
@@ -832,6 +1029,8 @@ def app_server(workspace: Path | None = None) -> AppServer:
         app_folders.ask_secret,
         read_config,
         update_config,
+        list_image_providers,
+        app_sign_in.sign_in_in_window,
         list_agent_providers,
         app_settings.settings_path(),
         app_workspaces.workspaces_path(),

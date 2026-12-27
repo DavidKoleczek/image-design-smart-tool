@@ -3,6 +3,7 @@ import { useState, useSyncExternalStore } from "react";
 import type { IconName } from "@/components/ui/icon";
 import type {
   ImageEvent,
+  ImageProvider,
   ImageRunStatus,
   ImageSummary,
   ImageUsage,
@@ -16,14 +17,13 @@ const IMAGE = /\.(png|jpe?g|gif|webp)$/i;
 const BUILD = /svg_image\.build/;
 const REFERENCE = /(?:^|\/)reference-(\d+)\.\w+$/;
 // The tool's own commands that send an image call, which show as the call and not as a line of shell.
-const GENERATE = /image-design\s+generate-(?:openai|chatgpt)-image\b/;
+const GENERATE =
+  /image-design\s+generate-(?:openai|chatgpt|elevenlabs)-image\b/;
 // Asking one of them for its help sends no image call.
 const HELP = /(?:^|\s)(?:--help|-h)(?=$|[\s"'|;&)])/;
 const NAMED = /--name\s+("[^"]+"|\S+)/;
 const APP = "app";
 const DESIGN = "design";
-// What a call through ChatGPT names as its image model, which ChatGPT picks.
-const CHATGPT_MODEL = "chatgpt";
 
 /** A tool's verb for done and for under way, and its icon, by the name the agent gives the tool. */
 const TOOLS: Record<string, { done: string; doing: string; icon: IconName }> = {
@@ -114,8 +114,11 @@ export type ImageCall = {
   parentImage: string | null;
   /** Who sent it, when the agent did not. */
   sender: string;
-  method: "openai" | "chatgpt";
-  model: string;
+  /** The provider it went to, and the image model there; null for ChatGPT, which chooses its own. */
+  provider: ImageProvider;
+  model: string | null;
+  /** Where the image is in ElevenLabs, once it is being made there. */
+  nodeUrl: string | null;
   /** Whether it changes an image that exists. */
   edits: boolean;
   prompt: string;
@@ -170,6 +173,8 @@ export type Block =
       ended: string | null;
       error: string | null;
       usage: ImageUsage | null;
+      /** What the images its agent made cost in ElevenLabs's credits; null when it made none there. */
+      credits: number | null;
     }
   | {
       kind: "result";
@@ -402,6 +407,12 @@ function latestOf(times: string[]): string | null {
   return latest;
 }
 
+/** What image calls cost in ElevenLabs's credits; null when none went there. */
+function creditsOf(calls: RunFacts[]): number | null {
+  const costs = calls.flatMap((call) => call.usage?.credits ?? []);
+  return costs.length > 0 ? costs.reduce((sum, cost) => sum + cost, 0) : null;
+}
+
 /** One run's blocks: its request, what its agent said and did, how it ended, and what it made. */
 function runOf(
   facts: RunFacts,
@@ -411,6 +422,7 @@ function runOf(
   ending: ImageRunStatus | null,
   /** What came of the run besides its own events, such as the image calls its agent made, each placed by its time. */
   children: { time: string; blocks: Block[] }[] = [],
+  credits: number | null = null,
 ): Run {
   const run: Run = {
     id: facts.id,
@@ -516,6 +528,7 @@ function runOf(
         ended: event.time,
         error: facts.error,
         usage: facts.usage,
+        credits,
       });
     }
   }
@@ -533,6 +546,7 @@ function runOf(
       ended: null,
       error: null,
       usage: null,
+      credits,
     });
   }
   placeUntil(null);
@@ -608,7 +622,10 @@ const PARAMETERS = [
   "quality",
   "complexity",
   "size",
+  "aspect_ratio",
+  "resolution",
   "background",
+  "thinking_level",
   "frames",
   "frame_ms",
   "compression",
@@ -672,7 +689,8 @@ function callOf(
       images.push({ path: located(path), role });
     }
   }
-  const chatgpt = typeof request.codex_model === "string";
+  const provider = (text(request.method) ?? "openai") as ImageProvider;
+  const sentTo = facts.events.find((event) => event.kind === "sent");
   const draft = text(request.draft);
   const status = facts.status as string | null;
   const state =
@@ -683,8 +701,9 @@ function callOf(
     agent: text(request.parent) !== null,
     parentImage: text(request.parent_image),
     sender: sender(request.origin),
-    method: chatgpt ? "chatgpt" : "openai",
-    model: chatgpt ? CHATGPT_MODEL : (text(request.model) ?? ""),
+    provider,
+    model: provider === "chatgpt" ? null : text(request.model),
+    nodeUrl: text(sentTo?.data.node_url),
     edits: images.some((each) => each.role === "source"),
     prompt: facts.prompt,
     images,
@@ -747,25 +766,25 @@ export function conversationOf(image: ImageSummary, runs: Runs): Run[] {
   const conversation: Run[] = [];
   for (const facts of design) {
     const live = facts.id === liveDesign;
-    const children = calls
-      .filter((call) => text(call.request.parent) === facts.id)
-      .map((call) => ({
-        time: call.started,
-        blocks: callBlocks(
-          callOf(
-            call,
-            image,
-            call.id === lastRun || (live && call.finished === null),
-          ),
+    const made = calls.filter((call) => text(call.request.parent) === facts.id);
+    const children = made.map((call) => ({
+      time: call.started,
+      blocks: callBlocks(
+        callOf(
+          call,
           image,
+          call.id === lastRun || (live && call.finished === null),
         ),
-      }));
+        image,
+      ),
+    }));
     const run = runOf(
       facts,
       0,
       live,
       facts.id === image.design?.run_id ? image.design.status : null,
       children,
+      creditsOf(made),
     );
     run.kind = "agent";
     run.fresh =

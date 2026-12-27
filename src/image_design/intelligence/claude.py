@@ -2,7 +2,7 @@
 
 import asyncio
 import base64
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator, AsyncIterator
 from concurrent.futures import ThreadPoolExecutor
 import contextlib
 import hashlib
@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import secrets
 import shutil
+import subprocess
 import sys
 from typing import Any
 import uuid
@@ -20,6 +21,7 @@ from claude_agent_sdk import (
     AssistantMessage,
     ClaudeAgentOptions,
     ClaudeSDKClient,
+    McpServerStatus,
     Message,
     ResultMessage,
     SessionKey,
@@ -36,16 +38,25 @@ from claude_agent_sdk import (
     UserMessage,
     fold_session_summary,
 )
+from claude_agent_sdk._internal.transport.subprocess_cli import SubprocessCLITransport
 
 from image_design.core.skill import DISTRIBUTION
 from image_design.intelligence.events import EventLog
-from image_design.intelligence.interface import agent_environment, require_showable, state_directory
+from image_design.intelligence.interface import (
+    McpCall,
+    agent_environment,
+    mcp_answer,
+    not_signed_in,
+    require_showable,
+    state_directory,
+)
 from image_design.intelligence.schemas import (
     IMAGE_MEDIA_TYPES,
     AgentEvent,
     AgentEventKind,
     AgentRequest,
     AgentResult,
+    McpServer,
     Steering,
 )
 from image_design.intelligence.submission import MAX_INVALID_SUBMISSIONS, resubmit_prompt, submission_problem
@@ -77,6 +88,12 @@ SETTING_SOURCES: list[Any] = ["user", "project", "local"]
 INTERRUPT_SECONDS = 5
 # An image the agent reads back comes as one base64 JSON line, well past the SDK's 1 MB default for a line.
 MAX_MESSAGE_BYTES = 64 * 1024 * 1024
+# How Claude Code names an MCP server's tool: this, the server's name, two underscores, and the tool's.
+MCP_TOOL_PREFIX = "mcp__"
+MCP_CALL_SECONDS = 60
+# How long an MCP server has to connect, and how often Claude Code is asked. A remote one takes one or two seconds.
+MCP_STARTUP_SECONDS = 60
+MCP_POLL_SECONDS = 0.25
 
 
 class ClaudeRun:
@@ -425,6 +442,60 @@ def signed_in_with() -> str:
     return how
 
 
+def mcp_signed_in(server: McpServer) -> bool:
+    """Whether Claude Code has a sign-in for the MCP server, kept by its name and URL."""
+    try:
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            status = pool.submit(lambda: asyncio.run(_server_status(server))).result()
+    except Exception as error:
+        raise _unavailable(error) from error
+    return status["status"] != "needs-auth"
+
+
+def sign_in_to_mcp(server: McpServer) -> None:
+    """Sign Claude Code in to the MCP server, in this process's terminal and the person's browser."""
+    # The SDK has no function for where the runtime it comes with is.
+    runtime = SubprocessCLITransport(prompt="", options=ClaudeAgentOptions())._find_cli()
+    # Claude Code signs in only to a server in its settings. One added there for a directory of the tool's own leaves
+    # the person's as they are, and stays there, so adding it again is refused and changes nothing.
+    directory = scratch_directory()
+    directory.mkdir(parents=True, exist_ok=True)
+    environment = {**os.environ, **TELEMETRY_OFF}
+    add = [runtime, "mcp", "add", "--transport", "http", server.name, server.url]
+    subprocess.run(add, cwd=directory, env=environment, stdin=subprocess.DEVNULL, capture_output=True, check=False)
+    subprocess.run([runtime, "mcp", "login", server.name], cwd=directory, env=environment, check=False)
+
+
+@contextlib.asynccontextmanager
+async def mcp_connection(server: McpServer) -> AsyncGenerator[McpCall]:
+    """The MCP server's tools, for code to call through a Claude Code process of its own, which is sent no message."""
+    async with contextlib.AsyncExitStack() as stack:
+        try:
+            client = await stack.enter_async_context(ClaudeSDKClient(options=_server_options(server)))
+        except Exception as error:
+            raise _unavailable(error) from error
+        _require_connected(server, await _settled(client, server))
+
+        async def call(tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
+            request = {
+                "subtype": "mcp_call",
+                "server": server.name,
+                "tool": f"{MCP_TOOL_PREFIX}{server.name}__{tool}",
+                "arguments": arguments,
+            }
+            try:
+                if client._query is None:
+                    raise RuntimeError("Claude Code is not running.")
+                # The SDK has no method for it, so it goes through the control channel the SDK keeps.
+                response = await client._query._send_control_request(request, timeout=MCP_CALL_SECONDS)
+            except Exception as error:
+                return mcp_answer(server, tool, str(error), failed=True)
+            failed = response.get("isError") is True
+            return mcp_answer(server, tool, tool_result_text(response.get("content")), failed)
+
+        yield call
+
+
 def git_bash() -> Path | None:
     """The Git Bash Claude Code runs Bash with on Windows, found as it finds it, or None when it would find none."""
     named = os.environ.get("CLAUDE_CODE_GIT_BASH_PATH")
@@ -584,6 +655,68 @@ def _unavailable(error: Exception) -> ImageDesignError:
 
 async def _one(message: dict[str, Any]) -> AsyncIterator[dict[str, Any]]:
     yield message
+
+
+def _server_options(server: McpServer) -> ClaudeAgentOptions:
+    """Options for a Claude Code process that is only asked about, or for, the MCP server."""
+    directory = scratch_directory()
+    directory.mkdir(parents=True, exist_ok=True)
+    return ClaudeAgentOptions(
+        cwd=directory,
+        tools=[],
+        env=dict(TELEMETRY_OFF),
+        max_buffer_size=MAX_MESSAGE_BYTES,
+        mcp_servers={server.name: {"type": "http", "url": server.url}},
+        # Only this server, so the person's own are not started to answer.
+        strict_mcp_config=True,
+    )
+
+
+async def _settled(client: ClaudeSDKClient, server: McpServer) -> McpServerStatus:
+    """How the MCP server stands, once it has connected or will not."""
+    try:
+        async with asyncio.timeout(MCP_STARTUP_SECONDS):
+            while (status := await _mcp_status(client, server)) is None or status["status"] == "pending":
+                await asyncio.sleep(MCP_POLL_SECONDS)
+    except TimeoutError:
+        raise ImageDesignError(
+            f"The MCP server {server.name} did not connect within {MCP_STARTUP_SECONDS} seconds. Try again, and check "
+            "the network when it happens again.",
+            "mcp-not-connected",
+        ) from None
+    return status
+
+
+async def _mcp_status(client: ClaudeSDKClient, server: McpServer) -> McpServerStatus | None:
+    """The MCP server as Claude Code reports it; None before Claude Code knows of it."""
+    statuses = (await client.get_mcp_status())["mcpServers"]
+    return next((status for status in statuses if status["name"] == server.name), None)
+
+
+def _require_connected(server: McpServer, status: McpServerStatus) -> None:
+    match status["status"]:
+        case "connected":
+            return
+        case "needs-auth":
+            raise not_signed_in("claude", server)
+        case "disabled":
+            raise ImageDesignError(
+                f"The MCP server {server.name} is turned off in Claude Code's settings. Turn it on with `/mcp` in "
+                "Claude Code, then try again.",
+                "mcp-not-connected",
+            )
+        case failed:
+            raise ImageDesignError(
+                f"The MCP server {server.name} did not connect ({failed}): "
+                f"{status.get('error') or 'Claude Code gave no reason.'}",
+                "mcp-not-connected",
+            )
+
+
+async def _server_status(server: McpServer) -> McpServerStatus:
+    async with ClaudeSDKClient(options=_server_options(server)) as client:
+        status = await _settled(client, server)
+    return status
 
 
 async def _account() -> dict[str, Any]:

@@ -20,7 +20,10 @@ Prerequisites:
 - For the agentic capabilities, one of:
   - `codex` agent provider: the [Codex CLI](https://github.com/openai/codex) signed in with ChatGPT. See [authentication](https://developers.openai.com/codex/auth).
   - `claude` agent provider: `ANTHROPIC_API_KEY`, or any of its other supported modes of [authentication](https://code.claude.com/docs/en/agent-sdk/quickstart).
-- An `OPENAI_API_KEY` from the [OpenAI API](https://platform.openai.com/api-keys)
+- At least one image provider:
+  - An `OPENAI_API_KEY` from the [OpenAI API](https://platform.openai.com/api-keys)
+  - The [Codex CLI](https://github.com/openai/codex) signed in with ChatGPT
+  - An [ElevenLabs](https://elevenlabs.io) account, for GPT Image, Nano Banana, and Muse Image on its credits. Sign in once with `image-design sign-in-image-provider`.
 - (Optional) Install the Smart Tools skill so your agent knows about Smart Tools: `npx skills add microsoft/amplifier-smart-tools`
 
 To get started:
@@ -80,10 +83,11 @@ image-design app
 image-design import-images ~/Pictures/references logo.png --folder references
 
 image-design design-image "A paper-cut cactus in a terracotta pot, in the style of the reference." --name concepts/cactus.png --reference style.png
-image-design design-image "Less detail, and keep the shading." --name concepts/cactus.png --resume-session true --image-model chatgpt
+image-design design-image "Less detail, and keep the shading." --name concepts/cactus.png --resume-session true --image-provider elevenlabs --image-model gemini-nano-banana-3
 image-design steer-image --name concepts/cactus.png --message "Keep the pot."
 image-design generate-openai-image "A paper-cut cactus in a terracotta pot." --name concepts/cactus.png
 image-design generate-chatgpt-image "Make the pot blue." --name concepts/cactus.png
+image-design generate-elevenlabs-image "Make the pot green." --name concepts/cactus.png --model muse-image-2
 image-design draw-svg-image "A flat vector sailboat on calm water at sunset. No text." --name sailboat.svg
 image-design check-svg-image --name sailboat.svg
 image-design export-svg-image --name sailboat.svg --output sailboat.png --scale 2
@@ -93,6 +97,8 @@ image-design cancel-image --name concepts/cactus.png
 image-design list-intelligence-models
 # Which agent providers are installed and signed in, and how
 image-design list-agent-providers
+# Which image providers can be used from here
+image-design list-image-providers
 ```
 
 See the [CLI reference](docs/02-cli.md) for every flag and the [library reference](docs/01-library.md) for the Python surface.

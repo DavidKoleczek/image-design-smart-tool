@@ -407,6 +407,11 @@ def _ending(result: ImageResult) -> str:
         )
     used = ""
     if result.usage is not None:
-        used = f" Used {result.usage.output_tokens:,} output tokens"
+        credits = result.usage.credits
+        used = (
+            f" Used {credits:,.0f} credits"
+            if credits is not None
+            else (f" Used {result.usage.output_tokens:,} output tokens")
+        )
         used += f", about ${result.usage.cost:.3f}." if result.usage.cost is not None else "."
     return f"Done: {result.draft or result.path}.{used}"

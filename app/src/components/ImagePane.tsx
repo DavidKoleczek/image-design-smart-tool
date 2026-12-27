@@ -4,23 +4,19 @@ import { AgentPicker, AgentRows } from "@/components/activity/AgentPicker";
 import { CallCard } from "@/components/activity/CallCard";
 import { CallDialog } from "@/components/activity/CallDialog";
 import { Composer } from "@/components/activity/Composer";
+import { ImagePicker, ImageRows } from "@/components/activity/ImagePicks";
 import { LiveStrip } from "@/components/activity/RunParts";
 import { Thread } from "@/components/activity/Thread";
-import {
-  ImageModelPicker,
-  ImageModelSelect,
-} from "@/components/ImageModelPicker";
+import { ElevenLabsSignIn } from "@/components/ElevenLabsSignIn";
 import { NewImageName } from "@/components/NewImageName";
 import { PromptPicker } from "@/components/PromptPicker";
 import { ReferenceLibrary } from "@/components/ReferenceLibrary";
 import { References } from "@/components/References";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/field";
-import { FormRow } from "@/components/ui/form-row";
 import { LoadingMark } from "@/components/ui/loading-mark";
 import { Notice } from "@/components/ui/notice";
 import { Section } from "@/components/ui/section";
-import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import {
   cancelImage,
@@ -29,6 +25,7 @@ import {
   type AppDesignRequest,
   type ImageListing,
   type ImageMethods,
+  type ImageModelChoice,
   type ImageSummary,
 } from "@/lib/api";
 import {
@@ -39,13 +36,19 @@ import {
   useGuides,
   type CanvasMode,
 } from "@/lib/canvas";
-import { fillEditor } from "@/lib/design";
+import {
+  fillEditor,
+  NO_PICKS,
+  offeredBy,
+  takenOf,
+  type ImagePicks,
+} from "@/lib/design";
 import { draftOf, dropDraft, updateDraft, useDraft } from "@/lib/drafts";
 import { agentOf } from "@/lib/drawing";
 import { describe } from "@/lib/errors";
-import { dimensions } from "@/lib/format";
 import { useSourceFrame } from "@/lib/frames";
 import { messageOf, sentMark } from "@/lib/marks";
+import { choiceLabel, takesOf } from "@/lib/models";
 import { typedProblem } from "@/lib/paths";
 import { earlierPrompts } from "@/lib/prompts";
 import {
@@ -58,14 +61,11 @@ import {
   useReferences,
 } from "@/lib/references";
 import {
-  CHATGPT,
   extensionOf,
   folderIn,
   freeNewName,
   designModel,
-  imageModelLabel,
-  qualityLabel,
-  SIZES,
+  isAnimation,
   stem,
   typedName,
   type Problem,
@@ -84,9 +84,6 @@ import {
 } from "@/lib/thread";
 import type { Shown } from "@/lib/viewed";
 
-// In the size and quality lists, what leaves the choice to the agent.
-const AGENT_CHOICE = "agent";
-
 function updateDesign(change: Partial<AppDesignRequest>) {
   updateAppState((current) => ({
     ...current,
@@ -94,96 +91,12 @@ function updateDesign(change: Partial<AppDesignRequest>) {
   }));
 }
 
-function pickImageModel(image_model: string | null) {
-  updateDesign({ image_model });
-}
-
-/** The size and quality picked for a new image, of those offered; none with ChatGPT, which chooses its own. */
-function outputOf(
-  design: AppDesignRequest,
-  methods: ImageMethods,
-  imageModel: string,
-): { size: [number, number] | null; quality: string | null } {
-  if (imageModel === CHATGPT) {
-    return { size: null, quality: null };
-  }
-  return {
-    size:
-      SIZES.find((each) => each.size.join("x") === design.size?.join("x"))
-        ?.size ?? null,
-    quality:
-      design.quality !== null &&
-      design.quality !== "auto" &&
-      methods.openai.qualities.includes(design.quality)
-        ? design.quality
-        : null,
-  };
-}
-
-/** The size and quality a new image is made at, which the agent is told to pass to its calls. */
-function OutputRows({
-  methods,
-  imageModel,
-}: {
-  methods: ImageMethods;
-  imageModel: string;
-}) {
-  const { state } = useAppState();
-  const output = outputOf(state.design, methods, imageModel);
-  const byChatGPT = imageModel === CHATGPT ? "Chosen by ChatGPT" : undefined;
-  return (
-    <>
-      <FormRow label="Size" off={byChatGPT}>
-        <Select
-          label="Size"
-          value={output.size?.join("x") ?? AGENT_CHOICE}
-          disabled={byChatGPT !== undefined}
-          onChange={(picked) =>
-            updateDesign({
-              size:
-                SIZES.find((each) => each.size.join("x") === picked)?.size ??
-                null,
-            })
-          }
-          items={[
-            { value: AGENT_CHOICE, label: "Agent's choice" },
-            ...SIZES.map((each) => ({
-              value: each.size.join("x"),
-              label: each.label,
-              aside: dimensions(...each.size),
-            })),
-          ]}
-        />
-      </FormRow>
-      <FormRow label="Quality" off={byChatGPT}>
-        <Select
-          label="Quality"
-          value={output.quality ?? AGENT_CHOICE}
-          disabled={byChatGPT !== undefined}
-          onChange={(picked) =>
-            updateDesign({ quality: picked === AGENT_CHOICE ? null : picked })
-          }
-          items={[
-            { value: AGENT_CHOICE, label: "Agent's choice" },
-            ...methods.openai.qualities
-              .filter((quality) => quality !== "auto")
-              .map((quality) => ({
-                value: quality,
-                label: qualityLabel(quality),
-              })),
-          ]}
-        />
-      </FormRow>
-    </>
-  );
-}
-
 /** Why the message cannot be sent as it stands; null when it can. */
 function problemOf(
   name: string | null,
   message: string,
   methods: ImageMethods,
-  imageModel: string,
+  imageModel: ImageModelChoice,
   listing: ImageListing | null,
   references: { name: string; state: string }[],
   steering: boolean,
@@ -208,8 +121,9 @@ function problemOf(
       quiet: false,
     };
   }
-  const method = imageModel === CHATGPT ? methods.chatgpt : methods.openai;
-  const label = imageModelLabel(imageModel, methods);
+  const method = methods[imageModel.provider];
+  const { formats } = takesOf(imageModel, methods);
+  const label = choiceLabel(imageModel, methods);
   if (!steering && !method.ready) {
     return {
       title: `${label} is not set up where the app runs.`,
@@ -217,13 +131,9 @@ function problemOf(
       quiet: false,
     };
   }
-  if (
-    !steering &&
-    name !== null &&
-    !method.formats.includes(extensionOf(name))
-  ) {
+  if (!steering && name !== null && !formats.includes(extensionOf(name))) {
     return {
-      text: `${label} makes only ${method.formats.join(", ")} images, so it cannot change ${name}. Pick an OpenAI image model.`,
+      text: `${label} makes only ${formats.join(", ")} images, so it cannot change ${name}. Pick another image model.`,
       quiet: false,
     };
   }
@@ -308,15 +218,50 @@ export function ImagePane({
   const [open, setOpen] = useState({ prompt: true, references: true });
 
   const agent = agentOf(state.design, methods.design);
-  const imageModel = designModel(
-    state.design.image_model,
-    methods,
-    image?.name ?? null,
-  );
+  const imageModel = designModel(state.design, methods, image?.name ?? null);
   // Left to the order in Settings until the person picks a model, and again once they pick Default.
   const byDefault = {
-    picked: state.design.image_model === null,
-    onPick: () => pickImageModel(null),
+    picked:
+      state.design.image_provider === null && state.design.image_model === null,
+    onPick: () => updateDesign({ image_provider: null, image_model: null }),
+  };
+  const model = {
+    value: imageModel,
+    onProvider: (image_provider: ImageModelChoice["provider"]) =>
+      updateDesign({
+        image_provider,
+        // ChatGPT has none, so the one picked before it stays for the provider picked after it.
+        image_model: imageModel.model ?? state.design.image_model,
+      }),
+    onModel: (image_model: string) =>
+      updateDesign({ image_provider: imageModel.provider, image_model }),
+    methods,
+    byDefault,
+  };
+  // The shape picked for a new image is not what an edit of another one is given, so an edit has its own.
+  const offered = offeredBy(
+    imageModel,
+    methods,
+    image !== null && isAnimation(image.name),
+  );
+  const picks = takenOf(
+    image ? { ...state.design, ...draft.shape } : state.design,
+    offered,
+  );
+  const pick = (change: Partial<ImagePicks>) => {
+    if (!image) {
+      updateDesign(change);
+      return;
+    }
+    const shape = (name: string) => name in draft.shape;
+    const changes = Object.entries(change);
+    updateDraft(key, {
+      shape: {
+        ...draft.shape,
+        ...Object.fromEntries(changes.filter(([name]) => shape(name))),
+      },
+    });
+    updateDesign(Object.fromEntries(changes.filter(([name]) => !shape(name))));
   };
   const conversation = useMemo(
     () => (image ? conversationOf(image, runs) : []),
@@ -337,8 +282,10 @@ export function ImagePane({
     resume,
     "the image's history",
   );
-  const format =
-    imageModel === CHATGPT ? methods.chatgpt.formats[0] : state.request.format;
+  const { formats } = takesOf(imageModel, methods);
+  const format = formats.includes(state.request.format)
+    ? state.request.format
+    : formats[0];
   const folder = folderIn(listing, draft.folder);
   const typed = draft.name ?? freeNewName(listing, format, folder);
   const bare = typedName(typed, folder);
@@ -358,7 +305,8 @@ export function ImagePane({
   );
   const agentLabel = (model: string) =>
     methods.design.models.find((each) => each.id === model)?.label ?? model;
-  const modelLabel = (model: string) => imageModelLabel(model, methods);
+  const modelLabel = ({ provider, model }: ImageCall) =>
+    choiceLabel({ provider, model }, methods);
 
   const send = async () => {
     if (problem !== null || sending || name === null) {
@@ -366,7 +314,6 @@ export function ImagePane({
     }
     setSending(true);
     setFailure(null);
-    const output = outputOf(state.design, methods, imageModel);
     const sent = sentReferences(references);
     const sentMarks = marks.map((mark) => sentMark(mark, numbered));
     // A turn on the image shows in the thread at once, and the message leaves the box, while its run starts.
@@ -418,10 +365,11 @@ export function ImagePane({
           ...(image && edited ? { version: edited } : {}),
           ...(image && frame !== null ? { frame } : {}),
           resume_session: session.continuing,
-          image_model: imageModel,
-          // Picked for a new image, as where it starts.
-          ...(!image && output.size ? { size: output.size } : {}),
-          ...(!image && output.quality ? { quality: output.quality } : {}),
+          image_provider: imageModel.provider,
+          ...(imageModel.model ? { image_model: imageModel.model } : {}),
+          ...Object.fromEntries(
+            Object.entries(picks).filter(([, value]) => value !== null),
+          ),
           agent_provider: agent.provider,
           model: agent.model,
           reasoning_effort: agent.effort,
@@ -519,15 +467,13 @@ export function ImagePane({
               />
             </div>
             <AgentRows agent={agent} picks="design" methods={methods} />
-            <FormRow label="Image model">
-              <ImageModelSelect
-                value={imageModel}
-                onChange={pickImageModel}
-                methods={methods}
-                byDefault={byDefault}
-              />
-            </FormRow>
-            <OutputRows methods={methods} imageModel={imageModel} />
+            <ImageRows
+              model={model}
+              offered={offered}
+              picks={picks}
+              onPick={pick}
+            />
+            <ElevenLabsSignIn wanted={imageModel.provider === "elevenlabs"} />
           </div>
           <Section
             title="Prompt"
@@ -627,6 +573,9 @@ export function ImagePane({
       )}
       <footer className="shrink-0 border-t border-line bg-panel p-3">
         {notes && <div className="mb-2.5 flex flex-col gap-2">{notes}</div>}
+        <div className="not-empty:mb-2.5">
+          <ElevenLabsSignIn wanted={imageModel.provider === "elevenlabs"} />
+        </div>
         <Composer
           label="Message to the agent"
           placeholder={
@@ -648,11 +597,15 @@ export function ImagePane({
           sendLabel={designing ? "Send to the working agent" : "Send"}
         >
           <AgentPicker agent={agent} picks="design" methods={methods} />
-          <ImageModelPicker
-            value={imageModel}
-            onChange={pickImageModel}
-            methods={methods}
-            byDefault={byDefault}
+          <ImagePicker
+            model={model}
+            offered={offered}
+            picks={picks}
+            onPick={pick}
+            onReset={() => {
+              byDefault.onPick();
+              pick(NO_PICKS);
+            }}
           />
           <Switch
             checked={session.continuing}

@@ -97,9 +97,12 @@ UPDATE_CONFIG = Tool(
         "properties": {
             "design_image_models": {
                 "type": "array",
-                "items": {"type": "string"},
+                "items": {
+                    "type": ["object", "string"],
+                    "properties": {"provider": {"type": "string"}, "model": {"type": ["string", "null"]}},
+                },
                 "description": "The image models the image's agent picks from, in order, when it is given none: each "
-                "an OpenAI image model's ID, or `chatgpt`. Those left out follow in the tool's own order",
+                "with its image `provider` and its `model`. Those left out follow in the tool's own order",
             }
         },
     },
@@ -297,7 +300,7 @@ LIST_METHODS = Tool(
     input_schema={"type": "object", "properties": {}},
     _meta=APP_ONLY,
 )
-# What both image models are asked the same way.
+# What every image provider is asked the same way.
 REQUEST = {
     "prompt": {"type": "string", "description": "What to make, or what to change, sent as written"},
     "name": {
@@ -379,6 +382,24 @@ CHATGPT_REQUEST = {
     },
     "required": ["prompt", "name"],
 }
+ELEVENLABS_REQUEST = {
+    "type": "object",
+    "properties": {
+        **REQUEST,
+        "references": REFERENCES,
+        "marks": MARKS,
+        **{
+            name: OPENAI_REQUEST["properties"][name]
+            for name in ("frame", "size", "quality", "background", "frames", "frame_ms")
+        },
+        "model": {"type": "string", "description": "An image model ElevenLabs has. Omit it for the default"},
+        "aspect_ratio": {"type": "string", "description": "Omit it for the image's own, or the model's choice"},
+        "resolution": {"type": "string", "description": "Omit it for the image's own, or ElevenLabs's default"},
+        "thinking_level": {"type": "string"},
+        **SHOWN,
+    },
+    "required": ["prompt", "name"],
+}
 # A budget left out of an edit keeps the drawing's, and null takes a limit off.
 SVG_LIMIT = {"type": ["integer", "null"], "minimum": 1}
 SVG_REQUEST = {
@@ -427,6 +448,13 @@ GENERATE_CHATGPT = Tool(
     input_schema=CHATGPT_REQUEST,
     _meta=APP_ONLY,
 )
+GENERATE_ELEVENLABS = Tool(
+    name="generate_elevenlabs_image",
+    description="Start creating or editing an image in the app's workspace with an image model ElevenLabs serves, in a "
+    "process of its own, and return the image's name and the run's id. Called by the view.",
+    input_schema=ELEVENLABS_REQUEST,
+    _meta=APP_ONLY,
+)
 PREVIEW_OPENAI = Tool(
     name="preview_openai_image_request",
     description="What `generate_openai_image` would send for the same arguments: the prompt, the images in order, "
@@ -439,6 +467,13 @@ PREVIEW_CHATGPT = Tool(
     description="What `generate_chatgpt_image` would send for the same arguments: the prompt, the images in order, "
     "and the parameters. Nothing is sent or kept. Called by the view.",
     input_schema=CHATGPT_REQUEST,
+    _meta=APP_ONLY,
+)
+PREVIEW_ELEVENLABS = Tool(
+    name="preview_elevenlabs_image_request",
+    description="What `generate_elevenlabs_image` would send for the same arguments: the prompt, the images in order, "
+    "and the parameters. Nothing is sent or kept. Called by the view.",
+    input_schema=ELEVENLABS_REQUEST,
     _meta=APP_ONLY,
 )
 DRAW_SVG = Tool(
@@ -482,16 +517,22 @@ DESIGN_REQUEST = {
             "type": "boolean",
             "description": "Continue the image's agent's last session, so it remembers the conversation",
         },
-        "image_model": {
+        "image_provider": {
             "type": "string",
-            "description": "What the agent makes its images with: an OpenAI image model's ID, or `chatgpt`. Omit it "
-            "for the default",
+            "description": "Where the agent makes its images: `openai`, `chatgpt`, or `elevenlabs`. Omit it for the "
+            "default",
         },
+        "image_model": {"type": "string", "description": "The image model it makes them with. Omit it for the default"},
         "size": {
             **OPENAI_REQUEST["properties"]["size"],
             "description": "Width and height the agent passes to its calls. Omit it for the agent's choice",
         },
         "quality": {"type": "string", "description": "The quality the agent passes to its calls"},
+        "complexity": {"type": "string", "description": "The complexity the agent passes to its calls"},
+        "background": {"type": "string", "description": "The background the agent passes to its calls"},
+        "aspect_ratio": {"type": "string", "description": "The aspect ratio the agent passes to its calls"},
+        "resolution": {"type": "string", "description": "The resolution the agent passes to its calls"},
+        "thinking_level": {"type": "string", "description": "The thinking level the agent passes to its calls"},
         "agent_provider": {"type": "string", "description": "`codex` or `claude`. Omit it for the default"},
         "model": {"type": "string", "description": "The agent's model. Omit it for the agent provider's default"},
         "reasoning_effort": {"type": "string", "description": "That model's reasoning effort"},
@@ -724,6 +765,19 @@ OPEN_FOLDER = Tool(
     },
     _meta=APP_ONLY,
 )
+LIST_IMAGE_PROVIDERS = Tool(
+    name="list_image_providers",
+    description="Each image provider, and whether an image can be made there from this machine. Called by the view.",
+    input_schema={"type": "object", "properties": {}},
+    _meta=APP_ONLY,
+)
+SIGN_IN_ELEVENLABS = Tool(
+    name="sign_in_elevenlabs",
+    description="Have the person sign in to ElevenLabs, in a window on the machine this server runs on, and return the "
+    "image providers once they have. Called by the view.",
+    input_schema={"type": "object", "properties": {}},
+    _meta=APP_ONLY,
+)
 LIST_AGENT_PROVIDERS = Tool(
     name="list_agent_providers",
     description="Each agent provider, whether it is installed, and whether and how it is signed in. Called by the "
@@ -836,8 +890,10 @@ VIEW_TOOLS = [
     LIST_METHODS,
     GENERATE_OPENAI,
     GENERATE_CHATGPT,
+    GENERATE_ELEVENLABS,
     PREVIEW_OPENAI,
     PREVIEW_CHATGPT,
+    PREVIEW_ELEVENLABS,
     DRAW_SVG,
     STEER_SVG,
     DESIGN_IMAGE,
@@ -867,6 +923,8 @@ VIEW_TOOLS = [
     READ_FOLDERS,
     OPEN_FOLDER,
     LIST_AGENT_PROVIDERS,
+    LIST_IMAGE_PROVIDERS,
+    SIGN_IN_ELEVENLABS,
     READ_WINDOWS_APP,
     CHANGE_WINDOWS_APP,
     CHECK_FOR_UPDATE,

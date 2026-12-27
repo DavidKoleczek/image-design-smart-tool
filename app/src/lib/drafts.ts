@@ -1,7 +1,14 @@
 import { useSyncExternalStore } from "react";
 
+import type { AppDesignRequest } from "@/lib/api";
 import { movedPath } from "@/lib/paths";
 import { onRenamed, rekey } from "@/lib/renames";
+
+/** The shape the agent is told to give an image; null for what is left to it. */
+export type Shape = Pick<
+  AppDesignRequest,
+  "size" | "aspect_ratio" | "resolution"
+>;
 
 /** What is being written for one image, or for the new image, before it is sent. */
 export type Draft = {
@@ -17,6 +24,11 @@ export type Draft = {
    * an edit that quietly took the size of some other image would come out cropped or stretched.
    */
   size: [number, number] | null;
+  /** As `size` is, for an image model that takes these. */
+  aspectRatio: string | null;
+  resolution: string | null;
+  /** As those are, for the agent's calls rather than one written by hand. */
+  shape: Shape;
   /**
    * For an image in view, what a request on it makes, a still image or an animation; null for what the image is. It
    * is not what was picked last either, so an image is not animated, or an animation flattened, without being asked.
@@ -36,6 +48,9 @@ const EMPTY: Draft = {
   name: null,
   folder: "",
   size: null,
+  aspectRatio: null,
+  resolution: null,
+  shape: { size: null, aspect_ratio: null, resolution: null },
   kind: null,
   frames: null,
   frameMs: null,

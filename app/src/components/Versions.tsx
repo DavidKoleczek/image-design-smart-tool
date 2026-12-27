@@ -9,11 +9,14 @@ import { Thumb } from "@/components/ui/thumb";
 import { Tooltip } from "@/components/ui/tooltip";
 import {
   restoreImageVersion,
+  type ImageMethods,
   type ImageSummary,
   type ImageVersion,
 } from "@/lib/api";
 import { describe } from "@/lib/errors";
 import { dimensions, methodLabel, usageLabel } from "@/lib/format";
+import { useMethods } from "@/lib/methods";
+import { madeBy } from "@/lib/models";
 import { filePicture, versionPicture, type Picture } from "@/lib/pictures";
 import {
   toggleEntry,
@@ -31,7 +34,12 @@ import type { Shown } from "@/lib/viewed";
 const PROMPT_SHOWN = 90;
 
 /** What there is to say of what shows: its size, what made it, how long that took and what it used, and when. */
-function facts(image: ImageSummary, shown: Shown, runs: Runs): string[] {
+function facts(
+  image: ImageSummary,
+  shown: Shown,
+  runs: Runs,
+  methods: ImageMethods | null,
+): string[] {
   const version = shown.version;
   const size =
     shown.width !== null && shown.height !== null
@@ -48,8 +56,7 @@ function facts(image: ImageSummary, shown: Shown, runs: Runs): string[] {
     version.id,
     ...size,
     ...frames,
-    methodLabel(version.method),
-    ...(run?.model ? [run.model] : []),
+    ...madeBy(version.method, run?.model ?? null, methods),
     ...(run?.finished ? [between(run.started, run.finished)] : []),
     ...(usage ? [usage] : []),
     ago(version.created),
@@ -184,6 +191,7 @@ export function Versions({
   onView: (version: string | null) => void;
   onRestored: () => Promise<void>;
 }) {
+  const { methods } = useMethods();
   const [restoring, setRestoring] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The request on the image is kept under its name, and takes the versions before as references.
@@ -245,7 +253,7 @@ export function Versions({
           </button>
         </h2>
         <p className="flex min-w-0 flex-1 gap-3 overflow-hidden mono-annotation text-ink-muted">
-          {facts(image, shown, runs).map((fact, index) => (
+          {facts(image, shown, runs, methods).map((fact, index) => (
             <span key={index} className={cn(index === 0 && "text-ink")}>
               {fact}
             </span>

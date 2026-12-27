@@ -30,6 +30,7 @@ from image_design.capabilities.app.tools import VIEW_URI
 from image_design.capabilities.openai_image import generate
 from image_design.cli import app as cli_app
 from image_design.schemas import (
+    AppDesignRequest,
     AppImageRequest,
     AppImages,
     AppLayout,
@@ -44,6 +45,7 @@ from image_design.schemas import (
     ImageImports,
     ImageListing,
     ImageMethods,
+    ImageModelChoice,
     ImageMove,
     ImageRequestPreview,
     ImageSummary,
@@ -254,10 +256,11 @@ async def test_the_view_changes_the_order_the_agent_picks_an_image_model_in(
         refused = await client.call_tool("update_config", {"design_image_models": ["gpt-image-1"]})
 
     assert ImageDesignConfig.model_validate(before.structured_content) == ImageDesignConfig()
-    assert ImageDesignConfig.model_validate(changed.structured_content).design_image_models == ["chatgpt"]
-    assert ImageMethods.model_validate(methods.structured_content).design.image_models[0] == "chatgpt"
+    chatgpt = ImageModelChoice(provider="chatgpt")
+    assert ImageDesignConfig.model_validate(changed.structured_content).design_image_models == [chatgpt]
+    assert ImageMethods.model_validate(methods.structured_content).design.image_models[0] == chatgpt
     assert refused.structured_content == {"reason": "bad-config", "image": None}
-    assert lib.read_config().design_image_models == ["chatgpt"]
+    assert lib.read_config().design_image_models == [chatgpt]
     assert not list(tmp_path.rglob("app-settings.json"))
 
 
@@ -273,8 +276,13 @@ async def test_what_was_picked_in_the_app_is_kept_with_each_workspace_s_data(
         before = await client.call_tool("read_app_state", {})
         read_only = not (tmp_path / "logos" / ".image-design").exists()
         saved = await client.call_tool("save_app_state", {"state": {"method": "svg"}})
-        picked = AppImageRequest(model="chatgpt", size=(1536, 1024), format=".webp", reasoning_effort="high")
+        picked = AppImageRequest(provider="elevenlabs", model="muse-image-2", size=(1536, 1024), format=".webp")
         request = await client.call_tool("save_app_state", {"state": {"request": picked.model_dump(mode="json")}})
+        # As a view of an earlier version saved it, before a provider was picked on its own.
+        earlier = await client.call_tool(
+            "save_app_state",
+            {"state": {"request": {"model": "chatgpt"}, "design": {"image_model": "gpt-image-2.6-flare"}}},
+        )
         await client.call_tool("save_app_state", {"state": {"method": "svg"}})
         bad = await client.call_tool("save_app_state", {"state": {"method": "paint"}})
         await client.call_tool("open_app", {"workspace": str(tmp_path / "photos")})
@@ -285,6 +293,10 @@ async def test_what_was_picked_in_the_app_is_kept_with_each_workspace_s_data(
     assert (AppState.model_validate(before.structured_content), read_only) == (AppState(), True)
     assert AppState.model_validate(saved.structured_content) == AppState(method="svg")
     assert AppState.model_validate(request.structured_content) == AppState(request=picked)
+    assert AppState.model_validate(earlier.structured_content) == AppState(
+        request=AppImageRequest(provider="chatgpt"),
+        design=AppDesignRequest(image_provider="openai", image_model="gpt-image-2.6-flare"),
+    )
     assert AppState.model_validate_json((data / "app" / "app.json").read_text(encoding="utf-8")) == AppState(
         method="svg"
     )

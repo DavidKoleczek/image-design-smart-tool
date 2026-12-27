@@ -32,5 +32,9 @@ with no image in it.
 - drafts/: no images
 ```
 
+Once an image was made through ElevenLabs, a last line says how many of the account's credits were used before the
+latest one, which ElevenLabs counts a few minutes behind. In `--json` they are `credits`, with the `flow` the workspace's
+images are on.
+
 An image listed as `has no file` may have been moved outside the tool, and the listing then names `relink-images`,
 which finds it.

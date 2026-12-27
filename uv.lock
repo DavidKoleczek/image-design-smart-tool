@@ -364,14 +364,14 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "claude-agent-sdk", marker = "extra == 'claude'", specifier = ">=0.2.201,<0.3.0" },
+    { name = "claude-agent-sdk", marker = "extra == 'claude'", specifier = "==0.2.201" },
     { name = "fastapi", specifier = ">=0.162.2,<0.169.0" },
     { name = "image-design", extras = ["codex", "claude", "openai"], marker = "extra == 'all'" },
     { name = "jsonschema", specifier = ">=4.26.0,<5.0.0" },
     { name = "keyring", marker = "extra == 'openai'", specifier = ">=25.7.0,<26.0.0" },
     { name = "mcp", specifier = ">=2.3.0,<3.0.0" },
     { name = "openai", marker = "extra == 'openai'", specifier = ">=3.46.0,<4.0.0" },
-    { name = "openai-codex", marker = "extra == 'codex'", specifier = ">=0.177.0,<1.0.0" },
+    { name = "openai-codex", marker = "extra == 'codex'", specifier = "==0.179.0" },
     { name = "pillow", specifier = ">=13.0.0,<14.0.0" },
     { name = "pydantic", specifier = ">=2.14,<3.0" },
     { name = "pyyaml", specifier = ">=6.0.3,<7.0.0" },

@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { ElevenLabsLink } from "@/components/ElevenLabsLink";
 import { ExpandableThumb, ImageViewer } from "@/components/ImageViewer";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
@@ -22,8 +23,8 @@ export function CallDialog({
 }: {
   /** The call to show; null while the dialog is closed. */
   call: ImageCall | null;
-  /** What a model is called, by its id. */
-  label: (model: string) => string;
+  /** What the image model a call went to is called, and where it is. */
+  label: (call: ImageCall) => string;
   onClose: () => void;
   /** Open the call in the editor, to send it again as it is or changed. */
   onEdit: (call: ImageCall) => void;
@@ -38,7 +39,7 @@ export function CallDialog({
         subtitle={
           call && (
             <span className="flex gap-3">
-              <span>{methodLabel(call.method)}</span>
+              <span>{methodLabel(call.provider)}</span>
               <span>{call.edits ? "edit" : "create"}</span>
               <span className="truncate">{call.name}</span>
               <span>{call.state}</span>
@@ -95,7 +96,7 @@ export function CallDialog({
               <h3 className="mt-3 text-label">Parameters</h3>
               <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1">
                 {[
-                  ["model", label(call.model)] as [string, string],
+                  ["model", label(call)] as [string, string],
                   ...call.parameters,
                 ].map(([name, value]) => (
                   <div key={name} className="contents">
@@ -151,6 +152,9 @@ export function CallDialog({
             <Button variant="secondary" onClick={onClose}>
               Close
             </Button>
+            {call.nodeUrl && (
+              <ElevenLabsLink url={call.nodeUrl} variant="secondary" />
+            )}
             {call.state !== "sending" && (
               <Button variant="primary" onClick={() => onEdit(call)}>
                 Edit and send again

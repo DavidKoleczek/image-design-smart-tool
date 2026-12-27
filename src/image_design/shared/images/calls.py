@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 from typing import NamedTuple
 
-from image_design.schemas import CHATGPT_IMAGE_MODEL, ImageDesignError, ImageRunRecord
+from image_design.schemas import ImageDesignError, ImageModelChoice, ImageProvider, ImageRunRecord
 from image_design.shared.images.store import StoredImage, find_design, image_by_id
 
 # Names the agent's run to the processes it starts, so each call made from them is that run's, whatever surface made
@@ -38,21 +38,32 @@ def parent_of(root: Path, data: Path, parent: str | None, name: str) -> Parent |
     return Parent(*found)
 
 
-def given(parent: Parent | None) -> str | None:
-    """What the agent's run that makes a call was given to make its images with: an OpenAI image model's ID, or
-    `chatgpt`; None for a call made on its own."""
-    image_model = parent.run.request.get("image_model") if parent is not None else None
-    return image_model if isinstance(image_model, str) else None
+def given(parent: Parent | None) -> ImageModelChoice | None:
+    """What the agent's run that makes a call was given to make its images with; None for a call made on its own."""
+    if parent is None:
+        return None
+    request = parent.run.request
+    provider, model = request.get("image_provider"), request.get("image_model")
+    if provider is not None:
+        return ImageModelChoice(provider=provider, model=model)
+    # A run kept before the provider was picked on its own.
+    return ImageModelChoice.model_validate(model) if isinstance(model, str) else None
 
 
-def require_given(parent: Parent | None, image_model: str, name: str) -> None:
-    """Raise for a call to another image model than its agent was given, before anything is sent."""
+def given_model(parent: Parent | None, provider: ImageProvider) -> str | None:
+    """The image model an agent's call to `provider` goes to when it names none: the one the agent was given there."""
     picked = given(parent)
-    if picked is None or picked == image_model:
+    return picked.model if picked is not None and picked.provider == provider else None
+
+
+def require_given(parent: Parent | None, choice: ImageModelChoice, name: str) -> None:
+    """Raise for a call to another image model or provider than its agent was given, before anything is sent."""
+    picked = given(parent)
+    if picked is None or picked == choice:
         return
-    use = "generate-chatgpt-image" if picked == CHATGPT_IMAGE_MODEL else f"generate-openai-image with --model {picked}"
+    use = f"generate-{picked.provider}-image" + (f" with --model {picked.model}" if picked.model else "")
     raise ImageDesignError(
-        f"This agent was given {picked} to make its images with, not {image_model}. Make the call with {use}.",
+        f"This agent was given {picked} to make its images with, not {choice}. Make the call with {use}.",
         "invalid-request",
         name,
     )

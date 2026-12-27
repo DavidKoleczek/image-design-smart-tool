@@ -14,6 +14,11 @@ BADGE = 7.2
 BADGE_FONT = 0.62
 # The app's ink for a number on a badge too light for white to read on, such as yellow.
 DARK_INK = (18, 22, 28)
+# What an image model is told about marks it receives drawn on a copy of the image, sent second.
+COPY_NOTE = (
+    "Image 2 is image 1 with marks drawn on it, which show what this request refers to. Do not draw the marks in the "
+    "image."
+)
 
 
 def require_marks(marks: list[Mark]) -> None:

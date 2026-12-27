@@ -30,6 +30,7 @@ A few arguments are written differently on the command line:
 - `references`: Repeat `--reference <path>` for each file.
 - `drafts` for `add-image-version`: Repeat `--draft <run id>` for each draft.
 - `marks`: Pass `--marks <path>`, a JSON file that holds a list of marks.
+- `design_image_models` for `config`: Comma separated, each as `provider/model`, or `chatgpt`.
 - `size` and `canvas`: The width and height joined by `x`, such as `--size 1024x1024`.
 - `max_bytes`, and `timeout_seconds` for `draw-svg-image` and `design-image`: A number, or `none` for no limit.
 - `resume_session`: `true`, `false`, or a session ID.
@@ -38,7 +39,7 @@ A few arguments are written differently on the command line:
 
 ## Generate and draw images
 
-`generate-openai-image`, `generate-chatgpt-image`, and `draw-svg-image` wait for the run to end, then print the path of each image they made:
+`generate-openai-image`, `generate-chatgpt-image`, `generate-elevenlabs-image`, and `draw-svg-image` wait for the run to end, then print the path of each image they made:
 
 ```console
 $ image-design draw-svg-image "A flat vector sailboat on calm water at sunset. No text." --name sailboat.svg
@@ -70,7 +71,7 @@ v2 has no buds or spines, and the shading and background match v1.
 
 What the agent says and the tools it calls are printed to stderr. `--json`, `--detach`, the exit codes, and Ctrl+C work as for the generate commands. `steer-image` sends the agent a message, and `cancel-image` stops it and the calls it has going.
 
-The agent runs this installation's `image-design` on its PATH, so each call it makes is a command like those above. `--image-model` picks what it makes its images with: an OpenAI image model, or `chatgpt`. Without it, the first of `config`'s `design_image_models` that is set up and makes the image is picked. Its calls to any other are refused, and it chooses every other setting of a call itself. Each call is a run of its own that names the agent's run as its `parent`.
+The agent runs this installation's `image-design` on its PATH, so each call it makes is a command like those above. `--image-provider` picks where it makes its images, and `--image-model` the image model there. What is left out is the first of `config`'s `design_image_models` that fits, is set up, and makes the image. Its calls to any other are refused, and it chooses every other setting of a call itself. Each call is a run of its own that names the agent's run as its `parent`.
 
 ## Other commands
 
@@ -97,7 +98,9 @@ image-design export-svg-image --name <name> --output <path>      render a drawin
 image-design list-image-methods                                  the ways to make an image
 image-design list-intelligence-models                            the models an agent can use
 image-design list-agent-providers                                which agent providers are installed and signed in
-image-design config [--design-image-models <m,m>]                your defaults, such as the agent's image models
+image-design list-image-providers                                which image providers are set up
+image-design sign-in-image-provider                              sign in to ElevenLabs in a browser
+image-design config [--design-image-models <p/m,p/m>]            your defaults, such as the agent's image models
 image-design manifest                                            the tool's manifest
 image-design app [--port <n>]                                    serve the app in a browser page
 image-design mcp                                                 serve the app over stdio as an MCP App
@@ -105,7 +108,7 @@ image-design mcp                                                 serve the app o
 
 Every command that works on images also takes `--workspace`, the project's top-level directory, which defaults to the working directory. A `--name` is a path in the workspace's `.image-design`.
 
-`steer-image`, `steer-svg-image`, `cancel-image`, and `delete-image` print nothing. `delete-folder` prints only the files it left. `create-folder` and `move-folder` print the folder's name. `import-images` prints the path of each image it brought in, and what it left out on stderr, and exits 1 when nothing came in. `manifest` prints JSON. The others print text, or JSON with `--json`.
+`steer-image`, `steer-svg-image`, `cancel-image`, and `delete-image` print nothing. `sign-in-image-provider` prints which agent provider was signed in, and exits 1 when none was. `delete-folder` prints only the files it left. `create-folder` and `move-folder` print the folder's name. `import-images` prints the path of each image it brought in, and what it left out on stderr, and exits 1 when nothing came in. `manifest` prints JSON. The others print text, or JSON with `--json`.
 
 `move-image`, `copy-image`, `import-image`, `create-folder`, and `move-folder` take `--numbered`. For `relink-images`, repeat `--likely <name>` for each image.
 

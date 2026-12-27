@@ -22,6 +22,16 @@ IMAGE_MEDIA_TYPES = {
 }
 
 
+class McpServer(BaseModel):
+    """A remote MCP server, which each agent provider signs in to."""
+
+    name: str = Field(
+        pattern=r"^[A-Za-z0-9_-]+$",
+        description="What the agent provider calls the server; it keeps the sign-in under this and the URL",
+    )
+    url: str = Field(description="Its streamable HTTP address")
+
+
 class HostWorkspace(BaseModel):
     """A directory on this machine the agent works in, with the caller's own permissions."""
 

@@ -17,15 +17,18 @@ from image_design.shared.images.store import StoredImage, image_by_id
 # How many of an image's calls a new session is told of, the latest ones. The rest are a command away, so the prompt
 # stays about the request.
 HISTORY_SHOWN = 3
-# The options of a call that are written as they were recorded, in the order the command takes them.
-OPENAI_OPTIONS = (
-    ("model", "--model"),
-    ("quality", "--quality"),
-    ("complexity", "--complexity"),
-    ("background", "--background"),
-    ("compression", "--compression"),
-    ("frames", "--frames"),
-    ("frame_ms", "--frame-ms"),
+# The options of a call that are written as they were recorded, in the order the commands take them.
+OPTIONS = (
+    "model",
+    "aspect_ratio",
+    "resolution",
+    "quality",
+    "complexity",
+    "background",
+    "thinking_level",
+    "compression",
+    "frames",
+    "frame_ms",
 )
 PLAIN = re.compile(r"^[\w./:\\-]+$")
 
@@ -164,10 +167,10 @@ def command(call: Call) -> str:
     for sent in request.get("images") or []:
         if PurePosixPath(sent).name.startswith(REFERENCE_PREFIX):
             parts += ["--reference", argument(str(folder / sent))]
-    if run.method == "openai":
-        for field, flag in OPENAI_OPTIONS:
+    if run.method != "chatgpt":
+        for field in OPTIONS:
             if request.get(field) is not None:
-                parts += [flag, str(request[field])]
+                parts += [f"--{field.replace('_', '-')}", str(request[field])]
         size = request.get("size")
         if isinstance(size, list) and len(size) == 2:
             parts += ["--size", f"{size[0]}x{size[1]}"]

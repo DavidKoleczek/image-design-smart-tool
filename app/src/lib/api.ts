@@ -23,10 +23,12 @@ const METHODS_TOOL = "list_image_methods";
 const GENERATE_TOOLS = {
   openai: "generate_openai_image",
   chatgpt: "generate_chatgpt_image",
+  elevenlabs: "generate_elevenlabs_image",
 };
 const PREVIEW_TOOLS = {
   openai: "preview_openai_image_request",
   chatgpt: "preview_chatgpt_image_request",
+  elevenlabs: "preview_elevenlabs_image_request",
 };
 const DRAW_TOOL = "draw_svg_image";
 const DESIGN_TOOL = "design_image";
@@ -57,6 +59,8 @@ const FORGET_WORKSPACE_TOOL = "forget_app_workspace";
 const READ_FOLDERS_TOOL = "read_app_folders";
 const OPEN_FOLDER_TOOL = "open_app_folder";
 const LIST_AGENT_PROVIDERS_TOOL = "list_agent_providers";
+const LIST_IMAGE_PROVIDERS_TOOL = "list_image_providers";
+const SIGN_IN_ELEVENLABS_TOOL = "sign_in_elevenlabs";
 const READ_WINDOWS_APP_TOOL = "read_windows_app";
 const CHANGE_WINDOWS_APP_TOOL = "change_windows_app";
 const CHECK_FOR_UPDATE_TOOL = "check_for_update";
@@ -80,14 +84,26 @@ const FILE = "file";
 export type ImageRunStatus =
   "running" | "done" | "failed" | "cancelled" | "timed-out";
 
+/** `ImageProvider` in schemas.py: who serves the image models. */
+export type ImageProvider = "openai" | "chatgpt" | "elevenlabs";
+
+/** `ImageModelChoice` in schemas.py: an image model at the provider that serves it. */
+export type ImageModelChoice = {
+  provider: ImageProvider;
+  /** The same at every provider that has the model; null for ChatGPT, which chooses its own. */
+  model: string | null;
+};
+
 /** `ImageMethod` in schemas.py: what made a version. */
-export type ImageMethod = "openai" | "chatgpt" | "svg" | "imported";
+export type ImageMethod = ImageProvider | "svg" | "imported";
 
 /** `ImageUsage` in schemas.py. */
 export type ImageUsage = {
   input_text_tokens: number;
   input_image_tokens: number;
   output_tokens: number;
+  /** For ElevenLabs, the credits the image was priced at. */
+  credits?: number | null;
   /** US dollars; null when the run reported none. */
   cost: number | null;
 };
@@ -170,6 +186,7 @@ export type ImageEvent = {
   run_id: string;
   kind:
     | "started"
+    | "sent"
     | "preview"
     | "agent"
     | "steered"
@@ -199,6 +216,18 @@ export type ImageView = ImageSummary & {
   } | null;
 };
 
+/** `ElevenLabsFlow` in schemas.py. */
+export type ElevenLabsFlow = { id: string; name: string; url: string };
+
+/** `ElevenLabsCredits` in schemas.py: an account's credits, as last read, which is before each image is made. */
+export type ElevenLabsCredits = {
+  used: number;
+  limit: number;
+  /** ISO 8601, when `used` starts over, and when they were read. */
+  resets: string | null;
+  read: string;
+};
+
 /** `AppImages` in schemas.py. */
 export type ImageListing = {
   /** The top-level directory of the person's project, whose .image-design is `directory`. */
@@ -213,6 +242,9 @@ export type ImageListing = {
   /** The images with no file that `relinkImage` can point at the file that may be theirs. */
   likely: ImageMove[];
   unreadable: string[];
+  /** The ElevenLabs flow the images are made on, and the account's credits; null before the first made there. */
+  flow: ElevenLabsFlow | null;
+  credits: ElevenLabsCredits | null;
 };
 
 /** `ImageMove` in schemas.py: an image whose file is under another name than the tool has for it. */
@@ -318,6 +350,38 @@ export type ChatGPTImageMethod = MethodSetup & {
   max_images: number;
 };
 
+/** `ImageSetting` in schemas.py: a setting of an image model that takes one of a few values. */
+export type ImageSetting =
+  | "aspect_ratio"
+  | "resolution"
+  | "quality"
+  | "complexity"
+  | "background"
+  | "thinking_level";
+
+/** `ElevenLabsImageModel` in schemas.py. */
+export type ElevenLabsImageModel = {
+  id: string;
+  label: string;
+  /** The values of each setting it takes. */
+  settings: Partial<Record<ImageSetting, string[]>>;
+  /** Whether it takes an exact width and height in place of an aspect ratio and a resolution. */
+  custom_size: boolean;
+  formats: string[];
+  /** How many frames an animation can have; empty when it makes none. */
+  frames: number[];
+  /** The images a request can send, counting the image being edited and its marked copy. */
+  max_images: number;
+};
+
+/** `ElevenLabsImageMethod` in schemas.py. */
+export type ElevenLabsImageMethod = MethodSetup & {
+  models: ElevenLabsImageModel[];
+  default_model: string;
+  /** The shortest and the longest a frame can show, in milliseconds. */
+  frame_ms: [number, number];
+};
+
 /** `IntelligenceChoice` in schemas.py: an agent provider, its model, and the reasoning effort. */
 export type IntelligenceChoice = {
   agent_provider: string;
@@ -341,22 +405,25 @@ export type DesignImageMethod = MethodSetup & {
   models: IntelligenceModel[];
   default: IntelligenceChoice;
   /** Every image model the agent can be given, in the order one is picked when none is. */
-  image_models: string[];
+  image_models: ImageModelChoice[];
   /** What the agent makes its images with when none is picked: the first of `image_models` that is set up. */
-  default_image_model: string;
+  default_image_model: ImageModelChoice;
 };
 
 /** `ImageMethods` in schemas.py. */
 export type ImageMethods = {
   openai: OpenAIImageMethod;
   chatgpt: ChatGPTImageMethod;
+  elevenlabs: ElevenLabsImageMethod;
   svg: SvgImageMethod;
   design: DesignImageMethod;
 };
 
 /** `AppImageRequest` in schemas.py: what was last picked for a request to an image model. */
 export type AppImageRequest = {
-  /** An OpenAI image model's id, or `chatgpt`; null for the default. */
+  /** Null for the first that is set up. */
+  provider: ImageProvider | null;
+  /** An image model's id. The provider's default goes for one it does not have, and for null. */
   model: string | null;
   /** Width and height; null for the service's choice, on an edit the image's own size. */
   size: [number, number] | null;
@@ -374,6 +441,11 @@ export type AppImageRequest = {
   /** Null for the service's choice. */
   complexity: string | null;
   compression: number;
+  /** Of a new image, at ElevenLabs; null for the tool's choice. */
+  aspect_ratio: string | null;
+  resolution: string | null;
+  /** Null for the service's choice. */
+  thinking_level: string | null;
   /** The Codex model that carries a request to ChatGPT; null for the default. */
   codex_model: string | null;
   reasoning_effort: string | null;
@@ -398,11 +470,18 @@ export type AppDesignRequest = {
   agent_provider: string | null;
   model: string | null;
   reasoning_effort: string | null;
-  /** What it makes its images with: an OpenAI image model's id, or `chatgpt`. */
+  /** Where it makes its images, and the image model it makes them with. */
+  image_provider: ImageProvider | null;
   image_model: string | null;
-  /** A new image's size and quality, which it passes to its calls; null for its own choice. */
+  /** The shape it gives a new image, where the image model takes it; null for its own choice, here and below. */
   size: [number, number] | null;
+  aspect_ratio: string | null;
+  resolution: string | null;
+  /** What it passes to its calls, on an edit too. */
   quality: string | null;
+  complexity: string | null;
+  background: string | null;
+  thinking_level: string | null;
 };
 
 /** `Mark` in schemas.py, as a request sends one: its points are fractions of the image from its top left. */
@@ -466,7 +545,7 @@ type RequestGuides = {
   marks?: SentMark[];
 };
 
-/** What the request tools take, as `generate_openai_image` and `generate_chatgpt_image` in lib.py name them. */
+/** What the request tools take, as `generate_openai_image` and the others in lib.py name them. */
 export type ImageRequest =
   | {
       method: "openai";
@@ -500,6 +579,20 @@ export type ImageRequest =
         model?: string;
         reasoning_effort?: string;
       };
+    }
+  | {
+      method: "elevenlabs";
+      arguments: RequestGuides & {
+        prompt: string;
+        name: string;
+        version?: string;
+        frame?: number;
+        model: string;
+        size?: [number, number];
+        /** For an animation; left out of an edit to keep its own. */
+        frames?: number;
+        frame_ms?: number;
+      } & Partial<Record<ImageSetting, string>>;
     };
 
 /** What `draw_svg_image` takes, as lib.py names it. A budget left out of an edit keeps the drawing's. */
@@ -888,15 +981,15 @@ export type DesignRequest = RequestGuides & {
   version?: string;
   frame?: number;
   resume_session: boolean;
-  /** What the agent makes its images with: an OpenAI image model's id, or `chatgpt`. */
-  image_model: string;
-  /** The size and quality it passes to its calls; left out for its own choice. */
+  /** Where the agent makes its images, and the image model it makes them with, none for ChatGPT. */
+  image_provider: ImageProvider;
+  image_model?: string;
+  /** What it passes to its calls; left out for its own choice. */
   size?: [number, number];
-  quality?: string;
   agent_provider: string;
   model: string;
   reasoning_effort: string;
-};
+} & Partial<Record<ImageSetting, string>>;
 
 /** Start the agent on an image. It answers once the agent has started. */
 export async function designImage(
@@ -1136,7 +1229,7 @@ export async function saveAppSettings(
 /** `ImageDesignConfig` in schemas.py: the person's defaults for the tool, the same in every workspace. */
 export type ImageDesignConfig = {
   /** The image models the image's agent picks from, in order, when it is given none. Those left out follow. */
-  design_image_models: string[];
+  design_image_models: ImageModelChoice[];
 };
 
 /** The person's defaults for the tool. */
@@ -1234,6 +1327,29 @@ export async function listAgentProviders(): Promise<AgentProviderStatus[]> {
     );
   }
   return structured.agent_providers as AgentProviderStatus[];
+}
+
+/** The fields of `ImageProviderStatus` in schemas.py that the view reads. */
+export type ImageProviderStatus = {
+  image_provider: ImageProvider;
+  /** Whether an image can be made there from this machine. */
+  ready: boolean;
+};
+
+/** Each image provider, and whether an image can be made there. It asks the agents' runtimes, so it takes seconds. */
+export async function listImageProviders(): Promise<ImageProviderStatus[]> {
+  const listed = await structuredFrom(LIST_IMAGE_PROVIDERS_TOOL, {});
+  return listed.image_providers as ImageProviderStatus[];
+}
+
+/** Have the person sign in to ElevenLabs, in a window on the machine the server runs on. It answers once they have. */
+export async function signInElevenLabs(): Promise<ImageProviderStatus[]> {
+  const listed = await structuredFrom(
+    SIGN_IN_ELEVENLABS_TOOL,
+    {},
+    DIALOG_TIMEOUT_MS,
+  );
+  return listed.image_providers as ImageProviderStatus[];
 }
 
 /** `SkillMode` in schemas.py: how an agent with a folder of its own gets the skill, a link or a copy of its own. */

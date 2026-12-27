@@ -152,20 +152,21 @@ export function Composer({
         placeholder={placeholder}
         className="block field-sizing-content max-h-60 min-h-12 w-full resize-none bg-transparent text-body text-ink outline-none placeholder:text-ink-muted"
       />
-      <div className="flex flex-wrap items-center gap-1">
-        <Tooltip content="Add references" side="top">
-          <Button
-            size="sm"
-            icon
-            variant="ghost"
-            aria-label="Add references"
-            onClick={onAttach}
-          >
-            <Icon name="attach" />
-          </Button>
-        </Tooltip>
-        {children}
-        <span className="flex-1" />
+      <div className="flex items-end gap-1">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+          <Tooltip content="Add references" side="top">
+            <Button
+              size="sm"
+              icon
+              variant="ghost"
+              aria-label="Add references"
+              onClick={onAttach}
+            >
+              <Icon name="attach" />
+            </Button>
+          </Tooltip>
+          {children}
+        </div>
         <span title={blocked ?? undefined}>
           <Button
             variant="primary"

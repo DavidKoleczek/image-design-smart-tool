@@ -11,11 +11,11 @@ from pydantic import BaseModel
 
 from image_design.capabilities.openai_image import images_api
 from image_design.schemas import (
-    CHATGPT_IMAGE_MODEL,
     DEFAULT_OPENAI_IMAGE_MODEL,
     IMAGE_FORMATS,
     OPENAI_IMAGE_MODELS,
     SVG_SUFFIX,
+    ImageModelChoice,
     ImageRequestImage,
     ImageRequestPreview,
     ImageRunRecord,
@@ -225,10 +225,8 @@ async def start(request: OpenAIImageRequest) -> InProcessRun:
     name = image_name(request.name, root, data)
     suffix = PurePosixPath(name).suffix.lower()
     parent = calls.parent_of(root, data, request.parent, name)
-    given = calls.given(parent)
-    # An agent's call that names no model goes to the one the agent was given.
-    model = _model(request.model or (None if given == CHATGPT_IMAGE_MODEL else given))
-    calls.require_given(parent, model.id, name)
+    model = _model(request.model or calls.given_model(parent, "openai"))
+    calls.require_given(parent, ImageModelChoice(provider="openai", model=model.id), name)
     images_api.preflight()
     sent = sent_references(request.references)
     run_id = new_run_id()

@@ -3,11 +3,16 @@ import { useRef } from "react";
 import { Icon } from "@/components/ui/icon";
 import { Notice } from "@/components/ui/notice";
 import { Tooltip } from "@/components/ui/tooltip";
-import type { ImageMethods } from "@/lib/api";
+import type { ImageMethods, ImageModelChoice } from "@/lib/api";
 import { changeConfig, imageModelOrder, useConfig } from "@/lib/config";
+import { choiceLabel } from "@/lib/models";
 import { moved, useReorder } from "@/lib/reorder";
-import { CHATGPT, imageModelLabel } from "@/lib/request";
 import { cn } from "@/lib/utils";
+
+/** What stands for an image model among the rows being dragged. */
+function keyOf({ provider, model }: ImageModelChoice): string {
+  return `${provider}/${model ?? ""}`;
+}
 
 /**
  * The order the image's agent is given an image model in when none is picked, here and by any agent that asks it for
@@ -17,15 +22,17 @@ export function ImageModelOrder({ methods }: { methods: ImageMethods }) {
   const { config, error } = useConfig();
   const list = useRef<HTMLOListElement>(null);
   const order = imageModelOrder(config, methods);
-  const methodOf = (model: string) =>
-    model === CHATGPT ? methods.chatgpt : methods.openai;
-  const first = order.find((model) => methodOf(model).ready) ?? null;
-  const move = (model: string, index: number) =>
+  const first = order.find(({ provider }) => methods[provider].ready);
+  const move = (key: string, index: number) =>
     changeConfig((current) => {
       const now = imageModelOrder(current, methods);
       return {
         ...current,
-        design_image_models: moved(now, now.indexOf(model), index),
+        design_image_models: moved(
+          now,
+          now.findIndex((choice) => keyOf(choice) === key),
+          index,
+        ),
       };
     });
   const reorder = useReorder(list, false, move);
@@ -33,21 +40,23 @@ export function ImageModelOrder({ methods }: { methods: ImageMethods }) {
   return (
     <>
       <ol ref={list} className="flex flex-col">
-        {order.map((model, index) => {
-          const label = imageModelLabel(model, methods);
+        {order.map((choice, index) => {
+          const key = keyOf(choice);
+          const label = choiceLabel(choice, methods);
+          const method = methods[choice.provider];
           return (
             <li
-              key={model}
+              key={key}
               className={cn(
                 "group flex h-7 items-center gap-1.5 rounded-sm pr-1",
-                reorder.dragging === model && "bg-accent-soft",
+                reorder.dragging === key && "bg-accent-soft",
               )}
             >
               <Tooltip content="Drag to reorder" side="left">
                 <button
                   type="button"
                   aria-label={`Reorder ${label}`}
-                  onPointerDown={(event) => reorder.start(model, event)}
+                  onPointerDown={(event) => reorder.start(key, event)}
                   onKeyDown={(event) => {
                     const way =
                       event.key === "ArrowUp"
@@ -57,7 +66,7 @@ export function ImageModelOrder({ methods }: { methods: ImageMethods }) {
                           : 0;
                     if (way) {
                       event.preventDefault();
-                      move(model, index + way);
+                      move(key, index + way);
                     }
                   }}
                   className="grid h-6 w-4 shrink-0 cursor-grab touch-none place-items-center rounded-sm text-ink-faint group-hover:text-ink-muted focus-visible:focus-ring focus-visible:outline-none"
@@ -68,15 +77,17 @@ export function ImageModelOrder({ methods }: { methods: ImageMethods }) {
               <span className="w-3 shrink-0 mono-annotation text-ink-muted">
                 {index + 1}
               </span>
-              <span className="min-w-0 flex-1 truncate">{label}</span>
-              {model === first ? (
+              <span className="min-w-0 flex-1 truncate" title={label}>
+                {label}
+              </span>
+              {choice === first ? (
                 <span className="shrink-0 mono-annotation text-accent-ink">
                   Default
                 </span>
               ) : (
-                !methodOf(model).ready && (
+                !method.ready && (
                   <span
-                    title={methodOf(model).problem ?? undefined}
+                    title={method.problem ?? undefined}
                     className="shrink-0 mono-annotation text-ink-muted"
                   >
                     Not set up

@@ -13,7 +13,6 @@ from pydantic import BaseModel
 from image_design.intelligence.interface import AgentRun, Intelligence, require_reasoning_effort, select_intelligence
 from image_design.intelligence.schemas import AgentRequest
 from image_design.schemas import (
-    CHATGPT_IMAGE_MODEL,
     DEFAULT_CHATGPT_REASONING_EFFORT,
     DEFAULT_INTELLIGENCE_MODELS,
     ImageDesignError,
@@ -23,7 +22,7 @@ from image_design.schemas import (
     Mark,
     ReasoningEffort,
 )
-from image_design.shared.images import calls, pictures
+from image_design.shared.images import calls, image_models, pictures
 from image_design.shared.images import detach as detaching
 from image_design.shared.images import marks as marking
 from image_design.shared.images.requests import (
@@ -54,11 +53,6 @@ MAX_INPUT_IMAGES = 5
 AGENT_GRACE_SECONDS = 60
 # Where the agent's image is saved in the run's folder until it is kept as a version.
 MADE = "made"
-# What the image model is told about marks, which it receives drawn on a copy of the image, sent second.
-MARKS_NOTE = (
-    "Image 2 is image 1 with marks drawn on it, which show what this request refers to. Do not draw the marks in the "
-    "image."
-)
 
 
 class ChatGPTImageRequest(BaseModel):
@@ -189,7 +183,7 @@ async def start(request: ChatGPTImageRequest, intelligence: Intelligence | None 
     root, data = directories(request.workspace)
     name = image_name(request.name, root, data)
     parent = calls.parent_of(root, data, request.parent, name)
-    calls.require_given(parent, CHATGPT_IMAGE_MODEL, name)
+    calls.require_given(parent, image_models.CHATGPT, name)
     sent = sent_references(request.references)
     intelligence, model = select_intelligence(intelligence, "codex", request.model, DEFAULT_INTELLIGENCE_MODELS)
     run_id = new_run_id()
@@ -260,7 +254,7 @@ def _plan(request: ChatGPTImageRequest, name: str, edited: Path | None) -> str:
     pictures.read(edited)
     if not request.marks:
         return request.prompt
-    return f"{request.prompt}\n\n{MARKS_NOTE}\n{marking.describe(request.marks)}"
+    return f"{request.prompt}\n\n{marking.COPY_NOTE}\n{marking.describe(request.marks)}"
 
 
 def _prepare(

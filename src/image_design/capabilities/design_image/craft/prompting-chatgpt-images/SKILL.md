@@ -6,9 +6,6 @@ description: >-
   generate-chatgpt-image.
 ---
 
-The image tool sees only the call: its prompt, passed on as written, and the images it sends. It never sees the
-conversation, earlier prompts, or images you did not pass, so the prompt carries everything that matters.
-
 ## Write the prompt
 
 1. Name the result: the subject and what it is for, such as an icon seen small, a slide, or a product photo. Then the

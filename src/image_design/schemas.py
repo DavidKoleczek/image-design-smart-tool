@@ -3,7 +3,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Annotated, Any, Literal, NamedTuple, get_args
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 ReasoningEffort = Literal["low", "medium", "high", "xhigh", "max", "ultra", "persistent"]
 AgentProvider = Literal["codex", "claude"]
@@ -150,11 +150,38 @@ ImageFormat = Literal["png", "jpeg", "webp", "gif"]
 IMAGE_FORMATS: dict[str, ImageFormat] = {".png": "png", ".jpg": "jpeg", ".webp": "webp", ".gif": "gif"}
 # The extension of an SVG image's name, the other kind of image the tool keeps.
 SVG_SUFFIX = ".svg"
-ImageMethod = Literal["openai", "chatgpt", "svg", "imported", "design"]
+# Who serves the image models, each through a command of its own. Also the order one is picked in when none is named.
+ImageProvider = Literal["openai", "chatgpt", "elevenlabs"]
+IMAGE_PROVIDERS: tuple[ImageProvider, ...] = get_args(ImageProvider)
+ImageMethod = Literal["openai", "chatgpt", "elevenlabs", "svg", "imported", "design"]
 ImageRunStatus = Literal["running", "done", "failed", "cancelled", "timed-out"]
-ImageEventKind = Literal["started", "preview", "agent", "steered", "version", "draft", "finished", "failed"]
+ImageEventKind = Literal["started", "sent", "preview", "agent", "steered", "version", "draft", "finished", "failed"]
 MarkShape = Literal["circle", "box", "arrow", "sketch"]
 Fraction = Annotated[float, Field(ge=0, le=1)]
+
+
+class ImageModelChoice(BaseModel):
+    """An image model at the image provider that serves it. A model has the same ID at every provider that has it."""
+
+    model_config = ConfigDict(frozen=True)
+
+    provider: ImageProvider
+    model: str | None = Field(default=None, description="None for ChatGPT, which chooses its own")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_text(cls, value: Any) -> Any:
+        """Take `provider/model`, as a command line gives it. A model's ID alone is at OpenAI, which is what a config
+        kept before there was another provider means by it."""
+        if not isinstance(value, str):
+            return value
+        provider, _, model = value.partition("/")
+        if provider in IMAGE_PROVIDERS:
+            return {"provider": provider, "model": model or None}
+        return {"provider": "openai", "model": value}
+
+    def __str__(self) -> str:
+        return f"{self.provider}/{self.model}" if self.model else self.provider
 
 
 class Mark(BaseModel):
@@ -185,6 +212,7 @@ class ImageUsage(BaseModel):
     input_text_tokens: int = 0
     input_image_tokens: int = 0
     output_tokens: int = 0
+    credits: float | None = Field(default=None, description="For ElevenLabs, the credits the image was priced at")
     cost: float | None = Field(default=None, description="US dollars at the model's published prices; None if unknown")
 
 
@@ -379,6 +407,12 @@ class ImageListing(BaseModel):
     unreadable: list[str] = Field(
         default_factory=list, description="Why each image whose data cannot be read was left out"
     )
+    flow: "ElevenLabsFlow | None" = Field(
+        default=None, description="The ElevenLabs flow its images are made on; None before the first made there"
+    )
+    credits: "ElevenLabsCredits | None" = Field(
+        default=None, description="The ElevenLabs account's; None before the first image made there"
+    )
 
 
 class ImageRefusal(BaseModel):
@@ -435,7 +469,7 @@ class ImageRequestImage(BaseModel):
 
     role: ImageRequestRole = Field(
         description="`source` is the image being edited. Its marks go to the OpenAI API as `marks`, a layer beside "
-        "it, and to ChatGPT as `marked-copy`, a copy of it with them drawn on"
+        "it, and to ChatGPT and ElevenLabs as `marked-copy`, a copy of it with them drawn on"
     )
     path: Path | None = Field(description="The file it is read from; None for what the tool draws from the marks")
 
@@ -620,9 +654,135 @@ DEFAULT_OPENAI_IMAGE_MODEL = "gpt-image-2.6-sunburst"
 
 # The agent only hands the request to the image tool, which needs little reasoning.
 DEFAULT_CHATGPT_REASONING_EFFORT: ReasoningEffort = "medium"
-# What stands for ChatGPT where an image model is picked, beside the OpenAI image models' IDs, since ChatGPT chooses
-# its own image model.
-CHATGPT_IMAGE_MODEL = "chatgpt"
+
+# endregion
+
+# region: ElevenLabs images
+
+ImageSetting = Literal["aspect_ratio", "resolution", "quality", "complexity", "background", "thinking_level"]
+
+
+class ElevenLabsImageModel(BaseModel):
+    """An image model the tool offers through ElevenLabs, and what a call to it takes."""
+
+    id: str = Field(description="ElevenLabs's ID for it")
+    label: str
+    settings: dict[ImageSetting, list[str]] = Field(
+        description="The settings it takes, each with its values. It takes no other setting"
+    )
+    custom_size: bool = Field(
+        default=False,
+        description="Whether it takes an exact width and height in place of an aspect ratio and resolution",
+    )
+    formats: list[str] = Field(default=[".png"], description="The extensions the name of an image it makes can end in")
+    frames: list[int] = Field(
+        default_factory=list, description="How many frames a .gif can have; empty when it makes none"
+    )
+    max_images: int = Field(
+        description="The images a request can send, counting the image being edited and its marked copy"
+    )
+
+
+# What each model takes is from `creative_get_model_schema` of ElevenLabs's MCP server, except the .gif settings, which
+# only `creative_get_model_guide` has, and max_images, which `creative_connect_flow_nodes` enforces.
+GPT_IMAGE_SETTINGS: dict[ImageSetting, list[str]] = {
+    "aspect_ratio": [
+        "auto",
+        "1:1",
+        "4:5",
+        "5:4",
+        "3:4",
+        "4:3",
+        "2:3",
+        "3:2",
+        "1:2",
+        "2:1",
+        "9:16",
+        "16:9",
+        "21:9",
+        "1:3",
+        "3:1",
+    ],
+    "resolution": ["1K", "2K", "4K"],
+    "quality": ["low", "medium", "high", "xhigh", "max"],
+    "background": ["transparent", "opaque", "auto"],
+}
+GPT_IMAGE_FRAMES = [2, 3, 4, 5, 6, 8, 9, 12, 16]
+ELEVENLABS_IMAGE_MODELS: tuple[ElevenLabsImageModel, ...] = (
+    ElevenLabsImageModel(
+        id="gpt-image-2.6-sunburst",
+        label="GPT Image 2.6 Sunburst",
+        settings=GPT_IMAGE_SETTINGS,
+        custom_size=True,
+        formats=[".png", ".gif"],
+        frames=GPT_IMAGE_FRAMES,
+        max_images=10,
+    ),
+    ElevenLabsImageModel(
+        id="gpt-image-2.6-flare",
+        label="GPT Image 2.6 Flare",
+        settings=GPT_IMAGE_SETTINGS,
+        custom_size=True,
+        formats=[".png", ".gif"],
+        frames=GPT_IMAGE_FRAMES,
+        max_images=10,
+    ),
+    ElevenLabsImageModel(
+        id="gemini-nano-banana-3",
+        label="Nano Banana 3",
+        settings={
+            "aspect_ratio": [
+                "auto",
+                "1:1",
+                "2:3",
+                "3:2",
+                "3:4",
+                "4:3",
+                "4:5",
+                "5:4",
+                "9:16",
+                "16:9",
+                "21:9",
+                "1:4",
+                "4:1",
+                "1:8",
+                "8:1",
+            ],
+            "resolution": ["1K", "2K", "4K", "8K"],
+            "background": ["transparent", "opaque", "auto"],
+            "thinking_level": ["minimal", "medium", "high"],
+        },
+        max_images=14,
+    ),
+    ElevenLabsImageModel(
+        id="muse-image-2",
+        label="Muse Image 2",
+        settings={
+            "aspect_ratio": ["auto", "21:9", "16:9", "3:2", "4:3", "5:4", "1:1", "4:5", "3:4", "2:3", "9:16"],
+        },
+        max_images=10,
+    ),
+)
+DEFAULT_ELEVENLABS_IMAGE_MODEL = "gpt-image-2.6-sunburst"
+
+
+class ElevenLabsFlow(BaseModel):
+    """A flow in ElevenLabs that a workspace's images are made on."""
+
+    id: str
+    name: str
+    url: str
+    created: datetime
+
+
+class ElevenLabsCredits(BaseModel):
+    """An ElevenLabs account's credits, as they were last read, which is before each image is made."""
+
+    used: int
+    limit: int
+    resets: datetime | None = Field(default=None, description="When `used` next starts over")
+    read: datetime = Field(description="When they were read; ElevenLabs's own count runs minutes behind")
+
 
 # endregion
 
@@ -683,6 +843,14 @@ class ChatGPTImageMethod(ImageMethodSetup):
     max_images: int = Field(description="The images a request can send, counting the image being edited")
 
 
+class ElevenLabsImageMethod(ImageMethodSetup):
+    """What `generate_elevenlabs_image` takes. Each model has its own settings and formats."""
+
+    models: list[ElevenLabsImageModel]
+    default_model: str
+    frame_ms: tuple[int, int] = Field(description="The shortest and the longest a frame of a .gif can last")
+
+
 class SvgImageMethod(ImageMethodSetup):
     """What `draw_svg_image` takes."""
 
@@ -697,11 +865,11 @@ class DesignImageMethod(ImageMethodSetup):
 
     models: list[IntelligenceModel] = Field(description="Those of the agent providers that are installed")
     default: IntelligenceChoice
-    image_models: list[str] = Field(
+    image_models: list[ImageModelChoice] = Field(
         description="Every image model the agent can be given, in the order one is picked when none is: the config's "
         "`design_image_models`, then the rest in the tool's own order"
     )
-    default_image_model: str = Field(
+    default_image_model: ImageModelChoice = Field(
         description="What the agent makes its images with when none is picked: the first of `image_models` whose "
         "method is set up, or the first when none is. For an image whose format that one cannot make, the first that "
         "can is picked"
@@ -709,16 +877,17 @@ class DesignImageMethod(ImageMethodSetup):
 
 
 class ImageMethods(BaseModel):
-    """The three ways of making an image, and the agent that directs the first two."""
+    """The ways of making an image, and the agent that directs the image providers'."""
 
     openai: OpenAIImageMethod
     chatgpt: ChatGPTImageMethod
+    elevenlabs: ElevenLabsImageMethod
     svg: SvgImageMethod
     design: DesignImageMethod
 
     def describe(self) -> str:
         """The methods as text, for a person or an agent to read."""
-        openai, chatgpt, svg, design = self.openai, self.chatgpt, self.svg, self.design
+        openai, chatgpt, elevenlabs, svg, design = self.openai, self.chatgpt, self.elevenlabs, self.svg, self.design
         sizes = openai.sizes
         size_limits = (
             f"each side a multiple of {sizes.step}, at most {sizes.max_edge}; {sizes.min_pixels:,} to "
@@ -756,6 +925,11 @@ class ImageMethods(BaseModel):
                 ],
             ),
             _method_lines(
+                "generate-elevenlabs-image",
+                elevenlabs,
+                [_elevenlabs_model(model, elevenlabs) for model in elevenlabs.models],
+            ),
+            _method_lines(
                 "draw-svg-image",
                 svg,
                 [
@@ -769,13 +943,11 @@ class ImageMethods(BaseModel):
                 design,
                 [
                     f"Agent: {designer} by default; `image-design list-intelligence-models` lists the others",
+                    f"Image model: {_choice_flags(design.default_image_model)} by default",
                     (
-                        f"Image model: --image-model {design.default_image_model} by default, or another of "
-                        f"generate-openai-image's models, or {CHATGPT_IMAGE_MODEL} for generate-chatgpt-image"
-                    ),
-                    (
-                        "Image models, the first set up picked when none is: " + ", ".join(design.image_models) + "; "
-                        "`image-design config` changes the order"
+                        "Image models, the first set up picked when none is: "
+                        + ", ".join(str(choice) for choice in design.image_models)
+                        + "; `image-design config` changes the order"
                     ),
                 ],
             ),
@@ -788,6 +960,25 @@ def _method_lines(command: str, method: ImageMethodSetup, facts: list[str]) -> s
     lines = [f"{command}: {ready}", f"- Names end in: {', '.join(method.formats)}"]
     lines.extend(f"- {fact}" for fact in facts)
     return "\n".join(lines)
+
+
+def _elevenlabs_model(model: ElevenLabsImageModel, method: ElevenLabsImageMethod) -> str:
+    """One line for the model: its ID, then what it takes."""
+    named = f"{model.id} (default)" if model.id == method.default_model else model.id
+    takes = [f"{name} {', '.join(values)}" for name, values in model.settings.items()]
+    if model.custom_size:
+        takes.append("or an exact size")
+    takes.append(f"at most {model.max_images} images sent")
+    if model.frames:
+        shortest, longest = method.frame_ms
+        frames = ", ".join(str(count) for count in model.frames)
+        takes.append(f"a .gif of {frames} frames of {shortest} to {longest} ms")
+    return f"{named}: {'; '.join(takes)}"
+
+
+def _choice_flags(choice: ImageModelChoice) -> str:
+    model = f" --image-model {choice.model}" if choice.model else ""
+    return f"--image-provider {choice.provider}{model}"
 
 
 def _with_default(values: list[str], default: str) -> str:
@@ -832,17 +1023,62 @@ class AgentProviders(BaseModel):
 # endregion
 
 
+# region: Image providers
+
+
+class ImageProviderSignIn(BaseModel):
+    """Whether an agent provider on this machine is signed in to an image provider."""
+
+    agent_provider: AgentProvider
+    signed_in: bool
+    sign_in: str = Field(description="The command that signs it in, which a person runs once in a terminal")
+    problem: str | None = Field(description="Why it could not be asked; None when it could")
+
+
+class ImageProviderStatus(BaseModel):
+    """One image provider: whether a request to it can be sent from this machine."""
+
+    image_provider: ImageProvider
+    ready: bool
+    problem: str | None = Field(description="What to set up; None when it is ready")
+    sign_ins: list[ImageProviderSignIn] = Field(
+        default_factory=list,
+        description="For a provider reached through an agent provider's sign-in, each agent provider's. One is enough",
+    )
+
+
+class ImageProviders(BaseModel):
+    """Every image provider, in `IMAGE_PROVIDERS` order."""
+
+    image_providers: list[ImageProviderStatus]
+
+    def describe(self) -> str:
+        """The providers as text, for a person or an agent to read."""
+        lines = []
+        for status in self.image_providers:
+            lines.append(f"- {status.image_provider}: {'ready' if status.ready else f'not set up. {status.problem}'}")
+            for sign_in in status.sign_ins:
+                standing = (
+                    "signed in" if sign_in.signed_in else sign_in.problem or f"not signed in. Run {sign_in.sign_in}"
+                )
+                lines.append(f"  - {sign_in.agent_provider}: {standing}")
+        return "\n".join(lines)
+
+
+# endregion
+
+
 # region: Config
 
 
 class ImageDesignConfig(BaseModel):
     """config.json in the user's config directory: the person's defaults for the tool, the same in every directory."""
 
-    design_image_models: list[str] = Field(
+    design_image_models: list[ImageModelChoice] = Field(
         default_factory=list,
-        description="The image models `design_image` picks from, in order, when it is given none: each an OpenAI image "
-        "model's ID, or `chatgpt`. The first whose method is set up and that makes the image's format is picked. Those "
-        "left out follow in the tool's own order, so an empty list is that order",
+        description="The image models `design_image` picks from, in order, when it is given none, each at its image "
+        "provider. The first whose provider is set up and that makes the image's format is picked. Those left out "
+        "follow in the tool's own order, so an empty list is that order",
     )
 
 
@@ -898,12 +1134,20 @@ class AppSettings(BaseModel):
     )
 
 
+def _with_provider(values: Any, provider: str, model: str) -> Any:
+    """`values` with the image provider of the model picked, for a state kept before it was picked on its own."""
+    if not isinstance(values, dict) or provider in values or not isinstance(values.get(model), str):
+        return values
+    choice = ImageModelChoice.model_validate(values[model])
+    return {**values, provider: choice.provider, model: choice.model}
+
+
 class AppImageRequest(BaseModel):
     """What the person last picked in the app for a request to an image model."""
 
+    provider: ImageProvider | None = Field(default=None, description="None for the first that is set up")
     model: str | None = Field(
-        default=None,
-        description="An OpenAI image model's ID, or `chatgpt`; None for the default of the first method set up",
+        default=None, description="An image model's ID. The provider's default goes for one it does not have, and None"
     )
     size: tuple[int, int] | None = Field(
         default=None, description="None for the service's choice, and on an edit the size of the image being edited"
@@ -919,12 +1163,20 @@ class AppImageRequest(BaseModel):
     frame_ms: int = Field(default=200, ge=1, description="How long each frame of a new animation shows")
     complexity: OpenAIImageComplexity | None = Field(default=None, description="None for the service's choice")
     compression: int = Field(default=100, ge=0, le=100, description="For a .jpg or .webp")
+    aspect_ratio: str | None = Field(default=None, description="For ElevenLabs, as below; None for the tool's choice")
+    resolution: str | None = Field(default=None, description="None for the tool's choice")
+    thinking_level: str | None = Field(default=None, description="None for the service's choice")
     codex_model: str | None = Field(
         default=None, description="The Codex model that carries a request to ChatGPT; None for the default"
     )
     reasoning_effort: ReasoningEffort | None = Field(
         default=None, description="That model's reasoning effort; None for the default"
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _place_model(cls, values: Any) -> Any:
+        return _with_provider(values, "provider", "model")
 
 
 class AppSvgRequest(BaseModel):
@@ -944,17 +1196,30 @@ class AppDesignRequest(BaseModel):
     agent_provider: AgentProvider | None = Field(default=None, description="None for the default")
     model: str | None = Field(default=None, description="The agent's model; None for the agent provider's default")
     reasoning_effort: ReasoningEffort | None = Field(default=None, description="None for the default")
+    image_provider: ImageProvider | None = Field(
+        default=None, description="Where the agent makes its images; None for the first of the config's order set up"
+    )
     image_model: str | None = Field(
-        default=None,
-        description="What the agent makes its images with: an OpenAI image model's ID, or `chatgpt`; None for the "
-        "default of the first method set up",
+        default=None, description="The image model it makes them with; None for the first of that order"
     )
     size: tuple[int, int] | None = Field(
         default=None, description="A new image's size, which the agent passes to its calls; None for its own choice"
     )
+    aspect_ratio: str | None = Field(default=None, description="A new image's, as `size` is, where the model takes one")
+    resolution: str | None = Field(default=None, description="A new image's, as `size` is, where the model takes one")
     quality: OpenAIImageQuality | None = Field(
-        default=None, description="A new image's quality, which the agent passes to its calls; None for its own choice"
+        default=None,
+        description="What the agent passes to its calls, on an edit too, where the model takes it, as those below; "
+        "None for its own choice",
     )
+    complexity: OpenAIImageComplexity | None = None
+    background: OpenAIImageBackground | None = None
+    thinking_level: str | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _place_model(cls, values: Any) -> Any:
+        return _with_provider(values, "image_provider", "image_model")
 
 
 AppFolderShows = Literal["files", "dialog"]

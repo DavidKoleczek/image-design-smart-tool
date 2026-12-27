@@ -13,7 +13,7 @@ import os
 from pathlib import Path, PurePosixPath
 import shutil
 import sys
-from typing import NamedTuple
+from typing import NamedTuple, get_args
 
 from pydantic import BaseModel
 
@@ -29,19 +29,23 @@ from image_design.intelligence.interface import (
 from image_design.intelligence.schemas import AgentRequest, HostWorkspace, Steering
 from image_design.schemas import (
     AGENT_PROVIDERS,
-    CHATGPT_IMAGE_MODEL,
     DEFAULT_INTELLIGENCE_MODELS,
     DEFAULT_REASONING_EFFORT,
     IMAGE_FORMATS,
     SVG_SUFFIX,
     AgentProvider,
     ImageDesignError,
+    ImageModelChoice,
+    ImageProvider,
     ImageRunRecord,
+    ImageSetting,
     Mark,
+    OpenAIImageBackground,
+    OpenAIImageComplexity,
     OpenAIImageQuality,
     ReasoningEffort,
 )
-from image_design.shared.images import agent_events, calls, pictures, sessions, steering
+from image_design.shared.images import agent_events, calls, image_models, pictures, sessions, steering
 from image_design.shared.images import detach as detaching
 from image_design.shared.images import marks as marking
 from image_design.shared.images import runs as image_runs
@@ -78,6 +82,8 @@ WORK = "work"
 SHOWN_EDGE = 1568
 # What one agent at a time claims of an image: its conversation, by the image's id, which stays the same as it moves.
 CONVERSATION = "conversation-{id}"
+# The settings the person can pick for the image's calls, beside its size.
+PICKED_SETTINGS: tuple[ImageSetting, ...] = get_args(ImageSetting)
 
 
 class DesignImageRequest(BaseModel):
@@ -85,9 +91,15 @@ class DesignImageRequest(BaseModel):
 
     prompt: str
     name: str
-    image_model: str
+    image_provider: ImageProvider
+    image_model: str | None = None
     size: tuple[int, int] | None = None
     quality: OpenAIImageQuality | None = None
+    complexity: OpenAIImageComplexity | None = None
+    background: OpenAIImageBackground | None = None
+    aspect_ratio: str | None = None
+    resolution: str | None = None
+    thinking_level: str | None = None
     workspace: Path | None = None
     references: list[Path] = []
     marks: list[Mark] = []
@@ -101,13 +113,23 @@ class DesignImageRequest(BaseModel):
     timeout_seconds: int | None = None
     origin: str | None = None
 
+    @property
+    def choice(self) -> ImageModelChoice:
+        """What the agent makes its images with."""
+        return ImageModelChoice(provider=self.image_provider, model=self.image_model)
+
 
 async def design_image(
     prompt: str,
     name: str,
-    image_model: str,
+    image_model: ImageModelChoice,
     size: tuple[int, int] | None = None,
     quality: OpenAIImageQuality | None = None,
+    complexity: OpenAIImageComplexity | None = None,
+    background: OpenAIImageBackground | None = None,
+    aspect_ratio: str | None = None,
+    resolution: str | None = None,
+    thinking_level: str | None = None,
     workspace: Path | None = None,
     references: list[Path] | None = None,
     marks: list[Mark] | None = None,
@@ -129,9 +151,15 @@ async def design_image(
         DesignImageRequest,
         prompt=prompt,
         name=name,
-        image_model=image_model,
+        image_provider=image_model.provider,
+        image_model=image_model.model,
         size=size,
         quality=quality,
+        complexity=complexity,
+        background=background,
+        aspect_ratio=aspect_ratio,
+        resolution=resolution,
+        thinking_level=thinking_level,
         workspace=workspace,
         references=references or [],
         marks=marks or [],
@@ -220,9 +248,10 @@ async def start(request: DesignImageRequest, intelligence: Intelligence | None =
                 "model": model,
                 "reasoning_effort": request.reasoning_effort,
                 "agent_provider": provider,
+                "image_provider": request.image_provider,
                 "image_model": request.image_model,
                 "size": request.size,
-                "quality": request.quality,
+                **{setting: getattr(request, setting) for setting in PICKED_SETTINGS},
                 "timeout_seconds": request.timeout_seconds,
                 "resumed": resumed.session_id if resumed is not None else None,
                 "since": [call.run.id for call in told_calls] if resumed is not None else [],
@@ -346,7 +375,10 @@ def _prepare(
     if mask is not None:
         recorded["mask"] = mask.relative_to(folder).as_posix()
     told_of = prompting.given(request.marks, marked, marks_file, mask, given)
-    return shown, told_of + prompting.picked(request.size, request.quality), recorded
+    settings: dict[ImageSetting, str] = {
+        name: value for name in PICKED_SETTINGS if (value := getattr(request, name)) is not None
+    }
+    return shown, told_of + prompting.picked(request.size, settings, request.choice), recorded
 
 
 def _write_marks(path: Path, marks: list[Mark]) -> Path:
@@ -380,7 +412,7 @@ async def _work(context: Context, output: RunOutput) -> None:
             session_directory=image.folder / SESSIONS,
             skill_directories=tooling.skill_directories(),
             path_directories=[tooling.command_directory()],
-            environment={calls.PARENT: run.id},
+            environment={calls.PARENT: run.id, **tooling.command_environment()},
         )
     )
     run.session_id = agent.session_id or run.session_id
@@ -425,12 +457,12 @@ def _prompt(context: Context, image: StoredImage, session: list[ImageRunRecord],
             context.given,
             context.workspace,
             image.folder / WORK,
-            request.image_model,
+            request.choice,
             context.looking_at is not None,
             told_block,
         )
-    switched = not session or session[-1].request.get("image_model") != request.image_model
-    return prompting.resume(request.prompt, target, context.given, request.image_model, switched, told_block)
+    switched = not session or calls.given(calls.Parent(image, session[-1])) != request.choice
+    return prompting.resume(request.prompt, target, context.given, request.choice, switched, told_block)
 
 
 def _stop_calls(image: StoredImage, run: ImageRunRecord) -> None:
@@ -501,10 +533,10 @@ def _require_arguments(request: DesignImageRequest) -> None:
         raise invalid("timeout_seconds must be more than 0, or None for no limit.", name)
     if request.frame is not None and request.frame < 0:
         raise invalid(f"frame is {request.frame}. Frames count from 0.", name)
-    if request.image_model == CHATGPT_IMAGE_MODEL and (request.size is not None or request.quality is not None):
-        raise invalid(
-            "ChatGPT chooses the size and quality itself. Leave them out, or give the agent an OpenAI image model.",
-            name,
-        )
+    for setting in PICKED_SETTINGS:
+        if (value := getattr(request, setting)) is not None:
+            image_models.require_setting(request.choice, setting, value, name)
+    if request.size is not None and not image_models.takes_size(request.choice):
+        raise invalid(f"{request.choice} takes no exact size. Leave it out, or give the agent another model.", name)
     if request.size is not None and (problem := pictures.size_problem(*request.size, animated=suffix == ".gif")):
         raise invalid(f"The size {request.size[0]}x{request.size[1]} does not work: {problem}.", name)

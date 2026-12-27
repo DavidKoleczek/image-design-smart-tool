@@ -5,7 +5,8 @@ from string import Template
 
 from image_design.capabilities.design_image import tooling
 from image_design.core.skill import skill
-from image_design.schemas import CHATGPT_IMAGE_MODEL, Mark
+from image_design.schemas import ImageModelChoice, ImageSetting, Mark
+from image_design.shared.images import image_models
 from image_design.shared.images import marks as marking
 
 PROMPTS = Path(__file__).parent / "prompts"
@@ -24,11 +25,16 @@ RESUME = Template((PROMPTS / "resume.md").read_text(encoding="utf-8"))
 # and the rest is as in NEW.
 SWITCHED = Template((PROMPTS / "switched.md").read_text(encoding="utf-8"))
 
-# The craft skills given in full: how to prompt each command's image model, and how to edit. Editing is one skill for
-# every image model, since what differs between them is in their prompting skills; it would split into one per image
-# model once their editing advice differs.
+# The craft skills given in full: how to prompt each image model, and how to edit. A model is prompted the same way at
+# every provider, whose command's help says what else its calls take. Editing is one skill for every image model, since
+# what differs between them is in their prompting skills; it would split into one per image model once their editing
+# advice differs.
 OPENAI_PROMPTING = "prompting-openai-images"
 CHATGPT_PROMPTING = "prompting-chatgpt-images"
+MODEL_PROMPTING = {
+    "gemini-nano-banana-3": "prompting-nano-banana-images",
+    "muse-image-2": "prompting-muse-images",
+}
 EDITING = "editing-images"
 CREATE = "The name of the image the user has asked you to create is {name}."
 EDIT = "The image is {name}, at {path}. {state}"
@@ -48,14 +54,12 @@ MASK = "{mask} is a mask the person drew, transparent where changes may go. `--m
 GIVEN_REFERENCES = "References the person gave with the request:"
 PICKED = "The user picked these parameters for you to use:"
 SIZE_PICKED = "size: {width}x{height} (`--size {width}x{height}`)"
-QUALITY_PICKED = "quality: {quality} (`--quality {quality}`)"
+SETTING_PICKED = "{setting}: {value} (`{option}`)"
 # How the second step ends: with what came with the request under it, or without when nothing did.
 GIVEN = " The user picked this method/model and the following parameters:"
 NOTHING_GIVEN = " The user picked this method/model."
-OPENAI_TOOL = "`image-design generate-openai-image --model {model}`"
-CHATGPT_TOOL = "`image-design generate-chatgpt-image`"
-OPENAI_COMMAND = "generate-openai-image"
-CHATGPT_COMMAND = "generate-chatgpt-image"
+TOOL = "`image-design {command}`"
+MODEL_TOOL = "`image-design {command} --model {model}`"
 # Where a line of the list under the workflow's first step starts, and where the lines under it do.
 ITEM = "   - "
 UNDER = "     "
@@ -94,13 +98,14 @@ def given(
     return items
 
 
-def picked(size: tuple[int, int] | None, quality: str | None) -> list[str]:
-    """What the person picked for the image's calls in the app, each with the flag that passes it on."""
+def picked(size: tuple[int, int] | None, settings: dict[ImageSetting, str], image_model: ImageModelChoice) -> list[str]:
+    """What the person picked for the image's calls in the app, each with the option that passes it on."""
     parts: list[str] = []
     if size is not None:
         parts.append(SIZE_PICKED.format(width=size[0], height=size[1]))
-    if quality is not None:
-        parts.append(QUALITY_PICKED.format(quality=quality))
+    for name, value in settings.items():
+        option = image_models.option(image_model, name, value)
+        parts.append(SETTING_PICKED.format(setting=name.replace("_", " "), value=value, option=option))
     return ["\n".join([PICKED, *(f"- {part}" for part in parts)])] if parts else []
 
 
@@ -109,18 +114,21 @@ def steered(message: str, items: list[str]) -> str:
     return message + "".join(f"\n\n{item}" for item in items)
 
 
-def tool(image_model: str) -> str:
+def tool(image_model: ImageModelChoice) -> str:
     """The command the agent makes its images with, for the image model the person picked."""
-    return CHATGPT_TOOL if image_model == CHATGPT_IMAGE_MODEL else OPENAI_TOOL.format(model=image_model)
+    template = MODEL_TOOL if image_model.model else TOOL
+    return template.format(command=command(image_model), model=image_model.model)
 
 
-def command(image_model: str) -> str:
-    return CHATGPT_COMMAND if image_model == CHATGPT_IMAGE_MODEL else OPENAI_COMMAND
+def command(image_model: ImageModelChoice) -> str:
+    return image_models.command(image_model.provider)
 
 
-def prompting_skill(image_model: str) -> str:
+def prompting_skill(image_model: ImageModelChoice) -> str:
     """The craft skill on prompting the image model the agent makes its images with."""
-    return CHATGPT_PROMPTING if image_model == CHATGPT_IMAGE_MODEL else OPENAI_PROMPTING
+    if image_model.model is None:
+        return CHATGPT_PROMPTING
+    return MODEL_PROMPTING.get(image_model.model, OPENAI_PROMPTING)
 
 
 def named(skills: list[str]) -> str:
@@ -155,7 +163,7 @@ def new(
     given_items: list[str],
     workspace: Path,
     directory: Path,
-    image_model: str,
+    image_model: ImageModelChoice,
     editing: bool,
     told_block: str,
 ) -> str:
@@ -180,7 +188,7 @@ def resume(
     request: str,
     target_items: list[str],
     given_items: list[str],
-    image_model: str,
+    image_model: ImageModelChoice,
     switched: bool,
     told_block: str,
 ) -> str:

@@ -2,6 +2,7 @@ import type { ImageSummary } from "@/lib/api";
 import type { CanvasMode } from "@/lib/canvas";
 import { useDraft } from "@/lib/drafts";
 import { useMethods } from "@/lib/methods";
+import { takesOf } from "@/lib/models";
 import {
   guideBlock,
   isDrawing,
@@ -18,6 +19,8 @@ import type { Shown } from "@/lib/viewed";
 export type Guidance = {
   /** Why marks, and why a mask, cannot guide the request now; null for one that can. */
   blocks: Record<CanvasMode, string | null>;
+  /** Whether the image model takes a mask at all; also before it is known, and for a drawing. */
+  masks: boolean;
   /** What on the canvas guides the request; null when the image takes neither. */
   mode: CanvasMode | null;
   /** Whether marks can be drawn while a run works, for the next message to the agent working on the image. */
@@ -40,8 +43,8 @@ export function useGuidance(
   const model =
     methods && method === "model"
       ? sheet
-        ? pickedModel(state.request.model, methods)
-        : designModel(state.design.image_model, methods, image?.name ?? null)
+        ? pickedModel(state.request, methods)
+        : designModel(state.design, methods, image?.name ?? null)
       : null;
   const designing =
     method === "model" && !sheet && image?.design?.status === "running";
@@ -54,17 +57,18 @@ export function useGuidance(
       method,
       model,
       methods,
-      kindOf(image, draft.kind, state.request, model),
+      kindOf(image, draft.kind, state.request, model, methods),
     );
   const blocks: Record<CanvasMode, string | null> = {
-    markup: guideBlock("markup", image, shown, model, fresh),
+    markup: guideBlock("markup", image, shown, model, methods, fresh),
     // A message to the agent at work goes with marks only.
     mask: designing
       ? "The agent at work takes marks, not a mask"
-      : guideBlock("mask", image, shown, model, fresh),
+      : guideBlock("mask", image, shown, model, methods, fresh),
   };
   return {
     blocks,
+    masks: !model || !methods || takesOf(model, methods).mask,
     // A mode the image or the model does not take gives way to marks, which every model takes.
     mode:
       blocks[picked] === null

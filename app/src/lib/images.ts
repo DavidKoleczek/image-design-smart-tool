@@ -299,6 +299,11 @@ export function useImages(): Images & { refresh: () => Promise<void> } {
   return { ...images, refresh };
 }
 
+/** The images as `useImages` last read them. */
+export function useListing(): ImageListing | null {
+  return useSyncExternalStore(subscribe, () => state.listing);
+}
+
 /** When an image last changed, in milliseconds: its file, or before it has one, when the run making it started. */
 export function changedAt(image: ImageSummary): number {
   const when =

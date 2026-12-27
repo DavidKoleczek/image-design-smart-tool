@@ -133,6 +133,7 @@ function RunBlock({
           ended={block.ended}
           error={block.error}
           usage={block.usage}
+          credits={block.credits}
         />
       );
     case "result": {

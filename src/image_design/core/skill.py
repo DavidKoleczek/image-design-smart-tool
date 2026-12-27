@@ -38,6 +38,12 @@ CAPABILITIES = (
         skill="capabilities/chatgpt_image/skills/skill_generate_chatgpt_image.md",
     ),
     Capability(
+        "generate-elevenlabs-image",
+        "Create or edit an image with GPT Image, Nano Banana, or Muse Image through ElevenLabs, on its credits.",
+        model_backed=True,
+        skill="capabilities/elevenlabs_image/skills/skill_generate_elevenlabs_image.md",
+    ),
+    Capability(
         "draw-svg-image",
         "Create or edit an SVG image with an agent that draws it with code.",
         model_backed=True,
@@ -132,6 +138,18 @@ CAPABILITIES = (
         "List the ways of making an image, whether each is set up here, and what each takes.",
         model_backed=False,
         skill="capabilities/manage_images/skills/skill_list_image_methods.md",
+    ),
+    Capability(
+        "list-image-providers",
+        "Say which image providers an image can be made at from here, and how to set up the others.",
+        model_backed=False,
+        skill="capabilities/image_providers/skills/skill_list_image_providers.md",
+    ),
+    Capability(
+        "sign-in-image-provider",
+        "Sign in to ElevenLabs in a browser, once for every workspace.",
+        model_backed=False,
+        skill="capabilities/image_providers/skills/skill_sign_in_image_provider.md",
     ),
     Capability(
         "config",

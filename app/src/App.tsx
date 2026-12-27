@@ -137,7 +137,7 @@ function InWorkspace({ display }: { display: Display }) {
   // The tab in view, whose image and mode the bars around the tabs show.
   const image = tab?.image ? (images.get(tab.image) ?? null) : null;
   const { shown } = viewed(image, tab?.version ?? null);
-  const { blocks, mode } = useGuidance(tab, image, shown);
+  const { blocks, masks, mode } = useGuidance(tab, image, shown);
   const draft = useDraft(tab ? keyOf(tab) : "");
   // The folder the new image in view goes in, which Your images shows it in.
   const creating =
@@ -357,25 +357,28 @@ function InWorkspace({ display }: { display: Display }) {
         }
         onShortcuts={() => setShortcuts(true)}
         center={
-          <Segmented<CanvasMode>
-            label="Canvas mode"
-            value={mode}
-            onChange={pickMode}
-            options={[
-              {
-                value: "markup",
-                label: "Markup",
-                icon: "mark",
-                disabled: blocks.markup ?? undefined,
-              },
-              {
-                value: "mask",
-                label: "Mask",
-                icon: "area",
-                disabled: blocks.mask ?? undefined,
-              },
-            ]}
-          />
+          // With no mask to switch to, the canvas is for marks.
+          masks && (
+            <Segmented<CanvasMode>
+              label="Canvas mode"
+              value={mode}
+              onChange={pickMode}
+              options={[
+                {
+                  value: "markup",
+                  label: "Markup",
+                  icon: "mark",
+                  disabled: blocks.markup ?? undefined,
+                },
+                {
+                  value: "mask",
+                  label: "Mask",
+                  icon: "area",
+                  disabled: blocks.mask ?? undefined,
+                },
+              ]}
+            />
+          )
         }
       />
       <main className="flex min-h-0 flex-1">

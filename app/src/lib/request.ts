@@ -1,25 +1,35 @@
 import type {
   AppImageRequest,
   AppMethod,
+  AppState,
   ImageListing,
   ImageMethods,
+  ImageModelChoice,
   ImageRequest,
   ImageSummary,
   SentMark,
   SentReference,
 } from "@/lib/api";
 import type { CanvasMode } from "@/lib/canvas";
+import {
+  ANIMATION,
+  AUTO,
+  choiceLabel,
+  imageModelLabel,
+  modelAt,
+  PROVIDERS,
+  takesOf,
+  type Takes,
+} from "@/lib/models";
+import { methodLabel } from "@/lib/format";
 import { baseName, joined, typedProblem } from "@/lib/paths";
 import { framePicture, type Picture } from "@/lib/pictures";
 import type { Reference } from "@/lib/references";
 import type { Shown } from "@/lib/viewed";
 
-/** What the model picker calls ChatGPT, which chooses the image model itself. */
-export const CHATGPT = "chatgpt";
-export const CHATGPT_LABEL = "Codex image generation";
-
 /** `AppImageRequest()` in schemas.py, for when the state cannot be read. */
 export const DEFAULT_REQUEST: AppImageRequest = {
+  provider: null,
   model: null,
   size: null,
   quality: "auto",
@@ -31,6 +41,9 @@ export const DEFAULT_REQUEST: AppImageRequest = {
   frame_ms: 200,
   complexity: null,
   compression: 100,
+  aspect_ratio: null,
+  resolution: null,
+  thinking_level: null,
   codex_model: null,
   reasoning_effort: null,
 };
@@ -52,13 +65,12 @@ export const FRAME_SIZES: { label: string; size: [number, number] }[] = [
 // In-progress images are asked for whenever the API sends them, so the image forms in the viewport.
 const PREVIEWS = 2;
 const NEW_NAME = "new-image";
-/** The extension of an animation, which only the OpenAI API makes and changes. */
-export const ANIMATION = ".gif";
 /** The extension of a drawing, which only the SVG method makes and changes. */
 export const DRAWING = ".svg";
 // The formats with no transparency, and those that take a compression level.
 const OPAQUE = [".jpg", ANIMATION];
 const COMPRESSED = [".jpg", ".webp"];
+const STILLS = [".png", ".jpg", ".webp"];
 
 export function isDrawing(name: string): boolean {
   return extensionOf(name) === DRAWING;
@@ -73,15 +85,16 @@ export type Kind = AppImageRequest["kind"];
 
 /**
  * What a request to `model` makes: what the person `picked` for the image in view, and until they pick, what that
- * image is. A new image is what was picked last. Only the OpenAI API makes an animation.
+ * image is. A new image is what was picked last, where the model makes animations.
  */
 export function kindOf(
   image: ImageSummary | null,
   picked: Kind | null,
   options: AppImageRequest,
-  model: string | null,
+  model: ImageModelChoice | null,
+  methods: ImageMethods | null,
 ): Kind {
-  if (model === CHATGPT) {
+  if (model && methods && takesOf(model, methods).frames.length === 0) {
     return "image";
   }
   if (image === null) {
@@ -92,13 +105,13 @@ export function kindOf(
 
 /**
  * Whether a request on `image` by `method` makes a new image from it rather than changing it, since the method cannot
- * change a file of its type, or the request makes another type: an image model on a drawing, ChatGPT on an image that
- * is not a PNG, SVG on a raster, an animation of a still image, or a still image of one frame of an animation.
+ * change a file of its type, or the request makes another type: an image model on a drawing, or on an image of a format
+ * it does not make, SVG on a raster, an animation of a still image, or a still image of one frame of an animation.
  */
 export function makesNew(
   image: ImageSummary,
   method: AppMethod,
-  model: string | null,
+  model: ImageModelChoice | null,
   methods: ImageMethods,
   kind: Kind,
 ): boolean {
@@ -107,8 +120,8 @@ export function makesNew(
   }
   return (
     isDrawing(image.name) ||
-    (model === CHATGPT &&
-      !methods.chatgpt.formats.includes(extensionOf(image.name))) ||
+    (model !== null &&
+      !takesOf(model, methods).formats.includes(extensionOf(image.name))) ||
     (kind === "animation") !== isAnimation(image.name)
   );
 }
@@ -121,7 +134,8 @@ export function guideBlock(
   kind: CanvasMode,
   image: ImageSummary | null,
   shown: Shown | null,
-  model: string | null,
+  model: ImageModelChoice | null,
+  methods: ImageMethods | null,
   fresh: boolean,
 ): string | null {
   if (!image || !shown || shown.width === null) {
@@ -136,8 +150,8 @@ export function guideBlock(
     if (extensionOf(image.name) === DRAWING) {
       return "A drawing does not take a mask";
     }
-    if (model === CHATGPT) {
-      return `${CHATGPT_LABEL} does not take a mask`;
+    if (model && methods && !takesOf(model, methods).mask) {
+      return `${choiceLabel(model, methods)} does not take a mask`;
     }
     if (shown.frames > 1) {
       return "An animation does not take a mask";
@@ -162,79 +176,87 @@ export function extensionOf(name: string): string {
   return dot < 0 ? "" : name.slice(dot).toLowerCase();
 }
 
-/** The formats a new image can be made in: what the OpenAI API makes, less the animation. */
-export function stillFormats(methods: ImageMethods): string[] {
-  return methods.openai.formats.filter((format) => format !== ANIMATION);
-}
+/** The formats of a still image, whether or not the picked image model makes them. */
+export const STILL_FORMATS = STILLS;
 
-/**
- * The image model a request goes to: the one picked last when it is still offered, else the default of the first
- * method that is set up.
- */
+/** The image model a request goes to: the one picked last, at the provider picked last or the first set up. */
 export function pickedModel(
-  picked: string | null,
+  picked: { provider: AppImageRequest["provider"]; model: string | null },
   methods: ImageMethods,
-): string {
-  const { openai, chatgpt } = methods;
-  if (
-    picked === CHATGPT ||
-    openai.models.some((model) => model.id === picked)
-  ) {
-    return picked as string;
-  }
-  return openai.ready || !chatgpt.ready ? openai.default_model : CHATGPT;
+): ImageModelChoice {
+  const provider =
+    picked.provider ??
+    PROVIDERS.find((each) => methods[each].ready) ??
+    PROVIDERS[0];
+  return modelAt(provider, picked.model, methods);
 }
 
 /**
- * The image model the image's agent is given, as `design_image` picks it: the one picked last when it is still
- * offered, else the first of the person's order that is set up and makes the image named, any image for a new one.
+ * The image model the image's agent is given, as `design_image` picks it: the first of the person's order that fits
+ * what was picked, is set up, and makes the image named, any image for a new one. A model the picked provider does not
+ * have goes for none.
  */
 export function designModel(
-  picked: string | null,
+  picked: Pick<AppState["design"], "image_provider" | "image_model">,
   methods: ImageMethods,
   name: string | null,
-): string {
-  const { openai, chatgpt, design } = methods;
-  if (
-    picked === CHATGPT ||
-    openai.models.some((model) => model.id === picked)
-  ) {
-    return picked as string;
-  }
+): ImageModelChoice {
+  const { design } = methods;
+  const there = design.image_models.filter(
+    ({ provider }) =>
+      picked.image_provider === null || provider === picked.image_provider,
+  );
+  // ChatGPT's model is null too, which is not what picking none means.
+  const wanted =
+    picked.image_model === null
+      ? []
+      : there.filter(({ model }) => model === picked.image_model);
+  const order = wanted.length > 0 ? wanted : there;
   const extension = name === null ? null : extensionOf(name);
-  const methodOf = (model: string) => (model === CHATGPT ? chatgpt : openai);
-  const ready = design.image_models.filter((model) => methodOf(model).ready);
+  const ready = order.filter(({ provider }) => methods[provider].ready);
   const makes = ready.filter(
-    (model) =>
+    (choice) =>
       extension === null ||
       !design.formats.includes(extension) ||
-      methodOf(model).formats.includes(extension),
+      takesOf(choice, methods).formats.includes(extension),
   );
-  return makes[0] ?? ready[0] ?? design.default_image_model;
+  return makes[0] ?? ready[0] ?? order[0] ?? design.default_image_model;
 }
 
 /** What the picked options come to for this request: the options the model and the image's format do not take fall back. */
 export type Resolved = {
-  method: "openai" | "chatgpt";
-  model: string;
+  model: ImageModelChoice;
+  takes: Takes;
   /** The extension the image's name ends in: the image's own on an edit. */
   format: string;
   kind: Kind;
   size: [number, number] | null;
+  quality: string;
   background: string;
+  /** Null for the tool's or the service's choice, and for a model that takes none. */
+  aspectRatio: string | null;
+  resolution: string | null;
+  thinkingLevel: string | null;
   /**
    * For an animation, how many frames it has and how long each shows; null to keep those of the animation being
    * edited, and for a still image.
    */
   frames: number | null;
   frameMs: number | null;
-  /** Null where the format takes none. */
+  /** Null where the model or the format takes none. */
   compression: number | null;
   codexModel: string;
   reasoningEffort: string;
   /** Whether the format can have a transparent background. */
   transparency: boolean;
 };
+
+/** The number of frames nearest to `value` that an animation can have. */
+export function nearestFrames(value: number, offered: number[]): number {
+  return offered.reduce((near, each) =>
+    Math.abs(each - value) < Math.abs(near - value) ? each : near,
+  );
+}
 
 export function resolve(
   options: AppImageRequest,
@@ -246,60 +268,82 @@ export function resolve(
   /** What was asked of an edit of `image`; a new image takes what was picked last. */
   edit: {
     size: [number, number] | null;
+    aspectRatio: string | null;
+    resolution: string | null;
     frames: number | null;
     frameMs: number | null;
   },
 ): Resolved {
-  const model = pickedModel(options.model, methods);
-  const method = model === CHATGPT ? "chatgpt" : "openai";
-  const offered = stillFormats(methods);
+  const model = pickedModel(options, methods);
+  const takes = takesOf(model, methods);
+  const stills = STILLS.filter((format) => takes.formats.includes(format));
   const format = image
     ? extensionOf(image.name)
-    : method === "chatgpt"
-      ? methods.chatgpt.formats[0]
-      : kind === "animation"
-        ? ANIMATION
-        : offered.includes(options.format)
-          ? options.format
-          : offered[0];
+    : kind === "animation" && takes.frames.length > 0
+      ? ANIMATION
+      : stills.includes(options.format)
+        ? options.format
+        : stills[0];
   const animated = format === ANIMATION;
   const transparency = !OPAQUE.includes(format);
-  const [fewest, most] = methods.openai.frames;
-  const [shortest, longest] = methods.openai.frame_ms;
-  const within = (value: number, low: number, high: number) =>
-    Math.min(high, Math.max(low, value));
+  const [shortest, longest] = takes.frameMs;
+  const within = (value: number) =>
+    Math.min(longest, Math.max(shortest, value));
   const { chatgpt } = methods;
   const codexModel =
     chatgpt.models.find((each) => each.id === options.codex_model) ??
     chatgpt.models.find((each) => each.id === chatgpt.default_model);
   const efforts = codexModel?.reasoning_efforts ?? [];
-  return {
-    method,
-    model,
-    format,
-    kind: animated ? "animation" : "image",
-    size:
-      (animated ? FRAME_SIZES : SIZES).find(({ size }) =>
+  // A value the model does not have, picked for another, is left to the service.
+  const taken = (
+    setting: keyof Takes["settings"],
+    value: string | null,
+  ): string | null =>
+    value !== null && takes.settings[setting]?.includes(value) ? value : null;
+  // At ElevenLabs an animation is sized by its shape alone.
+  const sized = takes.size && !(animated && model.provider === "elevenlabs");
+  const size = sized
+    ? ((animated ? FRAME_SIZES : SIZES).find(({ size }) =>
         same(
           size,
           image ? edit.size : animated ? options.frame_size : options.size,
         ),
-      )?.size ?? null,
+      )?.size ?? null)
+    : null;
+  return {
+    model,
+    takes,
+    format,
+    kind: animated ? "animation" : "image",
+    size,
+    quality: taken("quality", options.quality) ?? AUTO,
     background:
       options.background === "transparent" && !transparency
-        ? "auto"
-        : options.background,
+        ? AUTO
+        : (taken("background", options.background) ?? AUTO),
+    // An exact size takes the place of both.
+    aspectRatio: size
+      ? null
+      : taken("aspect_ratio", image ? edit.aspectRatio : options.aspect_ratio),
+    resolution:
+      size || animated
+        ? null
+        : taken("resolution", image ? edit.resolution : options.resolution),
+    thinkingLevel: taken("thinking_level", options.thinking_level),
     frames: !animated
       ? null
       : image
-        ? edit.frames && within(edit.frames, fewest, most)
-        : within(options.frames, fewest, most),
+        ? edit.frames && nearestFrames(edit.frames, takes.frames)
+        : nearestFrames(options.frames, takes.frames),
     frameMs: !animated
       ? null
       : image
-        ? edit.frameMs && within(edit.frameMs, shortest, longest)
-        : within(options.frame_ms, shortest, longest),
-    compression: COMPRESSED.includes(format) ? options.compression : null,
+        ? edit.frameMs && within(edit.frameMs)
+        : within(options.frame_ms),
+    compression:
+      takes.compression && COMPRESSED.includes(format)
+        ? options.compression
+        : null,
     codexModel: codexModel?.id ?? chatgpt.default_model,
     reasoningEffort:
       options.reasoning_effort !== null &&
@@ -315,26 +359,17 @@ export function modelLabel(resolved: Resolved, methods: ImageMethods): string {
   return imageModelLabel(resolved.model, methods);
 }
 
-/** What an image model a request can go to is called: an OpenAI image model's id, or `chatgpt`. */
-export function imageModelLabel(model: string, methods: ImageMethods): string {
-  return model === CHATGPT
-    ? CHATGPT_LABEL
-    : (methods.openai.models.find((each) => each.id === model)?.label ?? model);
-}
-
 /**
  * How many references the request can take: the images the model takes, less the image being edited and, where the
  * marks go on a copy of it, that copy.
  */
 export function referenceRoom(
-  resolved: Resolved,
-  methods: ImageMethods,
+  { takes }: Resolved,
   editing: boolean,
   marked: boolean,
 ): number {
-  const taken =
-    (editing ? 1 : 0) + (resolved.method === "chatgpt" && marked ? 1 : 0);
-  return Math.max(0, methods[resolved.method].max_images - taken);
+  const taken = (editing ? 1 : 0) + (takes.marksOnCopy && marked ? 1 : 0);
+  return Math.max(0, takes.maxImages - taken);
 }
 
 function same(a: [number, number] | null, b: [number, number] | null): boolean {
@@ -466,14 +501,12 @@ export function problemOf(
   /** How many references the request can take. */
   room: number,
 ): Problem | null {
-  const method = methods[resolved.method];
+  const { provider } = resolved.model;
+  const method = methods[provider];
   const loud = (text: string): Problem => ({ text, quiet: false });
   if (!method.ready) {
     return {
-      title:
-        resolved.method === "chatgpt"
-          ? `${CHATGPT_LABEL} is not set up where the app runs.`
-          : "The OpenAI API is not set up where the app runs.",
+      title: `${methodLabel(provider)} is not set up where the app runs.`,
       text: method.problem ?? "",
       quiet: false,
     };
@@ -500,7 +533,7 @@ export function problemOf(
   }
   if (references.length > room) {
     return loud(
-      `${modelLabel(resolved, methods)} takes ${method.max_images} images in a request, counting the image being edited${resolved.method === "chatgpt" ? " and its marked copy" : ""}. Remove a reference.`,
+      `${modelLabel(resolved, methods)} takes ${resolved.takes.maxImages} images in a request, counting the image being edited${resolved.takes.marksOnCopy ? " and its marked copy" : ""}. Remove a reference.`,
     );
   }
   if (references.some((reference) => reference.state === "uploading")) {
@@ -541,7 +574,39 @@ export function requestOf(
     target.image && !target.shown.file && target.shown.version
       ? { version: target.shown.version.id }
       : {};
-  if (resolved.method === "chatgpt") {
+  const frame =
+    target.image && target.frame !== null ? { frame: target.frame } : {};
+  const animation = {
+    ...(resolved.frames !== null ? { frames: resolved.frames } : {}),
+    ...(resolved.frameMs !== null ? { frame_ms: resolved.frameMs } : {}),
+  };
+  const picked = (value: string | null) => value !== null && value !== AUTO;
+  if (resolved.model.provider === "elevenlabs") {
+    const settings = {
+      aspect_ratio: resolved.aspectRatio,
+      resolution: resolved.resolution,
+      quality: resolved.quality,
+      background: resolved.background,
+      thinking_level: resolved.thinkingLevel,
+    };
+    return {
+      method: "elevenlabs",
+      arguments: {
+        prompt,
+        name,
+        ...version,
+        ...frame,
+        ...guides,
+        model: resolved.model.model ?? "",
+        ...(resolved.size ? { size: resolved.size } : {}),
+        ...Object.fromEntries(
+          Object.entries(settings).filter(([, value]) => picked(value)),
+        ),
+        ...animation,
+      },
+    };
+  }
+  if (resolved.model.provider === "chatgpt") {
     return {
       method: "chatgpt",
       arguments: {
@@ -561,19 +626,18 @@ export function requestOf(
       prompt,
       name,
       ...version,
-      ...(target.image && target.frame !== null ? { frame: target.frame } : {}),
+      ...frame,
       ...guides,
       ...(guide.mask !== null ? { mask: guide.mask } : {}),
-      model: resolved.model,
+      model: resolved.model.model ?? "",
       ...(resolved.size ? { size: resolved.size } : {}),
-      quality: options.quality,
+      quality: resolved.quality,
       ...(options.complexity ? { complexity: options.complexity } : {}),
       background: resolved.background,
       ...(resolved.compression !== null
         ? { compression: resolved.compression }
         : {}),
-      ...(resolved.frames !== null ? { frames: resolved.frames } : {}),
-      ...(resolved.frameMs !== null ? { frame_ms: resolved.frameMs } : {}),
+      ...animation,
       // The API sends none for an animation.
       previews:
         resolved.kind === "image"

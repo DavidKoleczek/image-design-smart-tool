@@ -5,9 +5,11 @@ import {
   updateConfig,
   type ImageDesignConfig,
   type ImageMethods,
+  type ImageModelChoice,
 } from "@/lib/api";
 import { keep } from "@/lib/kept";
 import { loadMethods } from "@/lib/methods";
+import { sameChoice } from "@/lib/models";
 
 const store = keep<ImageDesignConfig>({
   initial: { design_image_models: [] },
@@ -48,12 +50,12 @@ export function useConfig(): {
 export function imageModelOrder(
   config: ImageDesignConfig,
   methods: ImageMethods,
-): string[] {
+): ImageModelChoice[] {
   const offered = methods.design.image_models;
-  return [
-    ...new Set([
-      ...config.design_image_models.filter((model) => offered.includes(model)),
-      ...offered,
-    ]),
-  ];
+  const among = (list: ImageModelChoice[], choice: ImageModelChoice) =>
+    list.some((each) => sameChoice(each, choice));
+  const first = config.design_image_models.filter((choice) =>
+    among(offered, choice),
+  );
+  return [...first, ...offered.filter((choice) => !among(first, choice))];
 }

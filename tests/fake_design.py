@@ -13,7 +13,7 @@ from image_design import lib
 from image_design.capabilities.design_image import design, tooling
 from image_design.intelligence.events import EventLog
 from image_design.intelligence.schemas import AgentEvent, AgentEventKind, AgentRequest, AgentResult, Steering
-from image_design.schemas import ImageDesignError, ImageResult
+from image_design.schemas import ImageDesignError, ImageProvider, ImageResult
 from image_design.shared.images import calls, runs
 
 
@@ -71,15 +71,18 @@ class FakeDesignRun:
             self._ended.set_result(result)
             self._log.emit(AgentEvent(kind="terminal", text=result.error or result.text, data=result.model_dump()))
 
-    async def generates(self, prompt: str, name: str, **arguments: Any) -> ImageResult:
+    async def generates(
+        self, prompt: str, name: str, provider: ImageProvider = "openai", **arguments: Any
+    ) -> ImageResult:
         """Make an image call as the agent's shell would, and see what the command printed."""
         call_id = f"call-{uuid.uuid4().hex[:8]}"
-        command = f"image-design generate-openai-image {prompt!r} --name {name}"
+        command = f"image-design generate-{provider}-image {prompt!r} --name {name}"
         self.emit(
             "tool_call", f"Bash {command}", tool_call_id=call_id, tool_name="Bash", arguments={"command": command}
         )
         try:
-            made = await lib.generate_openai_image(prompt=prompt, name=name, parent=self.parent, **arguments)
+            generate = lib.generate_openai_image if provider == "openai" else lib.generate_elevenlabs_image
+            made = await generate(prompt=prompt, name=name, parent=self.parent, **arguments)
             result = await made.result()
         except ImageDesignError as error:
             self.emit("tool_result", str(error), tool_call_id=call_id, tool_name="Bash", success=False)

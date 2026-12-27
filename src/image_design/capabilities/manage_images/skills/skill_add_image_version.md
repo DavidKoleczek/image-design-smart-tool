@@ -7,9 +7,8 @@ The file has to be in the image's format: a PNG for a `.png`, and so on, except 
 `.png`. A file in another format is refused; bring it in as an image of its own with `import-image`. A version kept
 from the processes of the agent `design-image` started names that agent's run.
 
-It also keeps a draft, which `generate-openai-image --draft` or `generate-chatgpt-image --draft` made, as the next
-version, as if the draft's call had made it. A draft is named by its run id, which is the name of the folder its file
-is in.
+It also keeps a draft, which a generate command made with `--draft`, as the next version, as if the draft's call had
+made it. A draft is named by its run id, which is the name of the folder its file is in.
 
 ```bash
 image-design add-image-version --name concepts/cactus.png --path cropped.png

@@ -29,6 +29,7 @@ from image_design.schemas import (
     AgentProvider,
     ImageDesignError,
     ImageEvent,
+    ImageProvider,
     ImageResult,
     ImageSummary,
     Mark,
@@ -295,6 +296,99 @@ def generate_chatgpt_image(
 
 
 @app.command()
+def generate_elevenlabs_image(
+    prompt: Annotated[str, typer.Argument(help="What to make, or what to change.", show_default=False)],
+    name: Annotated[
+        str,
+        typer.Option(
+            "--name", help="The image's path in .image-design, such as concepts/cactus.png; one that exists is edited."
+        ),
+    ],
+    workspace: Annotated[Path | None, typer.Option("--workspace", help=WORKSPACE_HELP)] = None,
+    references: Annotated[
+        list[Path] | None, typer.Option("--reference", help="Another image to send with the prompt; repeatable.")
+    ] = None,
+    marks: Annotated[
+        Path | None,
+        typer.Option("--marks", help="A JSON file with a list of marks to draw on a copy of the image being edited."),
+    ] = None,
+    version: Annotated[
+        str | None, typer.Option("--version", help="The version to edit; the one in the image's file when omitted.")
+    ] = None,
+    frame: Annotated[
+        int | None,
+        typer.Option("--frame", min=0, help="When editing an animation, the frame to send; the first when omitted."),
+    ] = None,
+    model: Annotated[
+        str | None, typer.Option("--model", help="See image-design list-image-methods, which has what each takes.")
+    ] = None,
+    aspect_ratio: Annotated[
+        str | None, typer.Option("--aspect-ratio", metavar="W:H", help="An edit keeps the image's when omitted.")
+    ] = None,
+    resolution: Annotated[
+        str | None, typer.Option("--resolution", metavar="1K|2K|4K|8K", help="An edit keeps the image's when omitted.")
+    ] = None,
+    size: Annotated[
+        str | None,
+        typer.Option(
+            "--size", metavar="WIDTHxHEIGHT", help="An exact size in place of an aspect ratio and a resolution."
+        ),
+    ] = None,
+    quality: Annotated[str | None, typer.Option("--quality")] = None,
+    background: Annotated[str | None, typer.Option("--background")] = None,
+    thinking_level: Annotated[str | None, typer.Option("--thinking-level")] = None,
+    frames: Annotated[int | None, typer.Option("--frames", help="For a .gif.")] = None,
+    frame_ms: Annotated[
+        int | None, typer.Option("--frame-ms", min=20, max=2000, help="For a .gif, how long each frame shows.")
+    ] = None,
+    new_flow: Annotated[
+        bool, typer.Option("--new-flow", help="Make a new flow in ElevenLabs for the workspace's images from now on.")
+    ] = False,
+    timeout_seconds: Annotated[int, typer.Option("--timeout-seconds", min=1)] = 600,
+    origin: Annotated[str | None, typer.Option("--origin", help="Who asked, such as app.")] = None,
+    detach: Annotated[
+        bool, typer.Option("--detach", help="Leave the run going in a process of its own once it is sent.")
+    ] = False,
+    draft: Annotated[bool, typer.Option("--draft", help=DRAFT_HELP)] = False,
+    json: Annotated[bool, typer.Option("--json", help="Print each event as a line of JSON instead.")] = False,
+) -> None:
+    """Create or edit an image with an image model ElevenLabs serves. Model-backed, on an ElevenLabs account's credits.
+
+    Prints the path of the image made, or of the draft, with progress on stderr. Exits 0 when the run is done.
+    """
+    code = asyncio.run(
+        _follow(
+            lib.generate_elevenlabs_image(
+                prompt=prompt,
+                name=name,
+                workspace=workspace,
+                references=references,
+                marks=_marks(marks),
+                version=version,
+                frame=frame,
+                model=model,
+                aspect_ratio=aspect_ratio,
+                resolution=resolution,
+                size=_size(size),
+                quality=quality,
+                background=background,
+                thinking_level=thinking_level,
+                frames=frames,
+                frame_ms=frame_ms,
+                new_flow=new_flow,
+                timeout_seconds=timeout_seconds,
+                origin=origin,
+                detach=detach,
+                draft=draft,
+            ),
+            detach,
+            json,
+        )
+    )
+    raise typer.Exit(code)
+
+
+@app.command()
 def design_image(
     prompt: Annotated[str, typer.Argument(help="What you want, for the agent.", show_default=False)],
     name: Annotated[
@@ -332,9 +426,12 @@ def design_image(
             "--resume-session", metavar="true|false|ID", help="Go on in the image's agent's last session, or this one."
         ),
     ] = "false",
+    image_provider: Annotated[
+        ImageProvider | None, typer.Option("--image-provider", help="Where the agent makes its images.")
+    ] = None,
     image_model: Annotated[
         str | None,
-        typer.Option("--image-model", help="What the agent makes its images with: an OpenAI image model, or chatgpt."),
+        typer.Option("--image-model", help="The image model it makes them with; see image-design list-image-methods."),
     ] = None,
     size: Annotated[
         str | None,
@@ -342,6 +439,26 @@ def design_image(
     ] = None,
     quality: Annotated[
         OpenAIImageQuality | None, typer.Option("--quality", help="The quality the agent passes to its calls.")
+    ] = None,
+    complexity: Annotated[
+        OpenAIImageComplexity | None,
+        typer.Option("--complexity", help="The complexity the agent passes to its calls."),
+    ] = None,
+    background: Annotated[
+        OpenAIImageBackground | None,
+        typer.Option("--background", help="The background the agent passes to its calls."),
+    ] = None,
+    aspect_ratio: Annotated[
+        str | None,
+        typer.Option("--aspect-ratio", metavar="W:H", help="The aspect ratio the agent passes to its calls."),
+    ] = None,
+    resolution: Annotated[
+        str | None,
+        typer.Option("--resolution", metavar="1K|2K|4K|8K", help="The resolution the agent passes to its calls."),
+    ] = None,
+    thinking_level: Annotated[
+        str | None,
+        typer.Option("--thinking-level", help="The thinking level the agent passes to its calls."),
     ] = None,
     agent_provider: Annotated[AgentProvider | None, typer.Option("--agent-provider")] = None,
     model: Annotated[str | None, typer.Option("--model", help="See image-design list-intelligence-models.")] = None,
@@ -373,9 +490,15 @@ def design_image(
                 version=version,
                 frame=frame,
                 resume_session=_resume_session(resume_session),
+                image_provider=image_provider,
                 image_model=image_model,
                 size=_size(size),
                 quality=quality,
+                complexity=complexity,
+                background=background,
+                aspect_ratio=aspect_ratio,
+                resolution=resolution,
+                thinking_level=thinking_level,
                 agent_provider=agent_provider,
                 model=model,
                 reasoning_effort=reasoning_effort,
@@ -557,6 +680,9 @@ def list_images(
             typer.echo(f"- {folder}/: no images")
     if any(summary.versions and summary.modified is None for summary in listing.images):
         typer.echo("An image has no file. If it was moved outside the tool, find it with: image-design relink-images")
+    if (credits := listing.credits) is not None:
+        resets = f" They start over on {credits.resets:%Y-%m-%d}." if credits.resets is not None else ""
+        typer.echo(f"ElevenLabs, before the last image: {credits.used:,} of {credits.limit:,} credits used.{resets}")
     for problem in listing.unreadable:
         typer.echo(f"Left out: {problem}", err=True)
 
@@ -858,7 +984,7 @@ def config(
         str | None,
         typer.Option(
             "--design-image-models",
-            metavar="MODEL,MODEL",
+            metavar="PROVIDER/MODEL,PROVIDER/MODEL",
             help="The image models design-image picks from, in order, when given none; '' for the tool's own order.",
         ),
     ] = None,
@@ -868,13 +994,15 @@ def config(
     if design_image_models is None:
         kept = lib.read_config()
     else:
-        models = [model.strip() for model in design_image_models.split(",") if model.strip()]
-        kept = lib.update_config(design_image_models=models)
+        kept = lib.update_config(
+            design_image_models=[model.strip() for model in design_image_models.split(",") if model.strip()]
+        )
     if json:
         typer.echo(kept.model_dump_json(indent=2))
         return
     typer.echo(f"Kept in {lib.config_path()}")
-    typer.echo(f"- design_image_models: {', '.join(kept.design_image_models) or "none, so the tool's own order"}")
+    models = ", ".join(str(choice) for choice in kept.design_image_models)
+    typer.echo(f"- design_image_models: {models or "none, so the tool's own order"}")
 
 
 @app.command()
@@ -894,6 +1022,30 @@ def list_intelligence_models(
         typer.echo(lib.list_intelligence_models(structured=True).model_dump_json(indent=2))
     else:
         typer.echo(lib.list_intelligence_models())
+
+
+@app.command()
+def list_image_providers(
+    json: Annotated[bool, typer.Option("--json", help=JSON_HELP)] = False,
+) -> None:
+    """The image providers, and whether an image can be made at each from here. Deterministic."""
+    providers = lib.list_image_providers()
+    typer.echo(providers.model_dump_json(indent=2) if json else providers.describe())
+
+
+@app.command()
+def sign_in_image_provider(
+    image_provider: Annotated[ImageProvider, typer.Option("--image-provider")] = "elevenlabs",
+    agent_provider: Annotated[
+        AgentProvider | None,
+        typer.Option(
+            "--agent-provider", help="Which agent provider keeps the sign-in; the first installed if omitted."
+        ),
+    ] = None,
+) -> None:
+    """Sign in to ElevenLabs in a browser, once for every workspace. Deterministic. For a person at a terminal."""
+    provider = lib.sign_in_image_provider(image_provider=image_provider, agent_provider=agent_provider)
+    typer.echo(f"{provider} is signed in to {image_provider}.")
 
 
 @app.command()

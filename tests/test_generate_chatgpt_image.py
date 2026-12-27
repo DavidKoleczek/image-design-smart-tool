@@ -15,7 +15,6 @@ from typer.testing import CliRunner
 
 from image_design import lib
 from image_design.capabilities.chatgpt_image import generate
-from image_design.capabilities.chatgpt_image.generate import MARKS_NOTE
 from image_design.cli import app
 from image_design.intelligence.events import EventLog
 from image_design.intelligence.schemas import AgentEvent, AgentEventKind, AgentRequest, AgentResult, Steering
@@ -28,6 +27,7 @@ from image_design.schemas import (
     Mark,
 )
 from image_design.shared.images import runs
+from image_design.shared.images.marks import COPY_NOTE
 from image_design.shared.images.store import LOCKS
 
 runner = CliRunner()
@@ -183,7 +183,7 @@ async def test_an_image_is_created_then_edited_with_marks_and_a_reference_and_ea
     assert colors(marked.read_bytes()) == {(58, 134, 255), (255, 0, 0)}
     assert Image.open(palette).size == (40, 30)
     assert "transparent_background: false" in editing.request.prompt
-    assert f"Make the pot blue.\n\n{MARKS_NOTE}\n- Mark 1 is a red circle: this pot" in editing.request.prompt
+    assert f"Make the pot blue.\n\n{COPY_NOTE}\n- Mark 1 is a red circle: this pot" in editing.request.prompt
     assert [version.id for version in edited.versions] == ["v2"]
     assert colors(edited.path.read_bytes()) == {(230, 57, 70)}
     assert [run.cancels for run in agent.runs] == [1, 1]
@@ -303,7 +303,7 @@ async def test_a_request_preview_is_what_the_agent_is_then_asked_and_starts_no_a
     assert len(sent_paths(asked)) == len(editing.images)
     assert asked.reasoning_effort == "low"
     assert f"-----\n{editing.prompt}\n-----" in asked.prompt
-    assert editing.added == f"{MARKS_NOTE}\n- Mark 1 is a red circle: this pot."
+    assert editing.added == f"{COPY_NOTE}\n- Mark 1 is a red circle: this pot."
     assert editing.parameters == {
         "transparent_background": False,
         "codex_model": asked.model,

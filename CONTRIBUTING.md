@@ -14,6 +14,7 @@ Install:
 - [Codex CLI](https://github.com/openai/codex) [signed in](https://developers.openai.com/codex/auth) with ChatGPT or an API key, for intelligent features through the `codex` agent provider.
 - [`ANTHROPIC_API_KEY` or a cloud provider's credentials](https://code.claude.com/docs/en/agent-sdk/quickstart), for intelligent features through the `claude` agent provider.
 - An [`OPENAI_API_KEY`](https://platform.openai.com/api-keys), only to try `generate-openai-image` for real. The tests fake the Images API. Put it in a `.env` at the repository root, which is gitignored, and load it with `uv run --env-file .env image-design ...`.
+- An [ElevenLabs](https://elevenlabs.io) account for using the MCP to generate images.
 
 ### Initial Setup
 
@@ -174,7 +175,14 @@ The Release workflow checks that `uv.lock` and the app's committed build are cur
 
 #### References
 
-`reference/` holds gitignored clones of the repositories worth reading while developing this tool. `uv run setup-for-dev.py` clones any that are missing and moves the rest to the latest commit of their branch, keeping local edits.
+`reference/` holds gitignored clones of the repositories worth reading while developing this tool. `uv run setup-for-dev.py` clones any that are missing and moves the rest to the latest commit of their branch, keeping local edits. It also downloads ElevenLabs' documentation into `reference/elevenlabs/docs/` when it is missing.
+
+Update only the references, which takes a few minutes:
+
+```bash
+# Add `repos` or `docs` to only update that
+uv run setup-for-dev.py --update
+```
 
 #### Conformance
 

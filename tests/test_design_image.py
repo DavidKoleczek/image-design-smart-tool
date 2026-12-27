@@ -18,7 +18,7 @@ from typer.testing import CliRunner
 from image_design import lib
 from image_design.capabilities.design_image import tooling
 from image_design.cli import app
-from image_design.schemas import ImageDesignError, ImageEvent, Mark
+from image_design.schemas import ImageDesignError, ImageEvent, ImageModelChoice, Mark
 from image_design.shared.images.calls import PARENT
 
 runner = CliRunner()
@@ -84,7 +84,7 @@ async def test_the_agent_is_given_the_tool_its_skills_and_its_run(agent: FakeDes
     run = await designed(agent)
 
     request = agent.runs[0].request
-    assert request.environment == {PARENT: run.run_id}
+    assert request.environment == {PARENT: run.run_id, **tooling.command_environment()}
     assert request.workspace is not None
     assert request.workspace.path == Path.cwd().resolve()
     assert request.writable
@@ -92,7 +92,13 @@ async def test_the_agent_is_given_the_tool_its_skills_and_its_run(agent: FakeDes
     assert "-m image_design.cli" in command.read_text(encoding="utf-8")
     skills = {path.parent.name for directory in request.skill_directories for path in directory.glob("*/SKILL.md")}
     assert skills == {*tooling.CRAFT_SKILLS, "image-design"}
-    assert set(tooling.CRAFT_SKILLS) == {"prompting-openai-images", "prompting-chatgpt-images", "editing-images"}
+    assert set(tooling.CRAFT_SKILLS) == {
+        "prompting-openai-images",
+        "prompting-chatgpt-images",
+        "prompting-nano-banana-images",
+        "prompting-muse-images",
+        "editing-images",
+    }
     assert request.reasoning_effort == "high"
     assert "image-design --help" in request.prompt
     assert "Less detail: no flower buds." in request.prompt
@@ -153,7 +159,11 @@ async def test_the_image_model_is_the_config_s_first_when_none_is_picked(agent: 
 
 @pytest.mark.parametrize(
     ("given", "called"),
-    [("gpt-image-2.6-flare", {"model": "gpt-image-2.6-sunburst"}), ("chatgpt", {})],
+    [
+        ("openai/gpt-image-2.6-flare", {"model": "gpt-image-2.6-sunburst"}),
+        ("elevenlabs/gpt-image-2.6-sunburst", {"model": "gpt-image-2.6-sunburst"}),
+        ("chatgpt", {}),
+    ],
 )
 async def test_a_call_to_another_image_model_than_the_agent_was_given_is_refused(
     agent: FakeDesignAgent, images_api: FakeImagesAPI, given: str, called: dict[str, str]
@@ -162,7 +172,10 @@ async def test_a_call_to_another_image_model_than_the_agent_was_given_is_refused
     sent = len(images_api.requests)
     agent.behavior = edits(**called)
 
-    run = await lib.design_image(prompt="Less detail.", name="cactus.png", image_model=given)
+    choice = ImageModelChoice.model_validate(given)
+    run = await lib.design_image(
+        prompt="Less detail.", name="cactus.png", image_provider=choice.provider, image_model=choice.model
+    )
     result = await run.result()
 
     assert result.error is not None
@@ -170,10 +183,16 @@ async def test_a_call_to_another_image_model_than_the_agent_was_given_is_refused
     assert len(images_api.requests) == sent
 
 
-async def test_the_agent_is_told_the_size_and_quality_the_person_picked(agent: FakeDesignAgent) -> None:
+async def test_the_agent_is_told_the_settings_the_person_picked(agent: FakeDesignAgent) -> None:
     run = await designed(agent, name="new.png", prompt="A cactus.", size=(1536, 1024), quality="high")
+    await made()
+    await designed(agent, complexity="low", background="transparent", image_provider="openai")
+    await designed(agent, background="transparent", image_provider="chatgpt")
 
-    prompt = agent.runs[0].request.prompt
+    prompt, edit, chatgpt = (each.request.prompt for each in agent.runs)
+    assert "- complexity: low (`--complexity low`)" in edit
+    assert "- background: transparent (`--background transparent`)" in edit
+    assert "- background: transparent (`--transparent`)" in chatgpt
     assert "The user picked this method/model and the following parameters:" in prompt
     assert "   - The user picked these parameters for you to use:" in prompt
     assert "     - size: 1536x1024 (`--size 1536x1024`)" in prompt
@@ -185,8 +204,10 @@ async def test_the_agent_is_told_the_size_and_quality_the_person_picked(agent: F
 async def test_a_size_or_quality_the_image_model_cannot_take_is_refused_before_it_starts(
     agent: FakeDesignAgent,
 ) -> None:
-    with pytest.raises(ImageDesignError, match="ChatGPT chooses the size and quality itself"):
-        await lib.design_image(prompt="A cactus.", name="cactus.png", image_model="chatgpt", quality="high")
+    with pytest.raises(ImageDesignError, match="chatgpt does not take quality"):
+        await lib.design_image(prompt="A cactus.", name="cactus.png", image_provider="chatgpt", quality="high")
+    with pytest.raises(ImageDesignError, match="chatgpt takes no exact size"):
+        await lib.design_image(prompt="A cactus.", name="cactus.png", image_provider="chatgpt", size=(1024, 1024))
     with pytest.raises(ImageDesignError, match="The size 1000x1000 does not work"):
         await lib.design_image(prompt="A cactus.", name="cactus.png", size=(1000, 1000))
     assert agent.runs == []
@@ -202,7 +223,7 @@ async def test_an_image_model_the_agent_cannot_be_given_is_refused_before_it_sta
     with pytest.raises(ImageDesignError, match="not an image model the agent can be given"):
         await lib.design_image(prompt="A cactus.", name="cactus.png", image_model="gpt-image-1")
     with pytest.raises(ImageDesignError, match=r"makes only \.png images"):
-        await lib.design_image(prompt="A cactus.", name="cactus.jpg", image_model="chatgpt")
+        await lib.design_image(prompt="A cactus.", name="cactus.jpg", image_provider="chatgpt")
     assert agent.runs == []
 
 
@@ -240,7 +261,7 @@ def test_the_guides_the_prompting_skills_point_to_are_there() -> None:
 async def test_a_new_session_with_chatgpt_is_given_its_help_and_how_to_prompt_it(agent: FakeDesignAgent) -> None:
     agent.behavior = says("Which style?")
 
-    await designed(agent, name="new.png", prompt="A cactus.", image_model="chatgpt")
+    await designed(agent, name="new.png", prompt="A cactus.", image_provider="chatgpt")
 
     prompt = agent.runs[0].request.prompt
     assert '<skill_content name="image-design generate-chatgpt-image">' in prompt
@@ -257,7 +278,7 @@ async def test_a_resumed_session_is_given_how_to_edit_and_the_help_only_for_anot
     agent.behavior = says("Done.")
     await designed(agent)
     await designed(agent, prompt="Again.", resume_session=True)
-    await designed(agent, prompt="With ChatGPT.", resume_session=True, image_model="chatgpt")
+    await designed(agent, prompt="With ChatGPT.", resume_session=True, image_provider="chatgpt")
 
     same, switched = (run.request.prompt for run in agent.runs[1:])
     for prompt in (same, switched):

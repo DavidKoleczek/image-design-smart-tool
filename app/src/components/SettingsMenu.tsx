@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 
+import { ElevenLabsLink } from "@/components/ElevenLabsLink";
 import { ImageModelOrder } from "@/components/ImageModelOrder";
 import { SkillDialog } from "@/components/SkillDialog";
 import { Button } from "@/components/ui/button";
@@ -26,10 +27,14 @@ import {
 import { APP_NAME, DOCUMENTATION, VERSION } from "@/lib/brand";
 import { providerLabel } from "@/lib/drawing";
 import { AppError, describe } from "@/lib/errors";
+import { countLabel } from "@/lib/format";
 import { app } from "@/lib/host";
+import { useListing } from "@/lib/images";
 import { openKeyDialog } from "@/lib/key";
 import { useMethods } from "@/lib/methods";
+import { signIn, useElevenLabs } from "@/lib/providers";
 import { resetLayout, updateSettings, useSettings } from "@/lib/settings";
+import { timeOfDay } from "@/lib/time";
 import {
   addAgentProvider,
   lookForUpdate,
@@ -39,6 +44,10 @@ import {
   useWindowsApp,
 } from "@/lib/windowsApp";
 
+const day = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+});
 // A host that serves no version still gets the app's name there.
 const VERSION_LABEL = VERSION ? `v${VERSION}` : APP_NAME;
 const ROW =
@@ -217,6 +226,76 @@ function Agents({ windowsApp }: { windowsApp: WindowsApp | null }) {
   );
 }
 
+/**
+ * Whether the person is signed in to ElevenLabs, through any agent, and the way in, then the account's credits, as they
+ * were before the last image, and the workspace's flow.
+ */
+function ElevenLabs() {
+  const { signedIn, signingIn, error } = useElevenLabs(true);
+  const listing = useListing();
+  const credits = listing?.credits;
+  const flow = listing?.flow;
+  return (
+    <Section label="ElevenLabs">
+      <div className="flex min-h-6 items-center gap-2">
+        <span className="min-w-0 flex-1 text-caption text-ink-muted">
+          {signedIn === null
+            ? "Checking..."
+            : signedIn
+              ? "Signed in"
+              : "Not signed in"}
+        </span>
+        {signedIn === false && (
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={signingIn}
+            onClick={() => void signIn()}
+          >
+            {signingIn ? "Signing in" : "Sign in"}
+          </Button>
+        )}
+      </div>
+      {error && <Notice className="mt-1">{error}</Notice>}
+      {credits ? (
+        <div className="mt-1">
+          <p>
+            <span className="mono-value">
+              {countLabel(credits.used)} of {countLabel(credits.limit)}
+            </span>{" "}
+            credits used
+          </p>
+          <p className="mt-0.5 text-caption text-ink-muted">
+            {credits.resets &&
+              `They start over on ${day.format(Date.parse(credits.resets))}. `}
+            As they were at {timeOfDay(credits.read)}, before the last image.
+            ElevenLabs counts a few minutes behind.
+          </p>
+        </div>
+      ) : (
+        listing && (
+          <p className="mt-1 text-caption text-ink-muted">
+            Credits show after the next ElevenLabs image.
+          </p>
+        )
+      )}
+      {flow && (
+        <div className="mt-1.5 flex items-center justify-between gap-2">
+          <span title={flow.name} className="min-w-0 truncate">
+            {flow.name}
+          </span>
+          <ElevenLabsLink
+            url={flow.url}
+            variant="secondary"
+            size="sm"
+            className="shrink-0"
+          />
+        </div>
+      )}
+    </Section>
+  );
+}
+
 /** What the Windows app keeps, since it is about how the app starts, and its Agent Skill. */
 function ThisComputer({
   windowsApp,
@@ -381,7 +460,7 @@ export function SettingsMenu({
         </Tooltip>
         <PopoverContent
           label="Settings"
-          className="max-h-(--available-height) w-75 overflow-y-auto"
+          className="max-h-(--available-height) w-84 overflow-y-auto"
         >
           <Section label="Theme">
             <Segmented
@@ -400,6 +479,7 @@ export function SettingsMenu({
             />
           </Section>
           <Agents windowsApp={windowsApp} />
+          <ElevenLabs />
           {windowsApp && (
             <ThisComputer
               windowsApp={windowsApp}

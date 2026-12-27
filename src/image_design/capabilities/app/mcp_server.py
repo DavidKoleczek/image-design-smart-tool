@@ -78,6 +78,7 @@ from image_design.capabilities.app.tools import (
     FORGET_WORKSPACE,
     FRAME_THUMBNAIL,
     GENERATE_CHATGPT,
+    GENERATE_ELEVENLABS,
     GENERATE_OPENAI,
     IMAGE_FILE,
     IMAGE_FRAME,
@@ -91,6 +92,7 @@ from image_design.capabilities.app.tools import (
     KEEP_REFERENCE,
     LIST_AGENT_PROVIDERS,
     LIST_FOLDER,
+    LIST_IMAGE_PROVIDERS,
     LIST_IMAGES,
     LIST_METHODS,
     LIST_SKILL_AGENTS,
@@ -100,6 +102,7 @@ from image_design.capabilities.app.tools import (
     OPEN_FOLDER,
     OPEN_WORKSPACE,
     PREVIEW_CHATGPT,
+    PREVIEW_ELEVENLABS,
     PREVIEW_OPENAI,
     READ_ACTIVITY,
     READ_CONFIG,
@@ -120,6 +123,7 @@ from image_design.capabilities.app.tools import (
     SAVE_STATE,
     SHOW_IMAGE,
     SHOW_IN_FILE_MANAGER,
+    SIGN_IN_ELEVENLABS,
     STEER_IMAGE,
     STEER_SVG,
     UPDATE_CONFIG,
@@ -149,7 +153,9 @@ from image_design.schemas import (
     ImageImports,
     ImageListing,
     ImageMethods,
+    ImageModelChoice,
     ImageMove,
+    ImageProviders,
     ImageRelinking,
     ImageRequestPreview,
     ImageSummary,
@@ -187,10 +193,12 @@ REQUEST_TOOLS = {
     for tool in (
         GENERATE_OPENAI,
         GENERATE_CHATGPT,
+        GENERATE_ELEVENLABS,
         DRAW_SVG,
         DESIGN_IMAGE,
         PREVIEW_OPENAI,
         PREVIEW_CHATGPT,
+        PREVIEW_ELEVENLABS,
         STEER_SVG,
         STEER_IMAGE,
     )
@@ -252,8 +260,10 @@ class AppServer:
         list_image_methods: Callable[[], ImageMethods],
         generate_openai_image: Callable[..., Awaitable[ImageRun]],
         generate_chatgpt_image: Callable[..., Awaitable[ImageRun]],
+        generate_elevenlabs_image: Callable[..., Awaitable[ImageRun]],
         preview_openai_image_request: Callable[..., ImageRequestPreview],
         preview_chatgpt_image_request: Callable[..., ImageRequestPreview],
+        preview_elevenlabs_image_request: Callable[..., ImageRequestPreview],
         draw_svg_image: Callable[..., Awaitable[ImageRun]],
         steer_svg_image: Callable[..., None],
         design_image: Callable[..., Awaitable[ImageRun]],
@@ -269,7 +279,9 @@ class AppServer:
         clear_openai_api_key: Callable[[], None],
         ask_secret: Callable[[str, str], str | None],
         read_config: Callable[[], ImageDesignConfig],
-        update_config: Callable[[list[str] | None], ImageDesignConfig],
+        update_config: Callable[[list[ImageModelChoice | str] | None], ImageDesignConfig],
+        list_image_providers: Callable[[], ImageProviders],
+        sign_in_elevenlabs: Callable[[], None],
         list_agent_providers: Callable[[], AgentProviders],
         settings_path: Path,
         workspaces_path: Path,
@@ -296,6 +308,7 @@ class AppServer:
         self._generate = {
             GENERATE_OPENAI.name: generate_openai_image,
             GENERATE_CHATGPT.name: generate_chatgpt_image,
+            GENERATE_ELEVENLABS.name: generate_elevenlabs_image,
             DRAW_SVG.name: draw_svg_image,
             DESIGN_IMAGE.name: design_image,
         }
@@ -303,6 +316,7 @@ class AppServer:
         self._preview = {
             PREVIEW_OPENAI.name: preview_openai_image_request,
             PREVIEW_CHATGPT.name: preview_chatgpt_image_request,
+            PREVIEW_ELEVENLABS.name: preview_elevenlabs_image_request,
         }
         self._export_svg_image = export_svg_image
         self._cancel_image = cancel_image
@@ -316,6 +330,8 @@ class AppServer:
         self._ask_secret = ask_secret
         self._read_config = read_config
         self._update_config = update_config
+        self._list_image_providers = list_image_providers
+        self._sign_in_elevenlabs = sign_in_elevenlabs
         self._list_agent_providers = list_agent_providers
         # Where the Windows app that started this server listens, which only it knows; None when another started it.
         self._windows_app = windows_app
@@ -811,6 +827,11 @@ class AppServer:
             await asyncio.to_thread(folder.mkdir, parents=True, exist_ok=True)
             await asyncio.to_thread(self._show_in_file_manager, folder)
             return _structured({"opened": str(folder)})
+        if name in (LIST_IMAGE_PROVIDERS.name, SIGN_IN_ELEVENLABS.name):
+            if name == SIGN_IN_ELEVENLABS.name:
+                await self._in_dialog(self._sign_in_elevenlabs)
+            image_providers = await asyncio.to_thread(self._list_image_providers)
+            return _structured(image_providers.model_dump(mode="json"))
         if name == LIST_AGENT_PROVIDERS.name:
             providers = await asyncio.to_thread(self._list_agent_providers)
             return _structured(providers.model_dump(mode="json"))

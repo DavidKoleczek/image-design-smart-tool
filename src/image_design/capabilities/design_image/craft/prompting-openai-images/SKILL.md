@@ -1,13 +1,9 @@
 ---
 name: prompting-openai-images
 description: >-
-  How to prompt OpenAI's image models through `image-design generate-openai-image`: what the prompt says, how much to
-  add, what each image sent is for, and the flags that change the result, with OpenAI's full guides for more. Load
-  before writing a call with generate-openai-image.
+  How to prompt OpenAI's image models through `image-design generate-openai-image`, or through ElevenLabs with
+  `image-design generate-elevenlabs-image`. Load before writing a call for gpt-image models.
 ---
-
-The image model sees only the call: its prompt, the images it sends, and its flags. It never sees the conversation,
-earlier prompts, or images you did not pass, so the prompt carries everything that matters.
 
 ## Write the prompt
 
@@ -50,6 +46,13 @@ Say in the prompt what each image is for and how they combine: "place the cat fr
 reference lends more than the property named, so a screenshot sent for its shading also lends its shapes. Leave out a
 reference whose other qualities are unwanted and put the quality in words, or say what not to take from it. Write
 image 2, never "the two images" or "as before".
+
+## Through ElevenLabs
+
+`generate-elevenlabs-image` has the same models with fewer flags: `--quality`, `--size`, and `--background` work as
+below, and there is no `--complexity`, `--mask`, `--compression`, or `--previews`. `--aspect-ratio` and `--resolution`
+can stand in for `--size`. Marks go on a copy of the image, sent as image 2, so with marks the references start at image
+3.
 
 ## Flags that change the result
 

@@ -4,7 +4,8 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from image_design.schemas import CHATGPT_IMAGE_MODEL, OPENAI_IMAGE_MODELS, ImageDesignConfig, ImageDesignError
+from image_design.schemas import ImageDesignConfig, ImageDesignError, ImageModelChoice
+from image_design.shared.images import image_models
 from image_design.shared.images.store import write_atomically
 from image_design.shared.state import config_directory
 
@@ -39,19 +40,20 @@ def read_config(path: Path) -> ImageDesignConfig:
         ) from None
 
 
-def update_config(path: Path, design_image_models: list[str] | None) -> ImageDesignConfig:
+def update_config(path: Path, design_image_models: list[ImageModelChoice | str] | None) -> ImageDesignConfig:
     """Change what is given in the config at `path`, keep the rest as it is, and return it as kept."""
     config = read_config(path)
     if design_image_models is not None:
-        offered = [model.id for model in OPENAI_IMAGE_MODELS] + [CHATGPT_IMAGE_MODEL]
-        unknown = [model for model in design_image_models if model not in offered]
+        offered = image_models.offered()
+        chosen = [ImageModelChoice.model_validate(each) for each in design_image_models]
+        unknown = [str(choice) for choice in chosen if choice not in offered]
         if unknown:
             raise ImageDesignError(
-                f"{', '.join(repr(model) for model in unknown)} is not an image model design-image can be given. Name "
-                f"some of: {', '.join(offered)}.",
+                f"{', '.join(repr(choice) for choice in unknown)} is not an image model design-image can be given. "
+                f"Name some of: {', '.join(str(choice) for choice in offered)}.",
                 "bad-config",
             )
-        config.design_image_models = list(dict.fromkeys(design_image_models))
+        config.design_image_models = list(dict.fromkeys(chosen))
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         write_atomically(path, config.model_dump_json(indent=2))

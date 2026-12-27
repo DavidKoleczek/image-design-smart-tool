@@ -25,8 +25,9 @@ Repository = "https://github.com/DavidKoleczek/image-design-smart-tool"
 image-design = "image_design.cli:main"
 
 [project.optional-dependencies]
-codex = ["openai-codex>=0.177.0,<1.0.0"]
-claude = ["claude-agent-sdk>=0.2.201,<0.3.0"]
+# Exact, since calling an MCP server without an agent goes through what neither SDK documents.
+codex = ["openai-codex==0.179.0"]
+claude = ["claude-agent-sdk==0.2.201"]
 openai = ["keyring>=25.7.0,<26.0.0", "openai>=3.46.0,<4.0.0"]
 all = ["image-design[codex,claude,openai]"]
 
@@ -108,9 +109,10 @@ testpaths = ["tests"]
 pythonpath = ["tests"]
 # In parallel. More workers than the most here are no faster, since each takes a while to start.
 # A slow test gets a marker registered here, and that marker goes in `-m "not (...)"`, so it runs only when named.
-addopts = '--import-mode=importlib -n auto --maxprocesses 8 -m "not (mcp_process or detached or uv)"'
+addopts = '--import-mode=importlib -n auto --maxprocesses 8 -m "not (mcp_process or detached or uv or powershell)"'
 markers = [
     "mcp_process: starts `image-design mcp` as a process. Run after changing adapters/mcp.py, the mcp command in cli.py, or open_app and what a client sees in capabilities/app/.",
     "detached: starts a run in a process of its own. Run after changing shared/images/detach.py or launch.py, DetachedRun in shared/images/runs.py, a capability's background.py, cancel_image, or delete_image.",
     "uv: runs a drawing's image.py with uv. Run after changing capabilities/svg_image/build.py.",
+    "powershell: runs the agent's command from PowerShell. Run after changing command_directory or command_environment in capabilities/design_image/tooling.py.",
 ]

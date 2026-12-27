@@ -594,8 +594,16 @@ def test_the_methods_say_what_each_takes_and_what_is_left_to_set_up(monkeypatch:
     assert ready.svg.default.reasoning_effort == "high"
     assert not missing.design.ready
     assert "none is installed" in (missing.design.problem or "")
-    assert ready.design.default_image_model == "gpt-image-2.6-sunburst"
-    assert ready.design.image_models == ["gpt-image-2.6-sunburst", "gpt-image-2.6-flare", "chatgpt"]
+    assert str(ready.design.default_image_model) == "openai/gpt-image-2.6-sunburst"
+    assert [str(choice) for choice in ready.design.image_models] == [
+        "openai/gpt-image-2.6-sunburst",
+        "openai/gpt-image-2.6-flare",
+        "chatgpt",
+        "elevenlabs/gpt-image-2.6-sunburst",
+        "elevenlabs/gpt-image-2.6-flare",
+        "elevenlabs/gemini-nano-banana-3",
+        "elevenlabs/muse-image-2",
+    ]
 
 
 def test_the_agent_is_not_ready_without_a_method_to_make_its_images(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -603,18 +611,18 @@ def test_the_agent_is_not_ready_without_a_method_to_make_its_images(monkeypatch:
     methods = lib.list_image_methods()
     unset = {"ready": False, "problem": "Set it up."}
 
-    design = design_method.describe(
-        methods.openai.model_copy(update=unset), methods.chatgpt.model_copy(update=unset), []
-    )
-    only_chatgpt = design_method.describe(methods.openai.model_copy(update=unset), methods.chatgpt, [])
+    setups: design_method.ImageProviderSetups = {
+        "openai": methods.openai.model_copy(update=unset),
+        "chatgpt": methods.chatgpt.model_copy(update=unset),
+        "elevenlabs": methods.elevenlabs.model_copy(update=unset),
+    }
+
+    design = design_method.describe(setups, [])
+    only_chatgpt = design_method.describe({**setups, "chatgpt": methods.chatgpt}, [])
 
     assert not design.ready
-    assert "neither is set up" in (design.problem or "")
-    assert only_chatgpt.default_image_model == "chatgpt"
-    with pytest.raises(ImageDesignError, match=r"which is not set up\. Set it up\."):
-        design_method.image_model(
-            "gpt-image-2.6-flare", "cactus.png", methods.openai.model_copy(update=unset), methods.chatgpt, []
-        )
+    assert "none is set up" in (design.problem or "")
+    assert str(only_chatgpt.default_image_model) == "chatgpt"
 
 
 def test_the_cli_lists_views_moves_and_deletes_images(images_api: FakeImagesAPI) -> None:
@@ -653,6 +661,7 @@ def test_the_cli_lists_views_moves_and_deletes_images(images_api: FakeImagesAPI)
     assert "no image named" in str(missing.exception)
     assert methods.output.startswith("generate-openai-image: ready\n- Names end in: .png, .jpg, .webp, .gif\n")
     assert "\n\ndraw-svg-image: " in methods.output
+    assert "\n- muse-image-2: aspect_ratio auto, 21:9," in methods.output
     assert json.loads(methods_json.output)["chatgpt"]["max_images"] == 5
     assert elsewhere.output == f"There are no images in {Path('garden') / '.image-design'}.\n"
 

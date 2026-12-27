@@ -6,7 +6,7 @@ import { Notice } from "@/components/ui/notice";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import type { ImageRunStatus, ImageUsage } from "@/lib/api";
 import { effortLabel } from "@/lib/drawing";
-import { usageLabel } from "@/lib/format";
+import { creditsLabel, usageLabel } from "@/lib/format";
 import type { Call, Run } from "@/lib/thread";
 import { between, timeOfDay, useElapsed } from "@/lib/time";
 
@@ -54,6 +54,7 @@ export function RunResult({
   ended,
   error,
   usage,
+  credits,
 }: {
   status: Exclude<ImageRunStatus, "running">;
   started: string;
@@ -61,15 +62,24 @@ export function RunResult({
   ended: string | null;
   error: string | null;
   usage: ImageUsage | null;
+  /** What the images it made cost in ElevenLabs's credits; null when it made none there. */
+  credits: number | null;
 }) {
   const took = ended ? between(started, ended) : null;
   if (status === "done") {
-    const used = usageLabel(usage);
+    const used = [
+      usageLabel(usage),
+      credits === null ? null : creditsLabel(credits),
+    ].filter((each) => each !== null);
     return (
       <li className="flex shrink-0 flex-wrap items-center gap-1.5">
         <Icon name="check" />
         <span className="text-label">Done in {took}</span>
-        {used && <span className="mono-annotation text-ink-muted">{used}</span>}
+        {used.map((each) => (
+          <span key={each} className="mono-annotation text-ink-muted">
+            {each}
+          </span>
+        ))}
       </li>
     );
   }

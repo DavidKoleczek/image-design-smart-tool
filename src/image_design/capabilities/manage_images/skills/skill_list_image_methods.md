@@ -1,6 +1,6 @@
 `list-image-methods` lists the ways of making an image, whether each is set up on this machine, and what each
-takes. A method is set up when what it needs is installed and, for the OpenAI API, its key is set. Whether Codex or
-Claude is signed in is checked when a request is sent.
+takes. A method is set up when what it needs is installed and, for the OpenAI API, its key is set. Sign-ins are checked
+when a request is sent, and by `list-image-providers`.
 
 ```bash
 image-design list-image-methods
@@ -38,6 +38,13 @@ generate-chatgpt-image: ready
 - Reasoning effort: medium by default
 - At most 5 images sent
 
+generate-elevenlabs-image: ready
+- Names end in: .png, .gif
+- gpt-image-2.6-sunburst (default): aspect_ratio auto, 1:1, ...; resolution 1K, 2K, 4K; quality low, medium, high, xhigh, max; background transparent, opaque, auto; or an exact size; at most 10 images sent; a .gif of 2, 3, 4, 5, 6, 8, 9, 12, 16 frames of 20 to 2000 ms
+- gpt-image-2.6-flare: ...
+- gemini-nano-banana-3: ...
+- muse-image-2: aspect_ratio auto, 21:9, 16:9, 3:2, 4:3, 5:4, 1:1, 4:5, 3:4, 2:3, 9:16; at most 10 images sent
+
 draw-svg-image: ready
 - Names end in: .svg
 - Agent: --agent-provider codex --model gpt-6.3-astra --reasoning-effort high by default; `image-design list-intelligence-models` lists the others
@@ -47,6 +54,6 @@ draw-svg-image: ready
 design-image: ready
 - Names end in: .png, .jpg, .webp, .gif
 - Agent: --agent-provider codex --model gpt-6.3-astra --reasoning-effort high by default; `image-design list-intelligence-models` lists the others
-- Image model: --image-model gpt-image-2.6-sunburst by default, or another of generate-openai-image's models, or chatgpt for generate-chatgpt-image
-- Image models, the first set up picked when none is: gpt-image-2.6-sunburst, gpt-image-2.6-flare, chatgpt; `image-design config` changes the order
+- Image model: --image-provider openai --image-model gpt-image-2.6-sunburst by default
+- Image models, the first set up picked when none is: openai/gpt-image-2.6-sunburst, openai/gpt-image-2.6-flare, chatgpt, elevenlabs/gpt-image-2.6-sunburst, ...; `image-design config` changes the order
 ```

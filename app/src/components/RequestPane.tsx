@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 
 import { DrawPane } from "@/components/DrawPane";
-import { ImageModelSelect } from "@/components/ImageModelPicker";
+import { ElevenLabsSignIn } from "@/components/ElevenLabsSignIn";
+import { ImageModelRows } from "@/components/ImageModelPicker";
 import { ImagePane } from "@/components/ImagePane";
 import { NewImageName } from "@/components/NewImageName";
 import { PromptPicker } from "@/components/PromptPicker";
@@ -43,6 +44,7 @@ import { describe, describeEnding } from "@/lib/errors";
 import { dimensions } from "@/lib/format";
 import { sentMark } from "@/lib/marks";
 import { useMethods } from "@/lib/methods";
+import { AUTO } from "@/lib/models";
 import { earlierPrompts } from "@/lib/prompts";
 import {
   addFiles,
@@ -53,7 +55,6 @@ import {
   useReferences,
 } from "@/lib/references";
 import {
-  CHATGPT_LABEL,
   folderIn,
   FRAME_SIZES,
   freeName,
@@ -62,6 +63,7 @@ import {
   makesNew,
   modelLabel,
   nameFrom,
+  nearestFrames,
   pickedModel,
   problemOf,
   qualityLabel,
@@ -72,7 +74,7 @@ import {
   SIZES,
   sourcePicture,
   stem,
-  stillFormats,
+  STILL_FORMATS,
   typedName,
   type Kind,
   type Resolved,
@@ -88,12 +90,11 @@ import { useElapsed } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { Shown } from "@/lib/viewed";
 
-const BY_CHATGPT = "Chosen by ChatGPT";
 const KEEPS_FORMAT = "An edit keeps the image's format";
 const NO_TRANSPARENCY = "JPEG has no transparency";
 const AS_GIF = "An animation is saved as a GIF";
 const OPAQUE_ANIMATION = "An animation has no transparent background";
-const AUTO = "auto";
+const BY_SIZE = "Set by the size";
 
 const QUALITIES: Record<string, string> = { xhigh: "Extra high" };
 const FORMATS: Record<string, string> = {
@@ -202,20 +203,22 @@ function TargetBlock({
           />
         )}
       </div>
-      <FormRow label="Model">
-        <ImageModelSelect
-          value={resolved.model}
-          onChange={(model) => update({ model })}
-          methods={methods}
-        />
-      </FormRow>
+      <ImageModelRows
+        value={resolved.model}
+        onProvider={(provider) => update({ provider })}
+        onModel={(model) =>
+          update({ provider: resolved.model.provider, model })
+        }
+        methods={methods}
+      />
+      <ElevenLabsSignIn wanted={resolved.model.provider === "elevenlabs"} />
     </div>
   );
 }
 
 /**
- * What the image comes out as. An option the picked model, the image's format, or an animation does not take is
- * greyed out.
+ * What the image comes out as. Only what the picked model takes shows, and an option the image's format or an animation
+ * does not take is greyed out.
  */
 function Output({
   options,
@@ -232,8 +235,20 @@ function Output({
   onKind: (kind: Kind) => void;
 }) {
   const { advanced } = useSettings().settings;
-  const { openai, chatgpt } = methods;
-  const byChatGPT = resolved.method === "chatgpt" ? BY_CHATGPT : undefined;
+  const { chatgpt } = methods;
+  const { takes, model } = resolved;
+  const formats = STILL_FORMATS.filter((format) =>
+    takes.formats.includes(format),
+  );
+  const backgrounds = BACKGROUNDS.filter(
+    (background) =>
+      background === AUTO || takes.settings.background?.includes(background),
+  );
+  const { complexity: complexities, quality: qualities } = takes.settings;
+  const more =
+    complexities !== undefined ||
+    takes.compression ||
+    model.provider === "chatgpt";
   const source = target.image ? target.shown : null;
   const animated = resolved.kind === "animation";
   const sizes = animated ? FRAME_SIZES : SIZES;
@@ -241,93 +256,158 @@ function Output({
   // An animation being edited keeps its own length until another is set, so that is what the fields start on.
   const kept = animated && source !== null && source.frames > 1;
   const durations = useDurations(source?.picture ?? null, kept);
-  const within = (value: number, [low, high]: [number, number]) =>
-    Math.min(high, Math.max(low, value));
+  const [shortest, longest] = takes.frameMs;
   const frames =
     resolved.frames ??
-    within(kept ? source.frames : options.frames, openai.frames);
+    (animated
+      ? nearestFrames(kept ? source.frames : options.frames, takes.frames)
+      : 0);
   const frameMs =
     resolved.frameMs ??
-    within(durations?.[0] ?? options.frame_ms, openai.frame_ms);
+    Math.min(longest, Math.max(shortest, durations?.[0] ?? options.frame_ms));
+  const setFrames = (frames: number) =>
+    target.image
+      ? updateDraft(target.image.name, { frames })
+      : update({ frames });
+  const [fewest, most] = [takes.frames[0], takes.frames.at(-1) ?? 0];
+  // An animation at ElevenLabs is sized by its shape alone.
+  const sized = takes.size && !(animated && model.provider === "elevenlabs");
+  const shape = (change: { aspectRatio?: string; resolution?: string }) => {
+    const picked = (value: string) => (value === AUTO ? null : value);
+    if (target.image) {
+      updateDraft(target.image.name, {
+        ...(change.aspectRatio
+          ? { aspectRatio: picked(change.aspectRatio) }
+          : {}),
+        ...(change.resolution ? { resolution: picked(change.resolution) } : {}),
+      });
+    } else {
+      update({
+        ...(change.aspectRatio
+          ? { aspect_ratio: picked(change.aspectRatio) }
+          : {}),
+        ...(change.resolution ? { resolution: picked(change.resolution) } : {}),
+      });
+    }
+  };
+  const bySize = resolved.size ? BY_SIZE : undefined;
+  const asSource = target.image ? "Match source" : "Auto";
   const codexModel = chatgpt.models.find(
     (model) => model.id === resolved.codexModel,
   );
   return (
     <div className="flex flex-col gap-2">
-      <FormRow label="Type">
-        <Segmented<Kind>
-          label="Type"
-          size="sm"
-          full
-          className="flex-1"
-          value={resolved.kind}
-          onChange={onKind}
-          options={[
-            { value: "image", label: "Image" },
-            {
-              value: "animation",
-              label: "Animation",
-              disabled:
-                byChatGPT && `${CHATGPT_LABEL} does not make animations`,
-            },
-          ]}
-        />
-      </FormRow>
-      <FormRow label={animated ? "Frame size" : "Size"} off={byChatGPT}>
-        <Select
-          label={animated ? "Frame size" : "Size"}
-          value={size}
-          disabled={byChatGPT !== undefined}
-          onChange={(picked) => {
-            const size =
-              sizes.find((each) => each.size.join("x") === picked)?.size ??
-              null;
-            if (target.image) {
-              updateDraft(target.image.name, { size });
-            } else {
-              update(animated ? { frame_size: size } : { size });
-            }
-          }}
-          items={[
-            {
-              value: AUTO,
-              label: target.image ? "Match source" : "Auto",
-              aside:
-                source && source.width !== null && source.height !== null
-                  ? dimensions(source.width, source.height)
-                  : undefined,
-            },
-            ...sizes.map((each) => ({
-              value: each.size.join("x"),
-              label: each.label,
-              aside: dimensions(...each.size),
-            })),
-          ]}
-        />
-      </FormRow>
+      {takes.frames.length > 0 && (
+        <FormRow label="Type">
+          <Segmented<Kind>
+            label="Type"
+            size="sm"
+            full
+            className="flex-1"
+            value={resolved.kind}
+            onChange={onKind}
+            options={[
+              { value: "image", label: "Image" },
+              { value: "animation", label: "Animation" },
+            ]}
+          />
+        </FormRow>
+      )}
+      {sized && (
+        <FormRow label={animated ? "Frame size" : "Size"}>
+          <Select
+            label={animated ? "Frame size" : "Size"}
+            value={size}
+            onChange={(picked) => {
+              const size =
+                sizes.find((each) => each.size.join("x") === picked)?.size ??
+                null;
+              if (target.image) {
+                updateDraft(target.image.name, { size });
+              } else {
+                update(animated ? { frame_size: size } : { size });
+              }
+            }}
+            items={[
+              {
+                value: AUTO,
+                label: asSource,
+                aside:
+                  source && source.width !== null && source.height !== null
+                    ? dimensions(source.width, source.height)
+                    : undefined,
+              },
+              ...sizes.map((each) => ({
+                value: each.size.join("x"),
+                label: each.label,
+                aside: dimensions(...each.size),
+              })),
+            ]}
+          />
+        </FormRow>
+      )}
+      {takes.settings.aspect_ratio && (
+        <FormRow label="Aspect ratio" off={bySize}>
+          <Select
+            label="Aspect ratio"
+            value={resolved.aspectRatio ?? AUTO}
+            disabled={bySize !== undefined}
+            onChange={(aspectRatio) => shape({ aspectRatio })}
+            items={takes.settings.aspect_ratio.map((ratio) => ({
+              value: ratio,
+              label: ratio === AUTO ? asSource : ratio,
+            }))}
+          />
+        </FormRow>
+      )}
+      {takes.settings.resolution && !animated && (
+        <FormRow label="Resolution" off={bySize}>
+          <Select
+            label="Resolution"
+            value={resolved.resolution ?? AUTO}
+            disabled={bySize !== undefined}
+            onChange={(resolution) => shape({ resolution })}
+            items={[
+              { value: AUTO, label: asSource },
+              ...takes.settings.resolution.map((resolution) => ({
+                value: resolution,
+                label: resolution,
+              })),
+            ]}
+          />
+        </FormRow>
+      )}
       {animated && (
         <>
           <FormRow label="Frames">
-            <ValueField
-              label="Count"
-              className="flex-1"
-              value={frames}
-              min={openai.frames[0]}
-              max={openai.frames[1]}
-              onChange={(frames) =>
-                target.image
-                  ? updateDraft(target.image.name, { frames })
-                  : update({ frames })
-              }
-            />
+            {most - fewest + 1 === takes.frames.length ? (
+              <ValueField
+                label="Count"
+                className="flex-1"
+                value={frames}
+                min={fewest}
+                max={most}
+                onChange={setFrames}
+              />
+            ) : (
+              <Select
+                label="Frames"
+                value={String(frames)}
+                onChange={(picked) => setFrames(Number(picked))}
+                items={takes.frames.map((count) => ({
+                  value: String(count),
+                  label: String(count),
+                }))}
+              />
+            )}
           </FormRow>
           <FormRow label="Frame time">
             <ValueField
               label="Each"
               className="flex-1"
               value={frameMs}
-              min={openai.frame_ms[0]}
-              max={openai.frame_ms[1]}
+              min={shortest}
+              max={longest}
               step={10}
               unit="ms"
               onChange={(frameMs) =>
@@ -339,137 +419,160 @@ function Output({
           </FormRow>
         </>
       )}
-      <FormRow label="Quality" off={byChatGPT}>
-        <Select
-          label="Quality"
-          value={options.quality}
-          disabled={byChatGPT !== undefined}
-          onChange={(quality) => update({ quality })}
-          items={openai.qualities.map((quality) => ({
-            value: quality,
-            label: qualityLabel(quality),
-          }))}
-        />
-      </FormRow>
-      <FormRow label="Format">
-        <Segmented
-          label="Format"
-          size="sm"
-          full
-          className="flex-1"
-          value={resolved.format in FORMATS ? resolved.format : null}
-          onChange={(format) => update({ format })}
-          options={stillFormats(methods).map((format) => ({
-            value: format,
-            label: FORMATS[format] ?? format.slice(1).toUpperCase(),
-            disabled: animated
-              ? AS_GIF
-              : target.image
-                ? KEEPS_FORMAT
-                : (byChatGPT ??
-                  (format === ".jpg" && options.background === "transparent"
+      {qualities && (
+        <FormRow label="Quality">
+          <Select
+            label="Quality"
+            value={resolved.quality}
+            onChange={(quality) => update({ quality })}
+            items={[
+              { value: AUTO, label: qualityLabel(AUTO) },
+              ...qualities
+                .filter((quality) => quality !== AUTO)
+                .map((quality) => ({
+                  value: quality,
+                  label: qualityLabel(quality),
+                })),
+            ]}
+          />
+        </FormRow>
+      )}
+      {formats.length > 1 && (
+        <FormRow label="Format">
+          <Segmented
+            label="Format"
+            size="sm"
+            full
+            className="flex-1"
+            value={resolved.format in FORMATS ? resolved.format : null}
+            onChange={(format) => update({ format })}
+            options={formats.map((format) => ({
+              value: format,
+              label: FORMATS[format] ?? format.slice(1).toUpperCase(),
+              disabled: animated
+                ? AS_GIF
+                : target.image
+                  ? KEEPS_FORMAT
+                  : format === ".jpg" && options.background === "transparent"
                     ? NO_TRANSPARENCY
-                    : undefined)),
-          }))}
-        />
-      </FormRow>
-      <FormRow label="Background">
-        <Segmented
-          label="Background"
-          size="sm"
-          full
-          className="flex-1"
-          value={
-            byChatGPT && resolved.background !== "transparent"
-              ? AUTO
-              : resolved.background
-          }
-          onChange={(background) =>
-            update({
-              background,
-              // A new image asked to be transparent moves to a format that can be.
-              ...(background === "transparent" &&
-              !target.image &&
-              options.format === ".jpg"
-                ? { format: ".png" }
-                : {}),
-            })
-          }
-          options={BACKGROUNDS.filter((background) =>
-            openai.backgrounds.includes(background),
-          ).map((background) => ({
-            value: background,
-            label: titled(background),
-            disabled:
-              background === "opaque"
-                ? byChatGPT
-                : background === "transparent" && animated
+                    : undefined,
+            }))}
+          />
+        </FormRow>
+      )}
+      {backgrounds.length > 1 && (
+        <FormRow label="Background">
+          <Segmented
+            label="Background"
+            size="sm"
+            full
+            className="flex-1"
+            value={resolved.background}
+            onChange={(background) =>
+              update({
+                background,
+                // A new image asked to be transparent moves to a format that can be.
+                ...(background === "transparent" &&
+                !target.image &&
+                options.format === ".jpg"
+                  ? { format: ".png" }
+                  : {}),
+              })
+            }
+            options={backgrounds.map((background) => ({
+              value: background,
+              label: titled(background),
+              disabled:
+                background === "transparent" && animated
                   ? OPAQUE_ANIMATION
                   : background === "transparent" &&
                       target.image &&
                       !resolved.transparency
                     ? NO_TRANSPARENCY
                     : undefined,
-          }))}
-        />
-      </FormRow>
-      <button
-        type="button"
-        aria-expanded={advanced}
-        onClick={() =>
-          updateSettings((current) => ({
-            ...current,
-            advanced: !current.advanced,
-          }))
-        }
-        className="-ml-1 flex h-6 cursor-default items-center gap-1 self-start rounded-sm pr-1.5 pl-0.5 text-label text-ink-muted hover:bg-hover hover:text-ink focus-visible:focus-ring focus-visible:outline-none"
-      >
-        <Icon
-          name="chevron"
-          className={cn("transition-transform", !advanced && "-rotate-90")}
-        />
-        Advanced
-      </button>
-      {advanced && (
-        <>
-          <FormRow label="Complexity" off={byChatGPT}>
-            <Segmented
-              label="Complexity"
-              size="sm"
-              full
-              className="flex-1"
-              value={options.complexity ?? AUTO}
-              onChange={(complexity) =>
-                update({ complexity: complexity === AUTO ? null : complexity })
-              }
-              options={[AUTO, ...openai.complexities].map((complexity) => ({
-                value: complexity,
-                label: titled(complexity),
-                disabled: byChatGPT,
-              }))}
-            />
-          </FormRow>
-          <FormRow
-            label="Compression"
-            off={
-              byChatGPT ??
-              (resolved.compression === null ? "For a JPEG or WebP" : undefined)
+            }))}
+          />
+        </FormRow>
+      )}
+      {takes.settings.thinking_level && (
+        <FormRow label="Thinking">
+          <Segmented
+            label="Thinking"
+            size="sm"
+            full
+            className="flex-1"
+            value={resolved.thinkingLevel ?? AUTO}
+            onChange={(level) =>
+              update({ thinking_level: level === AUTO ? null : level })
             }
-          >
-            <ValueField
-              label="Level"
-              className="flex-1"
-              value={options.compression}
-              min={0}
-              max={100}
-              unit="%"
-              disabled={
-                resolved.compression === null || byChatGPT !== undefined
+            options={[AUTO, ...takes.settings.thinking_level].map((level) => ({
+              value: level,
+              label: titled(level),
+            }))}
+          />
+        </FormRow>
+      )}
+      {more && (
+        <button
+          type="button"
+          aria-expanded={advanced}
+          onClick={() =>
+            updateSettings((current) => ({
+              ...current,
+              advanced: !current.advanced,
+            }))
+          }
+          className="-ml-1 flex h-6 cursor-default items-center gap-1 self-start rounded-sm pr-1.5 pl-0.5 text-label text-ink-muted hover:bg-hover hover:text-ink focus-visible:focus-ring focus-visible:outline-none"
+        >
+          <Icon
+            name="chevron"
+            className={cn("transition-transform", !advanced && "-rotate-90")}
+          />
+          Advanced
+        </button>
+      )}
+      {more && advanced && (
+        <>
+          {complexities && (
+            <FormRow label="Complexity">
+              <Segmented
+                label="Complexity"
+                size="sm"
+                full
+                className="flex-1"
+                value={options.complexity ?? AUTO}
+                onChange={(complexity) =>
+                  update({
+                    complexity: complexity === AUTO ? null : complexity,
+                  })
+                }
+                options={[AUTO, ...complexities].map((complexity) => ({
+                  value: complexity,
+                  label: titled(complexity),
+                }))}
+              />
+            </FormRow>
+          )}
+          {takes.compression && (
+            <FormRow
+              label="Compression"
+              off={
+                resolved.compression === null ? "For a JPEG or WebP" : undefined
               }
-              onChange={(compression) => update({ compression })}
-            />
-          </FormRow>
-          {resolved.method === "chatgpt" && (
+            >
+              <ValueField
+                label="Level"
+                className="flex-1"
+                value={options.compression}
+                min={0}
+                max={100}
+                unit="%"
+                disabled={resolved.compression === null}
+                onChange={(compression) => update({ compression })}
+              />
+            </FormRow>
+          )}
+          {model.provider === "chatgpt" && (
             <>
               <FormRow label="Codex model">
                 <Select
@@ -623,8 +726,8 @@ function RequestForm({
     mask: { upload: string; url: string } | null;
   } | null>(null);
 
-  const model = pickedModel(options.model, methods);
-  const kind = kindOf(image, draft.kind, options, model);
+  const model = pickedModel(options, methods);
+  const kind = kindOf(image, draft.kind, options, model, methods);
   // A request that cannot change the image in view, or that makes another type of image, makes a new image from it,
   // which takes what a new image is picked.
   const crossing =
@@ -633,6 +736,8 @@ function RequestForm({
   const long = shown !== null && shown.frames > 1;
   const resolved = resolve(options, methods, crossing ? null : image, kind, {
     size: draft.size,
+    aspectRatio: draft.aspectRatio,
+    resolution: draft.resolution,
     frames: draft.frames ?? (long ? null : options.frames),
     frameMs: draft.frameMs ?? (long ? null : options.frame_ms),
   });
@@ -664,15 +769,10 @@ function RequestForm({
   // Only the guide of the mode the canvas is in goes out, since a request takes marks or a mask and not both.
   const marks = image && mode === "markup" ? guides.marks : [];
   const masked = image !== null && mode === "mask" && guides.painted > 0;
-  const room = referenceRoom(
-    resolved,
-    methods,
-    sendsSource(target),
-    marks.length > 0,
-  );
+  const room = referenceRoom(resolved, sendsSource(target), marks.length > 0);
   const full =
     references.length >= room
-      ? `${modelLabel(resolved, methods)} takes ${methods[resolved.method].max_images} images`
+      ? `${modelLabel(resolved, methods)} takes ${resolved.takes.maxImages} images`
       : null;
   const problem = problemOf(
     target,
@@ -872,7 +972,7 @@ function RequestForm({
           full={full}
           first={
             (sendsSource(target) ? 2 : 1) +
-            (resolved.method === "chatgpt" && marks.length > 0 ? 1 : 0)
+            (resolved.takes.marksOnCopy && marks.length > 0 ? 1 : 0)
           }
           listing={listing}
           source={image?.name ?? null}

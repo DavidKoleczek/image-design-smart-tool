@@ -1,13 +1,22 @@
 """The contract every agentic capability runs through, so the implementation is swappable."""
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import AbstractAsyncContextManager
 from importlib.util import find_spec
+import json
 import os
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 from image_design.core.skill import DISTRIBUTION, repository_url
-from image_design.intelligence.schemas import IMAGE_MEDIA_TYPES, AgentEvent, AgentRequest, AgentResult, Steering
+from image_design.intelligence.schemas import (
+    IMAGE_MEDIA_TYPES,
+    AgentEvent,
+    AgentRequest,
+    AgentResult,
+    McpServer,
+    Steering,
+)
 from image_design.schemas import (
     AGENT_PROVIDERS,
     INTELLIGENCE_MODELS,
@@ -24,6 +33,8 @@ SDK_MODULES: dict[AgentProvider, str] = {
     "codex": "openai_codex",
     "claude": "claude_agent_sdk",
 }
+# Calls a tool of an MCP server with its arguments, and returns what it answered.
+McpCall = Callable[[str, dict[str, Any]], Awaitable[dict[str, Any]]]
 
 
 class AgentRun(Protocol):
@@ -128,6 +139,79 @@ def agent_signed_in_with(agent_provider: AgentProvider) -> str:
             from image_design.intelligence import claude
 
             return claude.signed_in_with()
+
+
+def mcp_signed_in(agent_provider: AgentProvider, server: McpServer) -> bool:
+    """Whether the installed agent provider has a sign-in for the MCP server, asked of its runtime."""
+    match agent_provider:
+        case "codex":
+            from image_design.intelligence import codex
+
+            return codex.mcp_signed_in(server)
+        case "claude":
+            from image_design.intelligence import claude
+
+            return claude.mcp_signed_in(server)
+
+
+def mcp_connection(agent_provider: AgentProvider, server: McpServer) -> AbstractAsyncContextManager[McpCall]:
+    """The MCP server for code to call, connected with the installed agent provider's sign-in. No model runs.
+
+    Entering raises ImageDesignError when the runtime does not start or the server does not connect, and a call raises
+    it with reason `mcp-call-failed` when the tool fails.
+    """
+    match agent_provider:
+        case "codex":
+            from image_design.intelligence import codex
+
+            return codex.mcp_connection(server)
+        case "claude":
+            from image_design.intelligence import claude
+
+            return claude.mcp_connection(server)
+
+
+def mcp_answer(server: McpServer, tool: str, text: str, failed: bool) -> dict[str, Any]:
+    """What a tool called by code answered, from its text; raises with the tool's own words when it failed."""
+    try:
+        answer: object = json.loads(text)
+    except ValueError:
+        answer = None
+    said = answer.get("error") if isinstance(answer, dict) else None
+    # A tool can say it failed in an answer that is not marked as a failure.
+    if failed or not isinstance(answer, dict) or isinstance(said, str):
+        raise ImageDesignError(
+            f"{tool} of the MCP server {server.name} failed: {said or text.strip() or 'it gave no reason.'}",
+            "mcp-call-failed",
+        )
+    return answer
+
+
+def mcp_sign_in(agent_provider: AgentProvider, server: McpServer) -> str:
+    """The command a person runs once in a terminal to sign the agent provider in to the MCP server."""
+    return f"{DISTRIBUTION} sign-in-image-provider --image-provider {server.name} --agent-provider {agent_provider}"
+
+
+def sign_in_to_mcp(agent_provider: AgentProvider, server: McpServer) -> None:
+    """Have the installed agent provider's own runtime sign in to the MCP server, in this process's terminal and the
+    person's browser, and return once it has ended, signed in or not. The sign-in goes for every workspace."""
+    match agent_provider:
+        case "codex":
+            from image_design.intelligence import codex
+
+            codex.sign_in_to_mcp(server)
+        case "claude":
+            from image_design.intelligence import claude
+
+            claude.sign_in_to_mcp(server)
+
+
+def not_signed_in(agent_provider: AgentProvider, server: McpServer) -> ImageDesignError:
+    return ImageDesignError(
+        f"{agent_provider} is not signed in to the MCP server {server.name} at {server.url}. Sign in once in a "
+        f"terminal with `{mcp_sign_in(agent_provider, server)}`, which opens a browser, then try again.",
+        "mcp-not-signed-in",
+    )
 
 
 def select_intelligence(

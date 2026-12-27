@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { ElevenLabsLink } from "@/components/ElevenLabsLink";
 import { ExpandableThumb, ImageViewer } from "@/components/ImageViewer";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -63,14 +64,14 @@ export function CallCard({
   call: ImageCall;
   /** Whether the call is for the image whose conversation this is. */
   here: boolean;
-  /** What a model is called, by its id. */
-  label: (model: string) => string;
+  /** What the image model a call went to is called, and where it is. */
+  label: (call: ImageCall) => string;
   onOpen: () => void;
   /** Bring up the image a call for another image is for. */
   onOpenImage: () => void;
 }) {
   const images = numbered(call.images);
-  const used = call.state === "sent" ? usageLabel(call.usage) : null;
+  const used = usageLabel(call.usage);
   const [shown, setShown] = useState<string | null>(null);
   const draft = call.draft?.made ? call.draft : null;
   return (
@@ -94,7 +95,7 @@ export function CallCard({
           </span>
         )}
         <span className="min-w-0 truncate mono-annotation text-ink-muted">
-          {label(call.model)}
+          {label(call)}
         </span>
         <span className="flex-1" />
         <State call={call} />
@@ -184,7 +185,14 @@ export function CallCard({
             {name} <span className="text-ink">{value}</span>
           </span>
         ))}
-        {used && <span>{used}</span>}
+        {used && <span className="text-ink">{used}</span>}
+        {call.nodeUrl && (
+          <ElevenLabsLink
+            url={call.nodeUrl}
+            size="sm"
+            className="pointer-events-auto -mr-1 ml-auto"
+          />
+        )}
       </div>
       {call.error && !call.stopped && (
         <p className="pointer-events-none relative wrap-break-word text-danger">
