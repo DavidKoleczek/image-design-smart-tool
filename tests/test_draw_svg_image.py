@@ -11,7 +11,8 @@ import pytest
 from typer.testing import CliRunner
 
 from image_design import lib
-from image_design.capabilities.svg_image import build, prompting
+from image_design.capabilities.svg_image import build
+from image_design.capabilities.svg_image.agent_setup import prompting
 from image_design.cli import app
 from image_design.intelligence.schemas import AgentResult
 from image_design.schemas import ImageDesignError, ImageEvent, ImageResult, Mark, SvgBudgets
@@ -76,9 +77,12 @@ async def test_a_drawing_is_created_then_edited_with_marks_and_a_reference_each_
     agent: FakeDrawingAgent,
 ) -> None:
     created, events = await drawn(agent)
+    first_activity = lib.read_image_activity("sailboat.svg")
+    nothing_new = lib.read_image_activity("sailboat.svg", after=first_activity.cursor)
     Path("palette.svg").write_text(SWATCH, encoding="utf-8")
     agent.behavior = draws("#457b9d", finding=sailboat())
     edited, _ = await drawn(agent, prompt="Make the sail blue.", references=[Path("palette.svg")], marks=[SAIL])
+    since = lib.read_image_activity("sailboat.svg", after=first_activity.cursor)
 
     work = folder() / "work"
     creating, editing = agent.runs
@@ -120,6 +124,10 @@ async def test_a_drawing_is_created_then_edited_with_marks_and_a_reference_each_
     assert "#e63946" in created.path.read_text(encoding="utf-8")
     record = json.loads((folder() / "image.json").read_text(encoding="utf-8"))
     assert record["budgets"] == {"canvas": [512, 512]}
+    assert (first_activity.status, nothing_new.events, nothing_new.cursor) == ("done", [], first_activity.cursor)
+    assert [event.data["prompt"] for event in since.events if event.kind == "started"] == ["Make the sail blue."]
+    with pytest.raises(ImageDesignError, match="is not a cursor"):
+        lib.read_image_activity("sailboat.svg", after="elsewhere:12")
 
 
 async def test_budgets_are_told_the_agent_kept_on_an_edit_and_cleared_with_none(agent: FakeDrawingAgent) -> None:
@@ -324,23 +332,6 @@ async def test_check_lists_what_resvg_skips_and_export_renders_each_format(agent
         lib.export_svg_image("sailboat.svg", Path("exports/sailboat.gif"))
     with pytest.raises(ImageDesignError, match="is not an SVG"):
         lib.check_svg_image("cactus.png")
-
-
-async def test_activity_reads_each_run_s_events_and_then_only_what_came_since(agent: FakeDrawingAgent) -> None:
-    await drawn(agent)
-    activity = lib.read_image_activity("sailboat.svg")
-    nothing_new = lib.read_image_activity("sailboat.svg", after=activity.cursor)
-    await drawn(agent, prompt="Make the sail blue.")
-    since = lib.read_image_activity("sailboat.svg", after=activity.cursor)
-
-    assert activity.status == "done"
-    assert activity.events[0].kind == "started"
-    assert activity.events[-1].kind == "finished"
-    assert nothing_new.events == []
-    assert nothing_new.cursor == activity.cursor
-    assert [event.data["prompt"] for event in since.events if event.kind == "started"] == ["Make the sail blue."]
-    with pytest.raises(ImageDesignError, match="is not a cursor"):
-        lib.read_image_activity("sailboat.svg", after="elsewhere:12")
 
 
 def test_the_cli_draws_checks_exports_and_reads_activity(agent: FakeDrawingAgent) -> None:

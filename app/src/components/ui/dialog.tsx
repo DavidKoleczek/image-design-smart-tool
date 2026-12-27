@@ -10,8 +10,8 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import type { DialogSize } from "@/lib/api";
-import { keepDialogSize, useSettings } from "@/lib/settings";
+import type { DialogSize } from "@/api/types";
+import { keepDialogSize, useSettings } from "@/app/settings";
 import { cn } from "@/lib/utils";
 
 export const Dialog = DialogPrimitive.Root;

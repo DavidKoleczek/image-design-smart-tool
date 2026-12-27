@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-import type { AppSettings } from "@/lib/api";
+import type { AppSettings } from "@/api/types";
 
 export type Theme = "light" | "dark";
 

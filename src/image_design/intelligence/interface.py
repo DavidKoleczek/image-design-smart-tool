@@ -118,11 +118,11 @@ def resolve_intelligence(agent_provider: AgentProvider | None = None, model: str
     """
     match resolve_agent_provider(agent_provider):
         case "codex":
-            from image_design.intelligence.codex import CodexIntelligence
+            from image_design.intelligence.codex.run import CodexIntelligence
 
             return CodexIntelligence()
         case "claude":
-            from image_design.intelligence.claude import ClaudeIntelligence
+            from image_design.intelligence.claude.run import ClaudeIntelligence
 
             return ClaudeIntelligence()
 
@@ -132,11 +132,11 @@ def agent_signed_in_with(agent_provider: AgentProvider) -> str:
     what to configure when it is not, or why the runtime did not start."""
     match agent_provider:
         case "codex":
-            from image_design.intelligence import codex
+            from image_design.intelligence.codex import connections as codex
 
             return codex.signed_in_with()
         case "claude":
-            from image_design.intelligence import claude
+            from image_design.intelligence.claude import connections as claude
 
             return claude.signed_in_with()
 
@@ -145,11 +145,11 @@ def mcp_signed_in(agent_provider: AgentProvider, server: McpServer) -> bool:
     """Whether the installed agent provider has a sign-in for the MCP server, asked of its runtime."""
     match agent_provider:
         case "codex":
-            from image_design.intelligence import codex
+            from image_design.intelligence.codex import connections as codex
 
             return codex.mcp_signed_in(server)
         case "claude":
-            from image_design.intelligence import claude
+            from image_design.intelligence.claude import connections as claude
 
             return claude.mcp_signed_in(server)
 
@@ -162,11 +162,11 @@ def mcp_connection(agent_provider: AgentProvider, server: McpServer) -> Abstract
     """
     match agent_provider:
         case "codex":
-            from image_design.intelligence import codex
+            from image_design.intelligence.codex import connections as codex
 
             return codex.mcp_connection(server)
         case "claude":
-            from image_design.intelligence import claude
+            from image_design.intelligence.claude import connections as claude
 
             return claude.mcp_connection(server)
 
@@ -197,11 +197,11 @@ def sign_in_to_mcp(agent_provider: AgentProvider, server: McpServer) -> None:
     person's browser, and return once it has ended, signed in or not. The sign-in goes for every workspace."""
     match agent_provider:
         case "codex":
-            from image_design.intelligence import codex
+            from image_design.intelligence.codex import connections as codex
 
             codex.sign_in_to_mcp(server)
         case "claude":
-            from image_design.intelligence import claude
+            from image_design.intelligence.claude import connections as claude
 
             claude.sign_in_to_mcp(server)
 

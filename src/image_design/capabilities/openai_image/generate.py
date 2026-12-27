@@ -43,7 +43,7 @@ from image_design.shared.images.requests import (
 )
 from image_design.shared.images.requests import references as sent_references
 from image_design.shared.images.runs import DetachedRun, ImageRun, InProcessRun
-from image_design.shared.images.store import StoredImage, directories, image_name, new_run_id, resolve_workspace
+from image_design.shared.images.store import StoredImage, directories, image_name, new_run_id
 
 # What starts a detached run, given its request on stdin. Tests swap it for a command that fakes the API.
 BACKGROUND_COMMAND = [sys.executable, "-m", "image_design.capabilities.openai_image.background"]
@@ -137,18 +137,12 @@ async def generate_openai_image(
     )
     if not detach:
         return await start(request)
-    _require_arguments(request)
-    # Made absolute here, so the run's process works in the same workspace whatever directory it starts in.
-    workspace = resolve_workspace(request.workspace)
-    absolute = request.model_copy(
-        update={
-            "workspace": workspace,
-            "references": [path.resolve() for path in request.references],
-            "mask": request.mask.resolve() if request.mask else None,
-        }
+    return await detaching.detach_request(
+        BACKGROUND_COMMAND,
+        request,
+        DetachedRun,
+        validate=lambda: _require_arguments(request),
     )
-    root, data = directories(workspace)
-    return await detaching.detach(BACKGROUND_COMMAND, absolute, root, data, DetachedRun)
 
 
 def preview_openai_image_request(

@@ -62,7 +62,7 @@ target-version = "py313"
 extend-exclude = [
     "reference",
     "./app",
-    "src/image_design/capabilities/design_image/craft/prompting-openai-images/references",
+    "src/image_design/capabilities/design_image/agent_setup/skills/prompting-openai-images/references",
 ]
 
 [tool.ruff.lint]
@@ -114,5 +114,5 @@ markers = [
     "mcp_process: starts `image-design mcp` as a process. Run after changing adapters/mcp.py, the mcp command in cli.py, or open_app and what a client sees in capabilities/app/.",
     "detached: starts a run in a process of its own. Run after changing shared/images/detach.py or launch.py, DetachedRun in shared/images/runs.py, a capability's background.py, cancel_image, or delete_image.",
     "uv: runs a drawing's image.py with uv. Run after changing capabilities/svg_image/build.py.",
-    "powershell: runs the agent's command from PowerShell. Run after changing command_directory or command_environment in capabilities/design_image/tooling.py.",
+    "powershell: runs the agent's command from PowerShell. Run after changing command_directory or command_environment in capabilities/design_image/agent_setup/agent_request.py.",
 ]

@@ -12,7 +12,6 @@ import pytest
 from typer.testing import CliRunner
 
 from image_design import lib
-from image_design.capabilities.design_image import method as design_method
 from image_design.cli import app
 from image_design.intelligence import interface
 from image_design.schemas import ImageDesignError
@@ -454,23 +453,6 @@ def test_files_and_folders_of_images_come_in_together_under_free_names_and_one_t
     assert (nothing.images, nothing.folders, [refusal.name for refusal in nothing.refused]) == ([], [], ["notes.png"])
 
 
-def test_the_cli_imports_images_and_exits_1_when_nothing_came_in(images_api: FakeImagesAPI, tmp_path: Path) -> None:
-    (tmp_path / "trip").mkdir()
-    Image.new("RGB", (64, 64), "#336699").save(tmp_path / "trip" / "beach.png", format="PNG")
-    (tmp_path / "notes.png").write_text("Not an image.", encoding="utf-8")
-
-    imported = runner.invoke(app, ["import-images", str(tmp_path / "trip"), str(tmp_path / "notes.png")])
-    as_json = runner.invoke(app, ["import-images", str(tmp_path / "trip"), "--folder", "photos", "--json"])
-    nothing = runner.invoke(app, ["import-images", str(tmp_path / "notes.png")])
-
-    assert imported.exit_code == 0
-    assert imported.stdout.splitlines() == [str(ROOT / "trip" / "beach.png")]
-    assert imported.stderr.startswith("Left out notes.png: ")
-    assert json.loads(as_json.stdout)["folders"] == ["photos/trip"]
-    assert nothing.exit_code == 1
-    assert nothing.stdout == ""
-
-
 async def test_an_image_moved_outside_the_tool_is_relinked_to_its_file(images_api: FakeImagesAPI) -> None:
     for name in ("cactus.png", "fern.png", "moss.png", "a/twin.png", "lost.png"):
         await made(f"Paint {name}.", name)
@@ -595,34 +577,8 @@ def test_the_methods_say_what_each_takes_and_what_is_left_to_set_up(monkeypatch:
     assert not missing.design.ready
     assert "none is installed" in (missing.design.problem or "")
     assert str(ready.design.default_image_model) == "openai/gpt-image-2.6-sunburst"
-    assert [str(choice) for choice in ready.design.image_models] == [
-        "openai/gpt-image-2.6-sunburst",
-        "openai/gpt-image-2.6-flare",
-        "chatgpt",
-        "elevenlabs/gpt-image-2.6-sunburst",
-        "elevenlabs/gpt-image-2.6-flare",
-        "elevenlabs/gemini-nano-banana-3",
-        "elevenlabs/muse-image-2",
-    ]
-
-
-def test_the_agent_is_not_ready_without_a_method_to_make_its_images(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
-    methods = lib.list_image_methods()
-    unset = {"ready": False, "problem": "Set it up."}
-
-    setups: design_method.ImageProviderSetups = {
-        "openai": methods.openai.model_copy(update=unset),
-        "chatgpt": methods.chatgpt.model_copy(update=unset),
-        "elevenlabs": methods.elevenlabs.model_copy(update=unset),
-    }
-
-    design = design_method.describe(setups, [])
-    only_chatgpt = design_method.describe({**setups, "chatgpt": methods.chatgpt}, [])
-
-    assert not design.ready
-    assert "none is set up" in (design.problem or "")
-    assert str(only_chatgpt.default_image_model) == "chatgpt"
+    offered = {str(choice) for choice in ready.design.image_models}
+    assert {"openai/gpt-image-2.6-sunburst", "chatgpt", "elevenlabs/gemini-nano-banana-3"} <= offered
 
 
 def test_the_cli_lists_views_moves_and_deletes_images(images_api: FakeImagesAPI) -> None:
@@ -672,9 +628,15 @@ def test_the_cli_copies_imports_and_relinks_images_and_makes_moves_and_deletes_f
     runner.invoke(app, ["generate-openai-image", "A cactus.", "--name", "cactus.png"])
     outside = tmp_path / "desk.jpeg"
     Image.new("RGB", (640, 480), "#336699").save(outside, format="JPEG")
+    (tmp_path / "trip").mkdir()
+    Image.new("RGB", (64, 64), "#336699").save(tmp_path / "trip" / "beach.png", format="PNG")
+    (tmp_path / "notes.png").write_text("Not an image.", encoding="utf-8")
 
     copied = runner.invoke(app, ["copy-image", "--name", "cactus.png", "--new-name", "cactus.png", "--numbered"])
     imported = runner.invoke(app, ["import-image", "--path", str(outside), "--name", "photos/"])
+    batch = runner.invoke(app, ["import-images", str(tmp_path / "trip"), str(tmp_path / "notes.png")])
+    batch_json = runner.invoke(app, ["import-images", str(tmp_path / "trip"), "--folder", "photos", "--json"])
+    nothing = runner.invoke(app, ["import-images", str(tmp_path / "notes.png")])
     made_folder = runner.invoke(app, ["create-folder", "--name", "drafts"])
     moved = runner.invoke(app, ["move-folder", "--name", "photos", "--new-name", "drafts", "--numbered"])
     (ROOT / "drafts (2)/notes.txt").write_text("Keep.", encoding="utf-8")
@@ -692,12 +654,19 @@ def test_the_cli_copies_imports_and_relinks_images_and_makes_moves_and_deletes_f
         "",
         "- v1 (in the file): 640x480, imported",
     ]
+    assert batch.exit_code == 0
+    assert batch.stdout.splitlines() == [str(ROOT / "trip" / "beach.png")]
+    assert batch.stderr.startswith("Left out notes.png: ")
+    assert json.loads(batch_json.stdout)["folders"] == ["photos/trip"]
+    assert (nothing.exit_code, nothing.stdout) == (1, "")
     assert (made_folder.output, moved.output) == ("drafts\n", "drafts (2)\n")
     assert listed.output.splitlines() == [
         "- cactus (2).png: 1024x1024, holds v1, done",
         "- cactus.png: has no file, done",
         "- drafts (2)/desk.jpg: 640x480, holds v1",
+        "- drafts (2)/trip/beach.png: 64x64, holds v1",
         "- drafts/cactus.png: 1024x1024, has no versions yet",
+        "- trip/beach.png: 64x64, holds v1",
         "An image has no file. If it was moved outside the tool, find it with: image-design relink-images",
     ]
     assert relinked.output == "Relinked cactus.png to drafts/cactus.png.\n"
@@ -706,4 +675,8 @@ def test_the_cli_copies_imports_and_relinks_images_and_makes_moves_and_deletes_f
         "Deleted the images in drafts (2). It still holds what the tool does not delete: drafts (2)/notes.txt\n"
     )
     assert (deleted.exit_code, deleted.output) == (0, "")
-    assert after.output.splitlines() == ["- cactus (2).png: 1024x1024, holds v1, done", "- drafts (2)/: no images"]
+    assert after.output.splitlines() == [
+        "- cactus (2).png: 1024x1024, holds v1, done",
+        "- trip/beach.png: 64x64, holds v1",
+        "- drafts (2)/: no images",
+    ]

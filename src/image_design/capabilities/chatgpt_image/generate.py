@@ -2,16 +2,14 @@
 
 from datetime import UTC, datetime
 from functools import partial
-import json
 import os
 from pathlib import Path, PurePosixPath
-from string import Template
 import sys
 
 from pydantic import BaseModel
 
+from image_design.capabilities.chatgpt_image.agent_setup import agent_request
 from image_design.intelligence.interface import AgentRun, Intelligence, require_reasoning_effort, select_intelligence
-from image_design.intelligence.schemas import AgentRequest
 from image_design.schemas import (
     DEFAULT_CHATGPT_REASONING_EFFORT,
     DEFAULT_INTELLIGENCE_MODELS,
@@ -40,17 +38,13 @@ from image_design.shared.images.requests import (
 )
 from image_design.shared.images.requests import references as sent_references
 from image_design.shared.images.runs import DetachedRun, ImageRun, InProcessRun, RunOutput
-from image_design.shared.images.store import StoredImage, directories, image_name, new_run_id, resolve_workspace
+from image_design.shared.images.store import StoredImage, directories, image_name, new_run_id
 
 # What starts a detached run, given its request on stdin.
 BACKGROUND_COMMAND = [sys.executable, "-m", "image_design.capabilities.chatgpt_image.background"]
-# What the agent is asked. It passes the image prompt to the image tool as written.
-REQUEST = Template((Path(__file__).parent / "request.md").read_text(encoding="utf-8"))
 # The most images the image tool takes, from codex-rs/ext/image-generation/src/tool.rs in
 # https://github.com/openai/codex.
 MAX_INPUT_IMAGES = 5
-# The run's own timeout stops the agent. The agent's is a backstop, so it never ends the run first.
-AGENT_GRACE_SECONDS = 60
 # Where the agent's image is saved in the run's folder until it is kept as a version.
 MADE = "made"
 
@@ -109,20 +103,13 @@ async def generate_chatgpt_image(
     )
     if not detach:
         return await start(request, intelligence)
-    if intelligence is not None:
-        raise invalid(
-            "An intelligence passed in cannot be used by a detached run, which runs in a process of its own. Leave out "
-            "detach or the intelligence.",
-            name,
-        )
-    _require_arguments(request)
-    # Made absolute here, so the run's process works in the same workspace whatever directory it starts in.
-    workspace = resolve_workspace(request.workspace)
-    absolute = request.model_copy(
-        update={"workspace": workspace, "references": [path.resolve() for path in request.references]}
+    return await detaching.detach_request(
+        BACKGROUND_COMMAND,
+        request,
+        DetachedRun,
+        validate=lambda: _require_arguments(request),
+        intelligence=intelligence,
     )
-    root, data = directories(workspace)
-    return await detaching.detach(BACKGROUND_COMMAND, absolute, root, data, DetachedRun)
 
 
 def preview_chatgpt_image_request(
@@ -195,15 +182,13 @@ async def start(request: ChatGPTImageRequest, intelligence: Intelligence | None 
         images, prompt = _prepare(request, sent, image, folder / "inputs")
         version = edited_version(image, request.version)
         agent = await intelligence.start(
-            AgentRequest(
-                prompt=REQUEST.substitute(
-                    prompt=prompt,
-                    paths=json.dumps([str(path) for path in images]),
-                    transparent=json.dumps(request.transparent),
-                ),
+            agent_request.agent_request(
+                prompt=prompt,
+                images=images,
+                transparent=request.transparent,
                 model=model,
                 reasoning_effort=request.reasoning_effort,
-                timeout_seconds=request.timeout_seconds + AGENT_GRACE_SECONDS,
+                timeout_seconds=request.timeout_seconds,
                 generated_images=folder / MADE,
             )
         )

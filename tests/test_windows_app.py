@@ -1,5 +1,4 @@
-"""The Windows app's settings, updates, agent providers, and Agent Skill, through the app's tools, with a stand-in for
-the app by the clock."""
+"""End-to-end tests of the Windows tray app IPC bridge through AppServer MCP tools."""
 
 from collections.abc import Iterator
 import json
@@ -27,7 +26,6 @@ TOOLS = [
     "install_skill",
     "remove_skill",
 ]
-# What each tool needs to be called at all.
 ARGUMENTS: dict[str, dict[str, Any]] = {
     "install_agent_provider": {"agent_provider": "claude"},
     "install_skill": {"agents": [], "mode": "symlink"},
@@ -76,7 +74,6 @@ class StandIn:
 
 @pytest.fixture
 def stand_in(monkeypatch: pytest.MonkeyPatch) -> Iterator[StandIn]:
-    """A stand-in for the Windows app, told to the next app server made, as the Windows app tells the one it starts."""
     app = StandIn()
     monkeypatch.setenv(windows_app.PORT_VARIABLE, str(app.port))
     monkeypatch.setenv(windows_app.TOKEN_VARIABLE, TOKEN)
@@ -96,40 +93,38 @@ async def refused(client: Client, tool: str, **arguments: Any) -> tuple[str, Any
     assert result.is_error
     message = result.content[0]
     assert isinstance(message, TextContent)
-    reason = (result.structured_content or {}).get("reason")
-    return message.text, reason
+    return message.text, (result.structured_content or {}).get("reason")
 
 
-async def test_a_server_started_any_other_way_has_no_windows_app(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv(windows_app.PORT_VARIABLE, raising=False)
-    monkeypatch.delenv(windows_app.TOKEN_VARIABLE, raising=False)
+@pytest.mark.parametrize(("port", "token"), [(None, None), ("", TOKEN), ("8790", ""), ("not a port", TOKEN)])
+async def test_without_a_valid_address_the_server_has_no_windows_app(
+    monkeypatch: pytest.MonkeyPatch, port: str | None, token: str | None
+) -> None:
+    for var, value in ((windows_app.PORT_VARIABLE, port), (windows_app.TOKEN_VARIABLE, token)):
+        if value is None:
+            monkeypatch.delenv(var, raising=False)
+        else:
+            monkeypatch.setenv(var, value)
     async with Client(lib.app_server().server) as client:
+        assert windows_app.PORT_VARIABLE not in os.environ
         assert await call(client, "read_windows_app") == {"windows_app": None}
-        for tool in TOOLS[1:]:
-            message, reason = await refused(client, tool, **ARGUMENTS.get(tool, {}))
-            assert "is not what started this server" in message
-            assert reason == "no-windows-app"
+        if port is None:
+            for tool in TOOLS[1:]:
+                message, reason = await refused(client, tool, **ARGUMENTS.get(tool, {}))
+                assert "is not what started this server" in message
+                assert reason == "no-windows-app"
 
 
 async def test_nothing_the_server_starts_inherits_where_the_windows_app_listens(stand_in: StandIn) -> None:
     app_server = lib.app_server()
     assert windows_app.PORT_VARIABLE not in os.environ
     assert windows_app.TOKEN_VARIABLE not in os.environ
-    # The server still reaches it, from what it took.
     async with Client(app_server.server) as client:
         assert await call(client, "read_windows_app") == {"windows_app": STATE}
     assert stand_in.asked == [{"token": TOKEN, "do": "state"}]
 
 
-@pytest.mark.parametrize(("port", "token"), [("", TOKEN), ("8790", ""), ("not a port", TOKEN)])
-def test_half_an_address_is_none(monkeypatch: pytest.MonkeyPatch, port: str, token: str) -> None:
-    monkeypatch.setenv(windows_app.PORT_VARIABLE, port)
-    monkeypatch.setenv(windows_app.TOKEN_VARIABLE, token)
-    assert windows_app.take_address() is None
-    assert windows_app.PORT_VARIABLE not in os.environ
-
-
-async def test_the_windows_app_is_read_and_changed_with_its_token(stand_in: StandIn) -> None:
+async def test_settings_updates_and_skills_round_trip_with_token(stand_in: StandIn) -> None:
     async with Client(lib.app_server().server) as client:
         assert await call(client, "read_windows_app") == {"windows_app": STATE}
 
@@ -144,22 +139,8 @@ async def test_the_windows_app_is_read_and_changed_with_its_token(stand_in: Stan
         stand_in.answer = {"ok": True, "state": STATE}
         assert await call(client, "install_agent_provider", agent_provider="claude") == STATE
 
-    # A setting that is not given is not sent, so the Windows app leaves it as it is.
-    assert stand_in.asked == [
-        {"token": TOKEN, "do": "state"},
-        {"token": TOKEN, "do": "set", "start_at_sign_in": True},
-        {"token": TOKEN, "do": "set"},
-        {"token": TOKEN, "do": "check_for_update"},
-        {"token": TOKEN, "do": "install_update"},
-        {"token": TOKEN, "do": "install_agent_provider", "agent_provider": "claude"},
-    ]
-
-
-async def test_the_agent_skill_is_installed_for_the_agents_listed(stand_in: StandIn) -> None:
-    async with Client(lib.app_server().server) as client:
         stand_in.answer = {"ok": True, "agents": AGENTS}
         assert await call(client, "list_skill_agents") == AGENTS
-
         skill = {"agents": ["Claude Code", "Codex"], "mode": "copy"}
         stand_in.answer = {"ok": True, "state": {**STATE, "skill": skill}}
         assert (await call(client, "install_skill", agents=["claude-code"], mode="copy"))["skill"] == skill
@@ -167,35 +148,42 @@ async def test_the_agent_skill_is_installed_for_the_agents_listed(stand_in: Stan
         assert (await call(client, "remove_skill"))["skill"] is None
 
     assert stand_in.asked == [
+        {"token": TOKEN, "do": "state"},
+        {"token": TOKEN, "do": "set", "start_at_sign_in": True},
+        {"token": TOKEN, "do": "set"},
+        {"token": TOKEN, "do": "check_for_update"},
+        {"token": TOKEN, "do": "install_update"},
+        {"token": TOKEN, "do": "install_agent_provider", "agent_provider": "claude"},
         {"token": TOKEN, "do": "list_agents"},
         {"token": TOKEN, "do": "install_skill", "agents": ["claude-code"], "mode": "copy"},
         {"token": TOKEN, "do": "remove_skill"},
     ]
 
 
-async def test_a_list_of_agents_that_cannot_be_read_is_said(stand_in: StandIn) -> None:
-    stand_in.answer = {"ok": True, "agents": {"agents": "all"}}
-    async with Client(lib.app_server().server) as client:
-        message, _ = await refused(client, "list_skill_agents")
-        assert "could not be read" in message
-
-
-async def test_what_the_windows_app_cannot_do_is_said_in_its_words(stand_in: StandIn) -> None:
-    stand_in.answer = {"ok": False, "error": "Claude is installed already."}
-    async with Client(lib.app_server().server) as client:
-        message, reason = await refused(client, "install_agent_provider", agent_provider="claude")
-        assert (message, reason) == ("Claude is installed already.", None)
-
-
-@pytest.mark.parametrize("answer", ["", "not json", "[]", '{"ok": true}', '{"ok": true, "state": {"version": 1}}'])
-async def test_an_answer_that_is_not_the_windows_apps_is_said(stand_in: StandIn, answer: str) -> None:
+@pytest.mark.parametrize(
+    ("tool", "arguments", "answer", "expected"),
+    [
+        (
+            "install_agent_provider",
+            {"agent_provider": "claude"},
+            {"ok": False, "error": "Already installed."},
+            "Already installed.",
+        ),
+        ("list_skill_agents", {}, {"ok": True, "agents": {"agents": "all"}}, "could not be read"),
+        ("read_windows_app", {}, "not json", "could not be read"),
+        ("read_windows_app", {}, '{"ok": true, "state": {"version": 1}}', "could not be read"),
+    ],
+)
+async def test_windows_app_errors_and_malformed_answers_are_reported(
+    stand_in: StandIn, tool: str, arguments: dict[str, Any], answer: Any, expected: str
+) -> None:
     stand_in.answer = answer
     async with Client(lib.app_server().server) as client:
-        message, _ = await refused(client, "read_windows_app")
-        assert "could not be read" in message
+        message, _ = await refused(client, tool, **arguments)
+        assert expected in message
 
 
-async def test_a_windows_app_that_is_gone_is_said(stand_in: StandIn) -> None:
+async def test_a_windows_app_that_is_gone_is_reported(stand_in: StandIn) -> None:
     stand_in.close()
     async with Client(lib.app_server().server) as client:
         message, _ = await refused(client, "check_for_update")

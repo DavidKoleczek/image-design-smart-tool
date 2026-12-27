@@ -1,4 +1,4 @@
-"""Lists the agent providers with their runtimes faked, so it needs no sign-in and starts no runtime."""
+"""Agent provider discovery, resolution, install guidance, and listing across lib, CLI, and MCP app."""
 
 from importlib.machinery import ModuleSpec
 from pathlib import Path
@@ -10,8 +10,16 @@ from typer.testing import CliRunner
 from image_design import lib
 from image_design.capabilities.agent_providers import agent_providers
 from image_design.cli import app
+from image_design.core.skill import repository_url
 from image_design.intelligence import interface
-from image_design.schemas import AGENT_PROVIDERS, AgentProvider, AgentProviders, AgentProviderStatus, ImageDesignError
+from image_design.schemas import (
+    AGENT_PROVIDERS,
+    DEFAULT_INTELLIGENCE_MODELS,
+    AgentProvider,
+    AgentProviders,
+    AgentProviderStatus,
+    ImageDesignError,
+)
 
 runner = CliRunner()
 
@@ -40,14 +48,48 @@ def installed(monkeypatch: pytest.MonkeyPatch, *names: AgentProvider) -> None:
     monkeypatch.setattr(interface, "find_spec", find_spec)
 
 
-def test_each_agent_provider_says_whether_it_is_installed_and_how_it_is_signed_in(
+@pytest.mark.parametrize("agent_provider", AGENT_PROVIDERS)
+def test_every_installed_agent_provider_resolves_to_its_implementation(agent_provider: AgentProvider) -> None:
+    pytest.importorskip(interface.SDK_MODULES[agent_provider])
+
+    intelligence = interface.resolve_intelligence(agent_provider, DEFAULT_INTELLIGENCE_MODELS[agent_provider])
+
+    assert intelligence.implementation
+
+
+@pytest.mark.parametrize(
+    ("named", "extras"),
+    [(None, ["all", "codex", "claude"]), ("codex", ["codex"]), ("claude", ["claude"])],
+)
+def test_missing_agent_provider_names_the_install_command(
+    monkeypatch: pytest.MonkeyPatch, named: AgentProvider | None, extras: list[str]
+) -> None:
+    installed(monkeypatch)
+
+    with pytest.raises(ImageDesignError) as failure:
+        interface.resolve_agent_provider(named)
+
+    message = str(failure.value)
+    assert f'uv tool install "image-design[{extras[0]}] @ git+{repository_url()}"' in message
+    for extra in extras:
+        assert f"[{extra}]" in message
+
+
+def test_list_agent_providers_reports_installed_signed_in_and_missing_states(
     signed_in: dict[AgentProvider, str | None], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # Both installed, neither signed in -> reports credential problem.
+    codex_unconfigured, _ = lib.list_agent_providers().agent_providers
+    assert (codex_unconfigured.installed, codex_unconfigured.signed_in, codex_unconfigured.problem) == (
+        True,
+        False,
+        "codex has no credentials. Set them up.",
+    )
+
+    # Only codex installed & signed in; claude missing -> reports install command.
     installed(monkeypatch, "codex")
     signed_in["codex"] = "ChatGPT"
-
     codex, claude = lib.list_agent_providers().agent_providers
-
     assert codex == AgentProviderStatus(
         agent_provider="codex", installed=True, signed_in=True, signed_in_with="ChatGPT", problem=None
     )
@@ -62,14 +104,7 @@ def test_each_agent_provider_says_whether_it_is_installed_and_how_it_is_signed_i
     assert "[claude]" in claude.problem
 
 
-def test_one_not_signed_in_says_what_to_configure(signed_in: dict[AgentProvider, str | None]) -> None:
-    codex, _ = lib.list_agent_providers().agent_providers
-
-    assert (codex.installed, codex.signed_in, codex.signed_in_with) == (True, False, None)
-    assert codex.problem == "codex has no credentials. Set them up."
-
-
-def test_the_cli_prints_one_line_each_or_the_list_as_json(signed_in: dict[AgentProvider, str | None]) -> None:
+def test_cli_lists_agent_providers_as_text_and_json(signed_in: dict[AgentProvider, str | None]) -> None:
     signed_in["claude"] = "Claude Max"
 
     listed = runner.invoke(app, ["list-agent-providers"])
@@ -84,7 +119,7 @@ def test_the_cli_prints_one_line_each_or_the_list_as_json(signed_in: dict[AgentP
     assert [(status.agent_provider, status.signed_in) for status in providers] == [("codex", False), ("claude", True)]
 
 
-async def test_the_app_lists_them_for_its_settings(signed_in: dict[AgentProvider, str | None], tmp_path: Path) -> None:
+async def test_app_lists_agent_providers_over_mcp(signed_in: dict[AgentProvider, str | None], tmp_path: Path) -> None:
     app_server = lib.app_server(tmp_path)
     try:
         async with Client(f"{app_server.open().url}/mcp") as client:

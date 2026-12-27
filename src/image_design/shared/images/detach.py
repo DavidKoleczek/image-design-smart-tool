@@ -19,8 +19,9 @@ from pydantic import BaseModel
 
 from image_design.schemas import ImageDesignError
 from image_design.shared.images import launch
+from image_design.shared.images.requests import invalid
 from image_design.shared.images.runs import DetachedRun, ImageRun, stopped_by_signals
-from image_design.shared.images.store import PROCESS_LOG
+from image_design.shared.images.store import PROCESS_LOG, directories, resolve_workspace
 
 LAUNCHER = [sys.executable, "-m", launch.__name__]
 
@@ -33,6 +34,37 @@ async def detach[Run: DetachedRun](
     if report.get("error"):
         raise ImageDesignError(report["error"], report.get("reason"), report.get("image"))
     return follow(directory, data_directory, Path(report["folder"]), report["name"], report["run_id"])
+
+
+async def detach_request[Run: DetachedRun](
+    command: list[str],
+    request: BaseModel,
+    follow: type[Run],
+    validate: Callable[[], None] | None = None,
+    intelligence: object | None = None,
+) -> Run:
+    """Check `request`, resolve its paths to absolute ones, and start it in a detached process."""
+    name: str | None = getattr(request, "name", None)
+    if intelligence is not None:
+        raise invalid(
+            "An intelligence passed in cannot be used by a detached run, which runs in a process of its own. Leave out "
+            "detach or the intelligence.",
+            name,
+        )
+    if validate is not None:
+        validate()
+    # Made absolute here, so the run's process works in the same workspace whatever directory it starts in.
+    workspace = resolve_workspace(getattr(request, "workspace", None))
+    updates: dict[str, Any] = {
+        "workspace": workspace,
+        "references": [path.resolve() for path in getattr(request, "references", ())],
+    }
+    if "mask" in type(request).model_fields:
+        mask: Path | None = getattr(request, "mask", None)
+        updates["mask"] = mask.resolve() if mask is not None else None
+    absolute = request.model_copy(update=updates)
+    root, data = directories(workspace)
+    return await detach(command, absolute, root, data, follow)
 
 
 def serve(start: Callable[[str], Awaitable[ImageRun]]) -> int:

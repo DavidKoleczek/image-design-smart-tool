@@ -9,7 +9,7 @@ import sys
 
 import pytest
 
-from image_design.capabilities.design_image import tooling
+from image_design.capabilities.design_image.agent_setup import agent_request as tooling
 from image_design.intelligence.interface import agent_environment
 from image_design.intelligence.schemas import AgentRequest
 
@@ -55,39 +55,19 @@ def names() -> set[str]:
     return {path.name for path in tooling.command_directory().iterdir()}
 
 
-def test_the_command_is_a_script_for_powershell_and_the_environment_s_launcher() -> None:
+def test_command_directory_ships_wrappers_and_respects_script_policy(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     assert names() == {"image-design", "image-design.exe", "image-design.ps1"}
 
-
-def test_the_script_is_left_out_where_policy_blocks_scripts(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(tooling, "_scripts_blocked", lambda: True)
-
+    monkeypatch.setattr(tooling, "_policy", lambda key, name: 0 if name == "EnableScripts" else None)
     assert names() == {"image-design", "image-design.exe"}
 
-
-def test_a_cmd_serves_an_environment_without_a_launcher(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(tooling, "_policy", lambda key, name: None)
     monkeypatch.setattr(sys, "executable", str(tmp_path / "O'Neil" / "python.exe"))
-
     assert names() == {"image-design", "image-design.cmd", "image-design.ps1"}
     script = (tooling.command_directory() / "image-design.ps1").read_text(encoding="utf-8-sig")
     assert "O''Neil" in script
-
-
-@pytest.mark.parametrize(
-    ("policy", "blocked"),
-    [
-        ({}, False),
-        ({"EnableScripts": 1, "ExecutionPolicy": "RemoteSigned"}, False),
-        ({"EnableScripts": 1, "ExecutionPolicy": "AllSigned"}, True),
-        ({"EnableScripts": 0}, True),
-    ],
-)
-def test_a_policy_blocks_scripts_that_are_not_signed(
-    monkeypatch: pytest.MonkeyPatch, policy: dict[str, str | int], blocked: bool
-) -> None:
-    monkeypatch.setattr(tooling, "_policy", lambda key, name: policy.get(name))
-
-    assert tooling._scripts_blocked() is blocked
 
 
 def passed_on(shell: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[list[str]]:

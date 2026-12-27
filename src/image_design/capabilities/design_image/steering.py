@@ -3,10 +3,8 @@
 from pathlib import Path
 
 from image_design.schemas import ImageDesignError, Mark
-from image_design.shared.images import marks as marking
-from image_design.shared.images import requests
-from image_design.shared.images.requests import Reference, invalid
-from image_design.shared.images.steering import send
+from image_design.shared.images.requests import Reference
+from image_design.shared.images.steering import prepare_steering, send
 from image_design.shared.images.store import directories, require_image
 
 
@@ -40,7 +38,4 @@ def steer_image(
 
 def prepared(message: str, paths: list[Path], marks: list[Mark], name: str) -> list[Reference]:
     """The references of a steering message converted for showing, once the message is known to be one to send."""
-    if not message.strip():
-        raise invalid("The message is empty. Say what the agent should do.", name)
-    marking.require_marks(marks)
-    return requests.references(paths)
+    return prepare_steering(message, paths, marks, name, "Say what the agent should do.")

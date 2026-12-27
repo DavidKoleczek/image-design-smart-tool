@@ -7,6 +7,7 @@ from image_design.capabilities.app import folders as app_folders
 from image_design.capabilities.app import mcp_server as app_server_module
 from image_design.capabilities.app import server as app_module
 from image_design.capabilities.app import settings as app_settings
+from image_design.capabilities.app import showing as app_showing
 from image_design.capabilities.app import sign_in as app_sign_in
 from image_design.capabilities.app import windows_app as app_windows_app
 from image_design.capabilities.app import workspaces as app_workspaces
@@ -23,6 +24,7 @@ from image_design.capabilities.elevenlabs_image import generate as elevenlabs_im
 from image_design.capabilities.elevenlabs_image import method as elevenlabs_method
 from image_design.capabilities.image_providers import image_providers
 from image_design.capabilities.intelligence_models import intelligence_models
+from image_design.capabilities.manage_images import activity as image_activity
 from image_design.capabilities.manage_images import folders as image_folders
 from image_design.capabilities.manage_images import imports as image_imports
 from image_design.capabilities.manage_images import manage_images
@@ -938,7 +940,7 @@ def read_image_activity(name: str, workspace: Path | None = None, after: str | N
 
     Pass the `cursor` of an earlier call as `after` to get only what happened since.
     """
-    return manage_images.read_image_activity(name, workspace, after)
+    return image_activity.read_image_activity(name, workspace, after)
 
 
 def cancel_image(name: str, workspace: Path | None = None) -> None:
@@ -993,48 +995,56 @@ def app_server(workspace: Path | None = None) -> AppServer:
         skill_module.DISTRIBUTION,
         version(),
         workspace,
-        list_images,
-        view_image,
-        move_image,
-        copy_image,
-        import_image,
-        import_images,
-        delete_image,
-        create_folder,
-        move_folder,
-        delete_folder,
-        relink_images,
-        restore_image_version,
-        read_image_activity,
-        list_image_methods,
-        generate_openai_image,
-        generate_chatgpt_image,
-        generate_elevenlabs_image,
-        preview_openai_image_request,
-        preview_chatgpt_image_request,
-        preview_elevenlabs_image_request,
-        draw_svg_image,
-        steer_svg_image,
-        design_image,
-        steer_image,
-        export_svg_image,
-        cancel_image,
-        app_folders.choose_files,
-        app_folders.choose_folder,
-        app_folders.choose_save_path,
-        app_folders.show_in_file_manager,
-        openai_api_key_status,
-        save_openai_api_key,
-        clear_openai_api_key,
-        app_folders.ask_secret,
-        read_config,
-        update_config,
-        list_image_providers,
-        app_sign_in.sign_in_in_window,
-        list_agent_providers,
-        app_settings.settings_path(),
-        app_workspaces.workspaces_path(),
-        app_windows_app.take_address(),
+        app_showing.ImageCallbacks(
+            list_images=list_images,
+            view_image=view_image,
+            move_image=move_image,
+            copy_image=copy_image,
+            import_image=import_image,
+            import_images=import_images,
+            delete_image=delete_image,
+            create_folder=create_folder,
+            move_folder=move_folder,
+            delete_folder=delete_folder,
+            relink_images=relink_images,
+            restore_image_version=restore_image_version,
+            read_image_activity=read_image_activity,
+            cancel_image=cancel_image,
+        ),
+        app_showing.GenerationCallbacks(
+            list_image_methods=list_image_methods,
+            generate_openai_image=generate_openai_image,
+            generate_chatgpt_image=generate_chatgpt_image,
+            generate_elevenlabs_image=generate_elevenlabs_image,
+            preview_openai_image_request=preview_openai_image_request,
+            preview_chatgpt_image_request=preview_chatgpt_image_request,
+            preview_elevenlabs_image_request=preview_elevenlabs_image_request,
+            draw_svg_image=draw_svg_image,
+            steer_svg_image=steer_svg_image,
+            design_image=design_image,
+            steer_image=steer_image,
+            export_svg_image=export_svg_image,
+        ),
+        app_showing.ProviderCallbacks(
+            openai_api_key_status=openai_api_key_status,
+            save_openai_api_key=save_openai_api_key,
+            clear_openai_api_key=clear_openai_api_key,
+            read_config=read_config,
+            update_config=update_config,
+            list_image_providers=list_image_providers,
+            sign_in_elevenlabs=app_sign_in.sign_in_in_window,
+            list_agent_providers=list_agent_providers,
+        ),
+        app_showing.PlatformCallbacks(
+            choose_files=app_folders.choose_files,
+            choose_folder=app_folders.choose_folder,
+            choose_save_path=app_folders.choose_save_path,
+            show_in_file_manager=app_folders.show_in_file_manager,
+            ask_secret=app_folders.ask_secret,
+            settings_path=app_settings.settings_path(),
+            workspaces_path=app_workspaces.workspaces_path(),
+            windows_app=app_windows_app.take_address(),
+        ),
     )
 
 

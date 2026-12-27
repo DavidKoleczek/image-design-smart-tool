@@ -17,16 +17,14 @@ from typing import NamedTuple, get_args
 
 from pydantic import BaseModel
 
-from image_design.capabilities.design_image import prompting, told, tooling
+from image_design.capabilities.design_image.agent_setup import agent_request, prompting, told
 from image_design.capabilities.design_image.runs import DesignDetachedRun, DesignInProcessRun, DesignRun
 from image_design.intelligence.interface import (
-    AgentRun,
     Intelligence,
     require_reasoning_effort,
     resolve_agent_provider,
     select_intelligence,
 )
-from image_design.intelligence.schemas import AgentRequest, HostWorkspace, Steering
 from image_design.schemas import (
     AGENT_PROVIDERS,
     DEFAULT_INTELLIGENCE_MODELS,
@@ -48,7 +46,6 @@ from image_design.schemas import (
 from image_design.shared.images import agent_events, calls, image_models, pictures, sessions, steering
 from image_design.shared.images import detach as detaching
 from image_design.shared.images import marks as marking
-from image_design.shared.images import runs as image_runs
 from image_design.shared.images.requests import Reference, invalid, references, validated, write, write_references
 from image_design.shared.images.runs import CANCEL, RunOutput
 from image_design.shared.images.store import (
@@ -68,8 +65,6 @@ from image_design.shared.images.store import (
 
 # What starts a detached run, given its request on stdin.
 BACKGROUND_COMMAND = [sys.executable, "-m", "image_design.capabilities.design_image.background"]
-# The run's own timeout stops the agent. The agent's is a backstop, so it never ends the run first.
-AGENT_GRACE_SECONDS = 60
 INPUTS = "inputs"
 SHOWN = "shown"
 MARKS = "marks.json"
@@ -180,25 +175,13 @@ async def begin(request: DesignImageRequest, detach: bool, intelligence: Intelli
     """Start the run here, or in a process of its own when `detach`."""
     if not detach:
         return await start(request, intelligence)
-    if intelligence is not None:
-        raise invalid(
-            "An intelligence passed in cannot be used by a detached run, which runs in a process of its own. Leave out "
-            "detach or the intelligence.",
-            request.name,
-        )
-    _require_arguments(request)
-    # Made absolute here, so the run's process, and the agent in it, work in the same workspace whatever directory it
-    # starts in.
-    workspace = resolve_workspace(request.workspace)
-    absolute = request.model_copy(
-        update={
-            "workspace": workspace,
-            "references": [path.resolve() for path in request.references],
-            "mask": request.mask.resolve() if request.mask is not None else None,
-        }
+    return await detaching.detach_request(
+        BACKGROUND_COMMAND,
+        request,
+        DesignDetachedRun,
+        validate=lambda: _require_arguments(request),
+        intelligence=intelligence,
     )
-    root, data = directories(workspace)
-    return await detaching.detach(BACKGROUND_COMMAND, absolute, root, data, DesignDetachedRun)
 
 
 class Context(NamedTuple):
@@ -397,26 +380,28 @@ async def _work(context: Context, output: RunOutput) -> None:
     run.request["told"] = told.told(told_calls)
     (image.folder / WORK).mkdir(parents=True, exist_ok=True)
     agent = await context.intelligence.start(
-        AgentRequest(
+        agent_request.agent_request(
             prompt=_prompt(context, image, session, told_calls),
             model=context.model,
-            images=context.shown,
-            # The workspace, so the agent can use the rest of the project, and its commands default to its images.
-            workspace=HostWorkspace(path=context.workspace),
-            writable=True,
             reasoning_effort=request.reasoning_effort,
-            timeout_seconds=(
-                None if request.timeout_seconds is None else request.timeout_seconds + AGENT_GRACE_SECONDS
-            ),
-            resume=context.resumed.session_id if context.resumed is not None else None,
+            images=context.shown,
+            workspace=context.workspace,
             session_directory=image.folder / SESSIONS,
-            skill_directories=tooling.skill_directories(),
-            path_directories=[tooling.command_directory()],
-            environment={calls.PARENT: run.id, **tooling.command_environment()},
+            run_id=run.id,
+            timeout_seconds=request.timeout_seconds,
+            resume=context.resumed.session_id if context.resumed is not None else None,
         )
     )
     run.session_id = agent.session_id or run.session_id
-    delivering = asyncio.create_task(_deliver(agent, context.intelligence.steering, image, run, output))
+    delivering = asyncio.create_task(
+        steering.deliver_steering(
+            agent,
+            context.intelligence.steering,
+            image.run_folder(run.id),
+            output,
+            lambda given, folder, attached: _prepare_steering(given, folder, attached, image),
+        )
+    )
     try:
         async for event in agent.events():
             if agent.session_id is not None:
@@ -474,47 +459,17 @@ def _stop_calls(image: StoredImage, run: ImageRunRecord) -> None:
                 (call.image.run_folder(call.run.id) / CANCEL).touch()
 
 
-async def _deliver(
-    agent: AgentRun, steering_mode: Steering, image: StoredImage, run: ImageRunRecord, output: RunOutput
-) -> None:
-    """Deliver each steering message left for the run, looking for them as often as for a cancel."""
-    run_folder = image.run_folder(run.id)
-    while True:
-        for message in steering.pending(run_folder):
-            await _deliver_one(agent, steering_mode, message, image, run_folder, output)
-        await asyncio.sleep(image_runs.POLL_SECONDS)
-
-
-async def _deliver_one(
-    agent: AgentRun, steering_mode: Steering, message: Path, image: StoredImage, run_folder: Path, output: RunOutput
-) -> None:
-    given = steering.read(message)
-    folder = steering.delivered(message, run_folder)
-    attached = [folder / name for name in given.references]
+async def _prepare_steering(
+    given: steering.Steering, folder: Path, attached: list[Path], image: StoredImage
+) -> tuple[str, list[Path]]:
     shown = list(attached)
     marked = marks_file = None
     if given.marks and image.path.is_file():
         marked = write(folder / MARKED, marking.drawn(pictures.fitted_png(image.path, SHOWN_EDGE), given.marks))
         shown.insert(0, marked)
         marks_file = _write_marks(folder / MARKS, given.marks)
-    error: str | None = None
-    try:
-        told_of = prompting.given(given.marks, marked, marks_file, None, attached)
-        await agent.steer(prompting.steered(given.message, told_of), shown)
-    except ImageDesignError as failure:
-        error = str(failure)
-    output.event(
-        "steered",
-        f"Steered: {given.message}" if error is None else f"The steering message was not delivered: {error}",
-        {
-            "message": given.message,
-            "origin": given.origin,
-            "references": [str(path) for path in attached],
-            "marks": [mark.model_dump(mode="json") for mark in given.marks],
-            "steering": steering_mode,
-            "error": error,
-        },
-    )
+    told_of = prompting.given(given.marks, marked, marks_file, None, attached)
+    return prompting.steered(given.message, told_of), shown
 
 
 def _require_arguments(request: DesignImageRequest) -> None:

@@ -2,6 +2,7 @@ import asyncio
 import base64
 from collections.abc import Callable, Iterator
 from io import BytesIO
+import json
 import os
 from pathlib import Path
 import re
@@ -117,6 +118,7 @@ async def test_the_host_page_reaches_the_same_server_and_view_at_its_own_mcp(
     open_app: Callable[..., lib.AppServer],
 ) -> None:
     app_server = open_app()
+    assert app_server.open().url == app_server.open().url
 
     async with Client(f"{app_server.open().url}/mcp") as client:
         view = (await client.read_resource(VIEW_URI)).contents[0]
@@ -127,15 +129,33 @@ async def test_the_host_page_reaches_the_same_server_and_view_at_its_own_mcp(
     assert [tool.name for tool in tools] == ["open_app"]
 
 
-def test_opening_the_app_again_returns_the_same_page(open_app: Callable[..., lib.AppServer]) -> None:
-    app_server = open_app()
+def test_a_session_of_a_server_that_was_stopped_is_refused_as_not_found(
+    open_app: Callable[..., lib.AppServer],
+) -> None:
+    # The host page starts a session again on this status, so a page left open reconnects after a restart.
+    request = Request(
+        f"{open_app().open().url}/mcp",
+        data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}).encode(),
+        headers={
+            "Accept": "application/json, text/event-stream",
+            "Content-Type": "application/json",
+            "Mcp-Session-Id": "0" * 32,
+        },
+    )
 
-    assert app_server.open().url == app_server.open().url
+    with pytest.raises(HTTPError) as refused:
+        urlopen(request, timeout=TIMEOUT_SECONDS)
+
+    assert refused.value.code == 404
 
 
 def test_the_view_names_the_build_command_until_compiled_and_then_carries_the_tool_s_version_and_docs(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    assert "{{version}}" not in lib.app_view()
+    assert (server_module.HOST_STATIC / "index.html").is_file()
+    assert (server_module.HOST_STATIC / "sandbox.html").is_file()
+
     page = tmp_path / "mcp_app.html"
     monkeypatch.setattr(server_module, "VIEW", page)
 
@@ -152,12 +172,6 @@ def test_the_view_names_the_build_command_until_compiled_and_then_carries_the_to
         f'<meta name="image-design-version" content="{lib.version()}"><meta name="image-design-repository" '
         'content="https://example.com/tool?a=1&amp;b=2">'
     )
-
-
-def test_the_committed_view_is_compiled() -> None:
-    assert "{{version}}" not in lib.app_view()
-    assert (server_module.HOST_STATIC / "index.html").is_file()
-    assert (server_module.HOST_STATIC / "sandbox.html").is_file()
 
 
 def test_a_held_port_is_a_named_failure_until_close_frees_it() -> None:
@@ -228,6 +242,10 @@ async def test_the_view_keeps_the_person_s_settings_in_their_config_directory_fo
     async with Client(f"{logos.open().url}/mcp") as client:
         before = await client.call_tool("read_app_settings", {})
         saved = await client.call_tool("save_app_settings", {"settings": settings.model_dump(mode="json")})
+        before_cfg = await client.call_tool("read_config", {})
+        changed_cfg = await client.call_tool("update_config", {"design_image_models": ["chatgpt"]})
+        methods = await client.call_tool("list_image_methods", {})
+        refused_cfg = await client.call_tool("update_config", {"design_image_models": ["gpt-image-1"]})
     async with Client(f"{photos.open().url}/mcp") as client:
         elsewhere = await client.call_tool("read_app_settings", {})
         bad = await client.call_tool("save_app_settings", {"settings": {"wide": {"images": {"size": -1}}}})
@@ -242,24 +260,11 @@ async def test_the_view_keeps_the_person_s_settings_in_their_config_directory_fo
     assert bad.structured_content == {"reason": "bad-settings", "image": None}
     assert "The app setting wide.images.size is not valid" in text_of(bad)
     assert AppSettings.model_validate(unreadable.structured_content) == AppSettings()
-
-
-async def test_the_view_changes_the_order_the_agent_picks_an_image_model_in(
-    open_app: Callable[..., lib.AppServer], tmp_path: Path
-) -> None:
-    app_server = open_app(tmp_path)
-
-    async with Client(f"{app_server.open().url}/mcp") as client:
-        before = await client.call_tool("read_config", {})
-        changed = await client.call_tool("update_config", {"design_image_models": ["chatgpt"]})
-        methods = await client.call_tool("list_image_methods", {})
-        refused = await client.call_tool("update_config", {"design_image_models": ["gpt-image-1"]})
-
-    assert ImageDesignConfig.model_validate(before.structured_content) == ImageDesignConfig()
     chatgpt = ImageModelChoice(provider="chatgpt")
-    assert ImageDesignConfig.model_validate(changed.structured_content).design_image_models == [chatgpt]
+    assert ImageDesignConfig.model_validate(before_cfg.structured_content) == ImageDesignConfig()
+    assert ImageDesignConfig.model_validate(changed_cfg.structured_content).design_image_models == [chatgpt]
     assert ImageMethods.model_validate(methods.structured_content).design.image_models[0] == chatgpt
-    assert refused.structured_content == {"reason": "bad-config", "image": None}
+    assert refused_cfg.structured_content == {"reason": "bad-config", "image": None}
     assert lib.read_config().design_image_models == [chatgpt]
     assert not list(tmp_path.rglob("app-settings.json"))
 
@@ -388,7 +393,7 @@ async def test_the_view_files_images_in_folders_copies_and_imports_them_and_foll
     text.write_text("Not an image.", encoding="utf-8")
     library_module.remember_used(root / ".agents", [UsedReference(name="cactus.png", path=root / "cactus.png")])
     app_server = open_app()
-    monkeypatch.setattr(app_server, "_choose_files", lambda directory, title, instead: [outside, text])
+    monkeypatch.setattr(app_server._showing.platform, "choose_files", lambda directory, title, instead: [outside, text])
 
     async with Client(f"{app_server.open().url}/mcp") as client:
         folder = await client.call_tool("create_folder", {"name": "plants"})
@@ -465,7 +470,7 @@ async def test_the_view_files_images_in_folders_copies_and_imports_them_and_foll
 
 
 async def test_the_view_shows_an_image_a_folder_or_the_image_directory_in_the_file_manager_and_nothing_outside_it(
-    open_app: Callable[..., lib.AppServer], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    open_app: Callable[..., lib.AppServer], monkeypatch: pytest.MonkeyPatch, config_directory: Path, tmp_path: Path
 ) -> None:
     root = tmp_path / ".image-design"
     (root / "plants").mkdir(parents=True)
@@ -473,7 +478,8 @@ async def test_the_view_shows_an_image_a_folder_or_the_image_directory_in_the_fi
     (tmp_path / "elsewhere.png").write_bytes(picture(64, 64, "#00ff00"))
     shown: list[Path] = []
     app_server = open_app(tmp_path)
-    monkeypatch.setattr(app_server, "_show_in_file_manager", shown.append)
+    monkeypatch.setattr(app_server._showing.platform, "show_in_file_manager", shown.append)
+    settings = config_directory / "image-design"
 
     async with Client(f"{app_server.open().url}/mcp") as client:
         for named in ({"name": "plants/fern.png"}, {"name": "plants"}, {}):
@@ -482,26 +488,13 @@ async def test_the_view_shows_an_image_a_folder_or_the_image_directory_in_the_fi
             await client.call_tool("show_in_file_manager", {"name": name})
             for name in ("plants/cactus.png", "../elsewhere.png", str(tmp_path / "elsewhere.png"))
         ]
-
-    assert shown == [root / "plants" / "fern.png", root / "plants", root]
-    assert [result.structured_content for result in refused] == [{"reason": "no-such-file", "image": None}] * 3
-
-
-async def test_the_view_names_the_settings_folder_and_opens_it_even_before_anything_is_kept_there(
-    monkeypatch: pytest.MonkeyPatch, config_directory: Path, tmp_path: Path
-) -> None:
-    shown: list[Path] = []
-    app_server = lib.app_server(tmp_path)
-    monkeypatch.setattr(app_server, "_show_in_file_manager", shown.append)
-    settings = config_directory / "image-design"
-
-    async with Client(app_server.server) as client:
         folders = await client.call_tool("read_app_folders", {})
         opened = await client.call_tool("open_app_folder", {"folder": "settings"})
 
+    assert shown == [root / "plants" / "fern.png", root / "plants", root, settings]
+    assert [result.structured_content for result in refused] == [{"reason": "no-such-file", "image": None}] * 3
     assert folders.structured_content == {"settings": str(settings)}
     assert opened.structured_content == {"opened": str(settings)}
-    assert shown == [settings]
     assert settings.is_dir()
 
 
@@ -719,8 +712,10 @@ async def test_the_view_guides_a_request_with_uploads_marks_and_the_references_t
     chosen = tmp_path / "chosen.png"
     chosen.write_bytes(picture(32, 32, "#0000ff"))
     app_server = open_app()
-    monkeypatch.setattr(app_server, "_choose_files", lambda directory, title, instead: [chosen])
-    monkeypatch.setattr(app_server, "_choose_folder", lambda directory, title, instead, must_exist: folder)
+    monkeypatch.setattr(app_server._showing.platform, "choose_files", lambda directory, title, instead: [chosen])
+    monkeypatch.setattr(
+        app_server._showing.platform, "choose_folder", lambda directory, title, instead, must_exist: folder
+    )
     dropped = picture(800, 600, "#123456")
     mask = Image.new("RGBA", (1024, 1024), (0, 0, 0, 255))
     mask.paste((0, 0, 0, 0), (100, 100, 400, 400))
@@ -863,22 +858,36 @@ async def test_a_version_given_as_a_reference_is_offered_again_under_its_image_s
 
 
 @pytest.mark.parametrize(("entries", "visits"), [(2, 1000), (500, 1)])
-def test_a_pinned_folder_lists_the_folders_in_it_a_page_at_a_time_and_each_page_goes_on_where_the_last_ended(
-    entries: int, visits: int, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+async def test_a_pinned_folder_lists_the_folders_in_it_a_page_at_a_time_and_each_page_goes_on_where_the_last_ended(
+    open_app: Callable[..., lib.AppServer], entries: int, visits: int, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    workspace = tmp_path / "workspace"
+    folder = tmp_path / "refs"
+    workspace.mkdir()
     names = ["b10.png", "b2.png", "A.png", "west/utah/arches.png", "west/canyon.jpg", "east/maine.png"]
     for name in names:
-        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
-        (tmp_path / name).write_bytes(picture(8, 8, "#336699"))
-    (tmp_path / "empty").mkdir()
+        (folder / name).parent.mkdir(parents=True, exist_ok=True)
+        (folder / name).write_bytes(picture(8, 8, "#336699"))
+    (folder / "empty").mkdir()
     monkeypatch.setattr(library_module, "FOLDER_ENTRIES", entries)
     monkeypatch.setattr(library_module, "FOLDER_VISITS", visits)
+    app_server = open_app(workspace)
 
-    pages = [library_module.list_folder(tmp_path)]
-    while (after := pages[-1].after) is not None and len(pages) < 20:
-        pages.append(library_module.list_folder(tmp_path, after))
+    pages: list[dict[str, Any]] = []
+    async with Client(f"{app_server.open().url}/mcp") as client:
+        await client.call_tool("save_app_state", {"state": {"folders": [{"path": str(folder), "shows": "files"}]}})
+        after: str | None = None
+        while len(pages) < 20:
+            arguments: dict[str, Any] = {"path": str(folder)}
+            if after is not None:
+                arguments["after"] = after
+            page = (await client.call_tool("list_reference_folder", arguments)).structured_content or {}
+            pages.append(page)
+            after = page.get("after")
+            if after is None:
+                break
 
-    listed = [(entry.folder, entry.name) for page in pages for entry in page.entries]
+    listed = [(entry["folder"], entry["name"]) for page in pages for entry in page["entries"]]
     assert listed == [
         ("", "A.png"),
         ("", "b2.png"),
@@ -888,7 +897,7 @@ def test_a_pinned_folder_lists_the_folders_in_it_a_page_at_a_time_and_each_page_
         ("west/utah", "arches.png"),
     ]
     assert len(pages) > 1
-    assert all(len(page.entries) <= entries for page in pages)
+    assert all(len(page["entries"]) <= entries for page in pages)
 
 
 async def test_the_view_has_the_key_typed_on_the_machine_and_never_sees_it(
@@ -900,7 +909,7 @@ async def test_the_view_has_the_key_typed_on_the_machine_and_never_sees_it(
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     app_server = open_app(tmp_path)
     answers: list[str | None] = [None, "sk-test-typed"]
-    monkeypatch.setattr(app_server, "_ask_secret", lambda title, label: answers.pop(0))
+    monkeypatch.setattr(app_server._showing.platform, "ask_secret", lambda title, label: answers.pop(0))
 
     async with Client(f"{app_server.open().url}/mcp") as client:
         results = [
@@ -942,7 +951,7 @@ async def test_the_view_draws_steers_and_exports_a_drawing_and_reads_what_its_ru
         asked.append(name)
         return exported
 
-    monkeypatch.setattr(app_server, "_choose_save_path", save_where)
+    monkeypatch.setattr(app_server._showing.platform, "choose_save_path", save_where)
     circle = {"shape": "circle", "points": [[0.4, 0.1], [0.8, 0.6]], "color": "blue"}
 
     async def activity(client: Client) -> ImageActivity:
@@ -1224,6 +1233,11 @@ async def test_the_workspaces_opened_are_offered_newest_first_each_once_at_most_
         await client.call_tool("open_app_workspace", {"path": f"{projects[5]}{os.sep}"})
         again = await client.call_tool("open_app_workspace", {"path": str(projects[9] / ".." / projects[9].name)})
         forgotten = await client.call_tool("forget_app_workspace", {"path": str(projects[20])})
+        # Another app opening a workspace updates the shared recent list too.
+        other_project = tmp_path / "other"
+        other_project.mkdir()
+        open_app(other_project)
+        shared = await client.call_tool("read_app_workspaces", {})
 
     newest = [projects[9], projects[5], *(projects[index] for index in range(21, 1, -1) if index not in (5, 9))]
     offered = AppWorkspaces.model_validate(again.structured_content)
@@ -1233,40 +1247,12 @@ async def test_the_workspaces_opened_are_offered_newest_first_each_once_at_most_
     assert [workspace.path for workspace in AppWorkspaces.model_validate(forgotten.structured_content).recent] == [
         project for project in newest if project != projects[20]
     ]
+    assert AppWorkspaces.model_validate(shared.structured_content).recent[0].path == other_project
+    assert lib.app_server().workspace == other_project
     assert projects[20].is_dir()
 
 
-async def test_a_workspace_chosen_in_the_folder_dialog_comes_back_by_path_and_a_dialog_that_cannot_show_names_the_command(
-    open_app: Callable[..., lib.AppServer], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    garden, harbor = tmp_path / "garden", tmp_path / "harbor"
-    garden.mkdir()
-    harbor.mkdir()
-    app_server = open_app(garden)
-    shown: list[Path] = []
-    answers: list[Path | None] = [harbor, None]
-
-    def choose(directory: Path, title: str, instead: str, must_exist: bool) -> Path | None:
-        shown.append(directory)
-        return answers.pop(0)
-
-    monkeypatch.setattr(app_server, "_choose_folder", choose)
-
-    async with Client(f"{app_server.open().url}/mcp") as client:
-        chosen = await client.call_tool("choose_app_workspace", {})
-        cancelled = await client.call_tool("choose_app_workspace", {})
-    monkeypatch.setattr(sys, "executable", str(tmp_path / "no-python"))
-    async with Client(f"{open_app(garden).open().url}/mcp") as client:
-        unshown = await client.call_tool("choose_app_workspace", {})
-
-    assert chosen.structured_content == {"path": str(harbor)}
-    assert cancelled.structured_content == {"path": None}
-    assert (shown, app_server.workspace) == ([tmp_path, tmp_path], garden)
-    assert "Could not show a window to ask in" in text_of(unshown)
-    assert "`image-design app --workspace <folder>`" in text_of(unshown)
-
-
-async def test_a_new_workspace_is_a_folder_picked_or_named_in_the_dialog_which_makes_the_one_not_there_yet(
+async def test_workspace_folder_dialogs_open_existing_create_new_and_report_unshowable_dialog(
     open_app: Callable[..., lib.AppServer], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     projects = tmp_path / "projects"
@@ -1275,47 +1261,39 @@ async def test_a_new_workspace_is_a_folder_picked_or_named_in_the_dialog_which_m
     notes.write_text("", encoding="utf-8")
     app_server = open_app(garden)
     asked: list[tuple[Path, bool]] = []
-    answers: list[Path | None] = [harbor, garden, notes, None]
+    answers: list[Path | None] = [harbor, None, harbor, garden, notes, None]
 
     def choose(directory: Path, title: str, instead: str, must_exist: bool) -> Path | None:
         asked.append((directory, must_exist))
         return answers.pop(0)
 
-    monkeypatch.setattr(app_server, "_choose_folder", choose)
+    monkeypatch.setattr(app_server._showing.platform, "choose_folder", choose)
 
     async with Client(f"{app_server.open().url}/mcp") as client:
-        named, picked, refused, cancelled = [
+        chosen = await client.call_tool("choose_app_workspace", {})
+        cancelled_open = await client.call_tool("choose_app_workspace", {})
+        named, picked, refused, cancelled_new = [
             await client.call_tool("choose_app_workspace", {"new": True}) for _ in range(4)
         ]
         opened = await client.call_tool("open_app_workspace", {"path": str(harbor)})
+    monkeypatch.setattr(sys, "executable", str(tmp_path / "no-python"))
+    async with Client(f"{open_app(garden).open().url}/mcp") as client:
+        unshown = await client.call_tool("choose_app_workspace", {})
 
     workspaces = AppWorkspaces.model_validate(opened.structured_content)
-    assert asked == [(projects, False)] * 4
+    assert asked == [(projects, True), (projects, True), *([(projects, False)] * 4)]
+    assert chosen.structured_content == {"path": str(harbor)}
+    assert cancelled_open.structured_content == {"path": None}
     assert named.structured_content == {"path": str(harbor)}
     assert picked.structured_content == {"path": str(garden)}
     assert refused.structured_content == {"reason": "no-such-folder", "image": None}
     assert f"Could not make {notes}" in text_of(refused)
-    assert cancelled.structured_content == {"path": None}
+    assert cancelled_new.structured_content == {"path": None}
     assert (workspaces.current, app_server.workspace) == (harbor, harbor)
     assert [workspace.path for workspace in workspaces.recent] == [harbor, garden]
     assert list(harbor.iterdir()) == []
-
-
-async def test_every_app_offers_the_workspaces_the_others_opened_too(
-    open_app: Callable[..., lib.AppServer], tmp_path: Path
-) -> None:
-    garden, harbor, empty = tmp_path / "garden", tmp_path / "harbor", tmp_path / "empty"
-    for workspace in (garden, harbor, empty):
-        workspace.mkdir()
-    url = open_app(garden).open().url
-    open_app(harbor)
-
-    async with Client(f"{url}/mcp") as client:
-        switched = await client.call_tool("open_app_workspace", {"path": str(empty)})
-
-    offered = [workspace.path for workspace in AppWorkspaces.model_validate(switched.structured_content).recent]
-    assert offered == [empty, harbor, garden]
-    assert lib.app_server().workspace == empty
+    assert "Could not show a window to ask in" in text_of(unshown)
+    assert "`image-design app --workspace <folder>`" in text_of(unshown)
 
 
 async def test_a_call_for_a_workspace_the_app_no_longer_shows_is_refused_and_changes_nothing(
@@ -1354,7 +1332,7 @@ async def test_a_workspace_removed_while_the_app_shows_it_is_refused_and_not_mad
     garden.mkdir()
     app_server = open_app(garden)
     shown: list[Path] = []
-    monkeypatch.setattr(app_server, "_show_in_file_manager", shown.append)
+    monkeypatch.setattr(app_server._showing.platform, "show_in_file_manager", shown.append)
     garden.rmdir()
 
     async with Client(f"{app_server.open().url}/mcp") as client:
@@ -1404,8 +1382,8 @@ async def test_images_and_a_folder_of_them_chosen_in_the_dialogs_come_in_under_f
         opened_at.append(directory)
         return files.pop(0)
 
-    monkeypatch.setattr(app_server, "_choose_folder", choose_folder)
-    monkeypatch.setattr(app_server, "_choose_files", choose_files)
+    monkeypatch.setattr(app_server._showing.platform, "choose_folder", choose_folder)
+    monkeypatch.setattr(app_server._showing.platform, "choose_files", choose_files)
 
     async with Client(f"{app_server.open().url}/mcp") as client:
         folder = await client.call_tool("choose_image_folder", {})

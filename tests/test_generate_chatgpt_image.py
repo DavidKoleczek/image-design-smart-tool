@@ -1,13 +1,14 @@
 """Creating and editing images with the image generation in Codex, with the Codex agent faked, from the library and CLI."""
 
 import asyncio
-from collections.abc import AsyncIterator, Callable
+from collections.abc import Callable
 from io import BytesIO
 import json
 from pathlib import Path
 import re
 from typing import Any
 
+from fake_agent import BaseFakeAgentRun
 from fake_openai import picture
 from PIL import Image
 import pytest
@@ -16,8 +17,7 @@ from typer.testing import CliRunner
 from image_design import lib
 from image_design.capabilities.chatgpt_image import generate
 from image_design.cli import app
-from image_design.intelligence.events import EventLog
-from image_design.intelligence.schemas import AgentEvent, AgentEventKind, AgentRequest, AgentResult, Steering
+from image_design.intelligence.schemas import AgentRequest, AgentResult, Steering
 from image_design.schemas import (
     DEFAULT_INTELLIGENCE_MODELS,
     ImageDesignError,
@@ -36,22 +36,18 @@ SWATCH = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect w
 IMAGES = Path(".image-design/.agents/images")
 
 
-class FakeAgentRun:
+class FakeAgentRun(BaseFakeAgentRun):
     """An agent that does what its behavior says, and records being stopped."""
 
     def __init__(self, request: AgentRequest, behavior: Callable[["FakeAgentRun"], None]) -> None:
-        self.request = request
-        self.cancels = 0
-        self._log = EventLog()
-        self._ended: asyncio.Future[AgentResult] = asyncio.get_running_loop().create_future()
-        behavior(self)
+        async def behave(run: "FakeAgentRun") -> None:
+            behavior(run)
+
+        super().__init__(request, behave)
 
     @property
     def session_id(self) -> str | None:
         return "fake-session"
-
-    def events(self) -> AsyncIterator[AgentEvent]:
-        return self._log.replay()
 
     async def steer(self, message: str, images: list[Path] | None = None) -> None:
         raise NotImplementedError
@@ -61,17 +57,6 @@ class FakeAgentRun:
         # Stopping a real agent takes a while, during which readers of the run's events wait.
         await asyncio.sleep(0.05)
         self.end(AgentResult(cancelled=True))
-
-    async def result(self) -> AgentResult:
-        return await self._ended
-
-    def emit(self, kind: AgentEventKind, **data: Any) -> None:
-        self._log.emit(AgentEvent(kind=kind, data=data))
-
-    def end(self, result: AgentResult) -> None:
-        if not self._ended.done():
-            self._ended.set_result(result)
-            self.emit("terminal", **result.model_dump(mode="json"))
 
 
 def makes(color: str) -> Callable[[FakeAgentRun], None]:

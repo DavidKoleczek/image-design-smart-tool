@@ -58,6 +58,8 @@ function worded(error: AppError): string | null {
       return "This computer has no credential store to keep the key in. Set OPENAI_API_KEY in the environment the app is started in instead.";
     case "bad-settings":
       return "Those settings couldn't be saved. Reset the layout, or reload the app and try again.";
+    case "unreachable":
+      return "Image Design is not running. Start it again, then try again.";
     case "bad-state":
       return "What you picked couldn't be saved. Reload the app and try again.";
     default:

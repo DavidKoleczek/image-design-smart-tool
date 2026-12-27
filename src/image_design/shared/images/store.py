@@ -15,32 +15,20 @@ The data directory holds a folder per image, named by the image's id so it stays
     locks/                      which process is working on which image, and which is writing its runs.json
 """
 
-from collections.abc import Callable, Generator
 import contextlib
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 import hashlib
 import json
-import os
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import secrets
-import shutil
-import stat
-import sys
-import tempfile
-import time
-from typing import NamedTuple
 import uuid
 
 from pydantic import BaseModel, ValidationError
 
 from image_design.schemas import (
-    IMAGE_FORMATS,
-    IMAGES_FOLDER,
-    SVG_SUFFIX,
     ImageDesignError,
     ImageDesignStatus,
-    ImageEvent,
     ImageMethod,
     ImageRecord,
     ImageRunRecord,
@@ -50,14 +38,36 @@ from image_design.schemas import (
     ImageVersions,
 )
 from image_design.shared.images import pictures
+from image_design.shared.images.files import (
+    FileFacts,
+    Script,
+    alive,
+    file_facts,
+    lock_path,
+    read_atomically,
+    read_events,
+    read_script,
+    write_atomically,
+    write_script,
+)
+from image_design.shared.images.locks import GITIGNORE, LOCKS, holding, make_data_directory, release_lock, take_lock
+from image_design.shared.images.names import (
+    DATA_FOLDER,
+    KEPT_SUFFIXES,
+    Found,
+    directories,
+    folder_name,
+    found,
+    found_names,
+    free_name,
+    resolve_workspace,
+    validate_image_name,
+    within,
+)
 
-DATA_FOLDER = ".agents"
 IMAGES = "images"
-LOCKS = "locks"
 RECORD = "image.json"
 SCRIPT = "image.py"
-# uv writes a script's lock beside it, under the script's name with this added.
-LOCK_SUFFIX = ".lock"
 VERSIONS = "versions.json"
 RUNS = "runs.json"
 DESIGNS = "designs.json"
@@ -67,131 +77,68 @@ PROCESS_LOG = "process.log"
 # The file in a draft's run folder that keeps its image, under the image's extension.
 DRAFT = "draft"
 SESSIONS = "sessions"
-# Every extension an image's name can end in.
-KEPT_SUFFIXES = (*IMAGE_FORMATS, SVG_SUFFIX)
-GITIGNORE = Path(__file__).with_name("data.gitignore")
-# A lock file is written just after it is made, so one still empty this soon after is being written, not abandoned.
-LOCK_WRITE_SECONDS = 10
-# A process holds an image's runs.json lock only while it reads and rewrites the file, which takes far less than this,
-# so a lock older than this was left by a process that ended while it held it.
-RUNS_HELD_SECONDS = 10
-# Windows refuses to replace a file another process has open, such as a viewer reading runs.json, and to open one being
-# replaced; both are brief.
-REPLACE_ATTEMPTS = 20
-REPLACE_WAIT_SECONDS = 0.05
 # What a summary says of a run whose process ended without ending it.
 CRASHED = "The process running the request ended before the request did."
-# How many files' facts are remembered before the memory is emptied.
-FACTS_KEPT = 2048
 
-
-def resolve_workspace(workspace: Path | None) -> Path:
-    """The workspace as an absolute path, the working directory when None, refusing one that is not a folder.
-
-    An image directory given in its place stands for its workspace, the folder that holds it.
-    """
-    resolved = (workspace or Path.cwd()).resolve()
-    if resolved.name == IMAGES_FOLDER:
-        resolved = resolved.parent
-    if not resolved.is_dir():
-        raise ImageDesignError(
-            f"{resolved} is not a folder, so it cannot be the workspace. Pass the project's top-level directory as "
-            "--workspace.",
-            "no-such-workspace",
-        )
-    return resolved
-
-
-def directories(workspace: Path | None) -> tuple[Path, Path]:
-    """The image directory and the data directory of `workspace`, the working directory when None: its
-    `.image-design`, and the `.agents` in that."""
-    root = resolve_workspace(workspace) / IMAGES_FOLDER
-    return root, root / DATA_FOLDER
+__all__ = [
+    "CRASHED",
+    "DATA_FOLDER",
+    "DESIGNS",
+    "DRAFT",
+    "EVENTS",
+    "GITIGNORE",
+    "IMAGES",
+    "KEPT_SUFFIXES",
+    "LINKS",
+    "LOCKS",
+    "PROCESS_LOG",
+    "RECORD",
+    "RUNS",
+    "SCRIPT",
+    "SESSIONS",
+    "VERSIONS",
+    "FileFacts",
+    "Found",
+    "Script",
+    "StoredImage",
+    "alive",
+    "directories",
+    "file_facts",
+    "find_design",
+    "find_image",
+    "folder_name",
+    "found",
+    "found_names",
+    "found_summary",
+    "free_name",
+    "image_by_id",
+    "image_name",
+    "image_names",
+    "kept_images",
+    "load_designs",
+    "load_runs",
+    "lock_path",
+    "make_data_directory",
+    "new_image",
+    "new_run_id",
+    "read_atomically",
+    "read_events",
+    "read_script",
+    "records",
+    "refuse_designing",
+    "release_lock",
+    "require_image",
+    "resolve_workspace",
+    "save_record",
+    "take_lock",
+    "within",
+    "write_atomically",
+]
 
 
 def image_name(name: str, root: Path, data: Path) -> str:
     """`name` with forward slashes, once it is known to be a path to an image inside `root` and outside `data`."""
-    posix = PurePosixPath(name.replace("\\", "/"))
-    if not posix.parts or Path(name).anchor or posix.is_absolute() or ".." in posix.parts:
-        raise ImageDesignError(
-            f"{name!r} cannot name an image. Use a path inside the directory, such as 'logo.png' or "
-            "'concepts/cactus.png'.",
-            "invalid-name",
-            name,
-        )
-    if (root / posix).resolve().is_relative_to(data):
-        raise ImageDesignError(
-            f"{name!r} is inside the data directory, {data}, which holds the tool's own files. Choose another name.",
-            "invalid-name",
-            name,
-        )
-    if posix.suffix.lower() not in KEPT_SUFFIXES:
-        raise ImageDesignError(
-            f"{name!r} does not end in an image format the tool makes. End it in one of: {', '.join(KEPT_SUFFIXES)}.",
-            "invalid-name",
-            name,
-        )
-    problem = _unlisted(posix, "the image")
-    # An image that already has such a name still answers to it, so it can be renamed to one that works.
-    if problem is not None and not _known(posix.as_posix(), [*image_names(data), *found_names(root, data)]):
-        raise ImageDesignError(f"{name!r} {problem}. Choose another name.", "invalid-name", name)
-    return posix.as_posix()
-
-
-def folder_name(name: str, root: Path, data: Path) -> str:
-    """`name` with forward slashes, once it is known to be a path to a folder inside `root` that a listing shows."""
-    posix = PurePosixPath(name.replace("\\", "/"))
-    if not posix.parts or Path(name).anchor or posix.is_absolute() or ".." in posix.parts:
-        raise ImageDesignError(
-            f"{name!r} cannot name a folder. Use a path inside the directory, such as 'concepts' or 'concepts/drafts'.",
-            "invalid-name",
-        )
-    problem = _unlisted(posix, "a folder and the images in it")
-    if problem is not None and not _known(posix.as_posix(), found(root, data).folders):
-        raise ImageDesignError(f"{name!r} {problem}. Choose another name.", "invalid-name")
-    folder = (root / posix).resolve()
-    if folder.is_relative_to(data) or data.is_relative_to(folder):
-        raise ImageDesignError(
-            f"{name!r} holds the data directory, {data}, or is inside it. That is where the tool keeps its own files. "
-            "Choose another name.",
-            "invalid-name",
-        )
-    return posix.as_posix()
-
-
-def _unlisted(posix: PurePosixPath, what: str) -> str | None:
-    """Why a path with these parts, naming `what`, would not be listed under that name; None when it would."""
-    if any(part.startswith(".") for part in posix.parts):
-        return f"has a part that starts with a dot, which hides {what} from every listing"
-    if any(part.endswith((".", " ")) for part in posix.parts):
-        return "has a part that ends in a dot or a space, which Windows drops from a name"
-    return None
-
-
-def _known(name: str, names: list[str]) -> bool:
-    return name.casefold() in {each.casefold() for each in names}
-
-
-def free_name(name: str, taken: Callable[[str], bool]) -> str:
-    """`name`, or when it is taken the first of `name (2)`, `name (3)`, and so on that is not.
-
-    The number goes before an image's extension, as in `cactus (2).png`.
-    """
-    posix = PurePosixPath(name)
-    image = posix.suffix.lower() in KEPT_SUFFIXES
-    stem, suffix = (posix.stem, posix.suffix) if image else (posix.name, "")
-    number, free = 2, name
-    while taken(free):
-        free = posix.with_name(f"{stem} ({number}){suffix}").as_posix()
-        number += 1
-    return free
-
-
-class Script(NamedTuple):
-    """The image.py that builds a drawn SVG, and the lock uv keeps for its dependencies."""
-
-    code: bytes
-    lock: bytes | None
+    return validate_image_name(name, root, data, lambda: image_names(data))
 
 
 @dataclass
@@ -230,12 +177,8 @@ class StoredImage:
         write_atomically(self.folder / VERSIONS, self.versions.model_dump_json(indent=2))
 
     def save_run(self, run: ImageRunRecord) -> None:
-        """Keep `run`'s record as it is now in runs.json, leaving the records of every other run as they are there.
-
-        Drafts on an image go on at the same time as each other and as the run that holds the image, each process
-        saving its own run, so the file is read again and written under a lock held only for that.
-        """
-        with _holding(self.data / LOCKS / f"{self.record.id}-runs.lock"):
+        """Keep `run`'s record as it is now in runs.json, leaving the records of every other run as they are there."""
+        with holding(self.data / LOCKS / f"{self.record.id}-runs.lock"):
             kept = load_runs(self.folder) if (self.folder / RUNS).is_file() else []
             at = next((index for index, each in enumerate(kept) if each.id == run.id), None)
             if at is None:
@@ -269,10 +212,7 @@ class StoredImage:
         script: Script | None = None,
         drafts: list[str] | None = None,
     ) -> ImageVersion:
-        """Keep `content` as the image's next version, and the script that built it, without touching the image's file.
-
-        `drafts` are the drafts it was made from, by their run ids, for a file made of drafts.
-        """
+        """Keep `content` as the image's next version, and the script that built it, without touching the image's file."""
         picture = pictures.describe(content)
         if picture is None:
             raise ImageDesignError(
@@ -287,7 +227,7 @@ class StoredImage:
         kept_script: Path | None = None
         if script is not None:
             kept_script = file.with_suffix(".py")
-            _write_script(self.folder / kept_script, script)
+            write_script(self.folder / kept_script, script)
         version = ImageVersion(
             id=f"v{number}",
             file=file,
@@ -310,16 +250,12 @@ class StoredImage:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         write_atomically(self.path, (self.folder / version.file).read_bytes())
         if version.script is not None:
-            _write_script(self.folder / SCRIPT, read_script(self.folder / version.script))
+            write_script(self.folder / SCRIPT, read_script(self.folder / version.script))
         self.versions.current = version.id
         self.save_versions()
 
     def keep_hand_changes(self) -> None:
-        """Keep the image's file as a version of its own when it is not the version the tool last put there.
-
-        That is a file the tool has not kept yet, such as one put in the directory by hand, or one changed by hand,
-        so a change to the image never loses it.
-        """
+        """Keep the image's file as a version of its own when it is not the version the tool last put there."""
         if not self.path.is_file() or self.current_file_matches():
             return
         version = self.add_version(self.path.read_bytes(), self.path.suffix.lower(), "imported", None)
@@ -343,8 +279,7 @@ class StoredImage:
         return next((run for run in reversed(self.runs) if run.draft is None), None)
 
     def running(self) -> ImageRunRecord | None:
-        """The run working on the image, when its process is alive. Neither a draft nor the image's agent is one; see
-        `drafting` and `designing`."""
+        """The run working on the image, when its process is alive."""
         run = self.last_run()
         return run if run is not None and run.status == "running" and alive(run.pid) else None
 
@@ -373,7 +308,6 @@ class StoredImage:
     def link(self, image_id: str, run_id: str) -> None:
         """Note that the image's agent made the run `run_id` on the image `image_id`, so this image's activity has it."""
         line = json.dumps({"image": image_id, "run": run_id}) + "\n"
-        # One write of one short line to a file opened to append, so the lines of calls made at once never mix.
         with (self.folder / LINKS).open("a", encoding="utf-8") as links:
             links.write(line)
 
@@ -383,13 +317,12 @@ class StoredImage:
             lines = read_atomically(self.folder / LINKS).splitlines()
         except FileNotFoundError:
             return []
-        found: list[tuple[str, str]] = []
+        found_links: list[tuple[str, str]] = []
         for line in lines:
-            # A line being written is not whole yet.
             with contextlib.suppress(ValueError, KeyError, TypeError):
                 entry = json.loads(line)
-                found.append((str(entry["image"]), str(entry["run"])))
-        return found
+                found_links.append((str(entry["image"]), str(entry["run"])))
+        return found_links
 
     def summary(self) -> ImageSummary:
         last = self.last_run()
@@ -480,38 +413,6 @@ def kept_images(root: Path, data: Path) -> tuple[list[StoredImage], list[str]]:
     return images, unreadable
 
 
-class Found(NamedTuple):
-    """What is in a directory, whoever put it there, by paths with forward slashes."""
-
-    names: list[str]  # every image file
-    folders: list[str]  # every folder, whether or not it holds an image
-
-
-def found(root: Path, data: Path) -> Found:
-    """The image files and the folders in the directory, each in name order.
-
-    Hidden files and folders are left out, and so is the data directory.
-    """
-    names: list[str] = []
-    kept: list[str] = []
-    if not root.is_dir():
-        return Found(names, kept)
-    for folder, folders, files in root.walk():
-        folders[:] = [each for each in folders if not each.startswith(".") and (folder / each).resolve() != data]
-        kept.extend((folder / each).relative_to(root).as_posix() for each in folders)
-        names.extend(
-            (folder / file).relative_to(root).as_posix()
-            for file in files
-            if not file.startswith(".") and Path(file).suffix.lower() in KEPT_SUFFIXES
-        )
-    return Found(sorted(names), sorted(kept, key=str.casefold))
-
-
-def found_names(root: Path, data: Path) -> list[str]:
-    """The name of every image file in the directory, whoever put it there."""
-    return found(root, data).names
-
-
 def records(data: Path) -> list[tuple[Path, ImageRecord]]:
     """Each image the tool keeps data for, as its folder in the data directory and its record."""
     return [(folder, _read(folder / RECORD, ImageRecord)) for folder in _image_folders(data)]
@@ -521,50 +422,34 @@ def save_record(folder: Path, record: ImageRecord) -> None:
     write_atomically(folder / RECORD, record.model_dump_json(indent=2, exclude_none=True))
 
 
-def within(name: str, folder: str) -> bool:
-    """Whether the image or folder named `name` is inside the folder named `folder`, ignoring case."""
-    return name.casefold().startswith(f"{folder.casefold()}/")
-
-
 def found_summary(root: Path, name: str) -> ImageSummary:
     """A file in the directory the tool keeps no data for yet, as an image with no versions."""
     return _summary(name, None, root / name, file_facts(root / name), current=None, versions=[], last_run=None)
 
 
-class FileFacts(NamedTuple):
-    """What a summary says of an image's file."""
-
-    sha256: str
-    picture: pictures.Picture | None  # None when the file is not an image the tool can read
-    modified: datetime
+def new_run_id() -> str:
+    return f"{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(3)}"
 
 
-_facts: dict[tuple[str, int, int], FileFacts] = {}
+def load_runs(folder: Path) -> list[ImageRunRecord]:
+    return _read(folder / RUNS, ImageRuns).runs
 
 
-def file_facts(path: Path) -> FileFacts | None:
-    """What the file at `path` holds, or None when there is no file.
+def load_designs(folder: Path) -> list[ImageRunRecord]:
+    return _read(folder / DESIGNS, ImageRuns).runs if (folder / DESIGNS).is_file() else []
 
-    Remembered by the file's size and when it was written, since a viewer lists a directory over and over and
-    reading every image each time is slow.
-    """
-    try:
-        status = path.stat()
-        if not stat.S_ISREG(status.st_mode):
-            return None
-        key = (str(path), status.st_mtime_ns, status.st_size)
-        if key not in _facts:
-            content = path.read_bytes()
-            if len(_facts) >= FACTS_KEPT:
-                _facts.clear()
-            _facts[key] = FileFacts(
-                sha256=hashlib.sha256(content).hexdigest(),
-                picture=pictures.describe(content),
-                modified=datetime.fromtimestamp(status.st_mtime, UTC),
-            )
-        return _facts[key]
-    except OSError:
-        return None
+
+def refuse_designing(folder: Path, name: str, doing: str) -> None:
+    """Raise when an agent is working on the image kept in `folder`, which `doing` to it would pull out from under."""
+    designs = load_designs(folder)
+    run = designs[-1] if designs else None
+    if run is not None and run.status == "running" and alive(run.pid):
+        raise ImageDesignError(
+            f"An agent is working on {name}. Wait for it to end, or stop it with `image-design cancel-image --name "
+            f"{name}`, then {doing} again.",
+            "already-running",
+            name,
+        )
 
 
 def _summary(
@@ -597,227 +482,6 @@ def _summary(
     )
 
 
-def make_data_directory(data: Path) -> None:
-    """Make the data directory, with a .gitignore that commits only what a project needs from it."""
-    data.mkdir(parents=True, exist_ok=True)
-    if not (data / ".gitignore").exists():
-        shutil.copyfile(GITIGNORE, data / ".gitignore")
-
-
-def new_run_id() -> str:
-    return f"{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(3)}"
-
-
-# region: Locks
-
-
-def take_lock(data: Path, name: str, holder: str) -> Path:
-    """Claim the image named `name` for `holder`, such as a run, so no other run works on it at the same time.
-
-    The lock is a file only one process can create, so two requests at the same moment cannot both have it. One left
-    by a process that has ended is taken over.
-    """
-    locks = data / LOCKS
-    make_data_directory(data)
-    locks.mkdir(exist_ok=True)
-    path = locks / f"{hashlib.sha256(name.casefold().encode('utf-8')).hexdigest()[:16]}.lock"
-    for _ in range(REPLACE_ATTEMPTS):
-        try:
-            descriptor = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-        except FileExistsError:
-            held_by = _lock_holder(path)
-            if held_by is not None:
-                raise ImageDesignError(
-                    f"Image {name} is already being worked on by {held_by}. Wait for that run to end, or stop it with "
-                    f"`image-design cancel-image --name {name}`.",
-                    "already-running",
-                    name,
-                ) from None
-            path.unlink(missing_ok=True)
-            continue
-        with os.fdopen(descriptor, "w", encoding="utf-8") as lock:
-            json.dump({"pid": os.getpid(), "holder": holder, "name": name}, lock)
-        return path
-    raise ImageDesignError(f"Could not claim image {name}; another process keeps claiming it. Try again.", None, name)
-
-
-def release_lock(path: Path, holder: str) -> None:
-    """Give up a lock, when `holder` still has it."""
-    try:
-        claimed = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return
-    if claimed.get("holder") == holder and claimed.get("pid") == os.getpid():
-        path.unlink(missing_ok=True)
-
-
-@contextlib.contextmanager
-def _holding(path: Path) -> Generator[None]:
-    """Hold the lock at `path` while the block runs, waiting for a process that holds it to let it go."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    refused = 0
-    while True:
-        try:
-            os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
-            break
-        except FileExistsError:
-            if _age(path) > RUNS_HELD_SECONDS:
-                path.unlink(missing_ok=True)
-            else:
-                time.sleep(REPLACE_WAIT_SECONDS)
-        except PermissionError:
-            # Windows refuses to make a file in the moment another process removes one by that name.
-            refused += 1
-            if refused == REPLACE_ATTEMPTS:
-                raise
-            time.sleep(REPLACE_WAIT_SECONDS)
-    try:
-        yield
-    finally:
-        path.unlink(missing_ok=True)
-
-
-def _lock_holder(path: Path) -> str | None:
-    """The live process holding a lock, or None when the lock is abandoned."""
-    try:
-        claimed = json.loads(path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        return None
-    except (OSError, ValueError):
-        # Being written by the process that just made it.
-        return "another process" if _age(path) < LOCK_WRITE_SECONDS else None
-    pid = claimed.get("pid")
-    return f"process {pid}" if isinstance(pid, int) and alive(pid) else None
-
-
-def _age(path: Path) -> float:
-    try:
-        return time.time() - path.stat().st_mtime
-    except OSError:
-        return LOCK_WRITE_SECONDS
-
-
-# endregion
-
-# region: Files
-
-
-def read_events(path: Path, offset: int = 0) -> tuple[list[ImageEvent], int]:
-    """The events in a run's events.jsonl past `offset`, and the offset to read on from.
-
-    Only whole lines are read, so a line its run is still writing waits for the next read.
-    """
-    try:
-        with path.open("rb") as events:
-            events.seek(offset)
-            content = events.read()
-    except FileNotFoundError:
-        return [], offset
-    end = content.rfind(b"\n") + 1
-    try:
-        read = [ImageEvent.model_validate_json(line) for line in content[:end].splitlines() if line.strip()]
-    except ValidationError as error:
-        raise ImageDesignError(
-            f"{path} holds a line that is not an image-design event: {error.errors()[0]['msg']}. Remove that line."
-        ) from None
-    return read, offset + end
-
-
-def read_atomically(path: Path) -> str:
-    # Windows refuses to open a file in the moment another process replaces it, as write_atomically does.
-    for _ in range(REPLACE_ATTEMPTS - 1):
-        try:
-            return path.read_text(encoding="utf-8")
-        except PermissionError:
-            time.sleep(REPLACE_WAIT_SECONDS)
-    return path.read_text(encoding="utf-8")
-
-
-def write_atomically(path: Path, content: str | bytes) -> None:
-    # Written aside and renamed, because other processes read it while this one writes it. Each write has a file of its
-    # own to rename, so two at once never take each other's.
-    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp", delete=False) as file:
-        partial = Path(file.name)
-        file.write(content.encode("utf-8") if isinstance(content, str) else content)
-    try:
-        for attempt in range(REPLACE_ATTEMPTS):
-            try:
-                partial.replace(path)
-                return
-            except PermissionError:
-                if attempt == REPLACE_ATTEMPTS - 1:
-                    raise
-                time.sleep(REPLACE_WAIT_SECONDS)
-    finally:
-        partial.unlink(missing_ok=True)
-
-
-def read_script(path: Path) -> Script:
-    """The script at `path` and its lock, which is None when there is none."""
-    lock = lock_path(path)
-    return Script(path.read_bytes(), lock.read_bytes() if lock.is_file() else None)
-
-
-def lock_path(script: Path) -> Path:
-    return script.with_name(script.name + LOCK_SUFFIX)
-
-
-def _write_script(path: Path, script: Script) -> None:
-    write_atomically(path, script.code)
-    lock = lock_path(path)
-    if script.lock is None:
-        lock.unlink(missing_ok=True)
-    else:
-        write_atomically(lock, script.lock)
-
-
-def load_runs(folder: Path) -> list[ImageRunRecord]:
-    return _read(folder / RUNS, ImageRuns).runs
-
-
-def load_designs(folder: Path) -> list[ImageRunRecord]:
-    return _read(folder / DESIGNS, ImageRuns).runs if (folder / DESIGNS).is_file() else []
-
-
-def refuse_designing(folder: Path, name: str, doing: str) -> None:
-    """Raise when an agent is working on the image kept in `folder`, which `doing` to it would pull out from under."""
-    designs = load_designs(folder)
-    run = designs[-1] if designs else None
-    if run is not None and run.status == "running" and alive(run.pid):
-        raise ImageDesignError(
-            f"An agent is working on {name}. Wait for it to end, or stop it with `image-design cancel-image --name "
-            f"{name}`, then {doing} again.",
-            "already-running",
-            name,
-        )
-
-
-def alive(pid: int) -> bool:
-    """Whether a process with this id is running."""
-    if sys.platform == "win32":
-        import ctypes
-
-        # os.kill on Windows terminates the process rather than probing it, so ask the kernel instead.
-        process_query_limited_information = 0x1000
-        still_active = 259
-        kernel32 = ctypes.windll.kernel32
-        handle = kernel32.OpenProcess(process_query_limited_information, False, pid)
-        if not handle:
-            return False
-        try:
-            code = ctypes.c_ulong()
-            return bool(kernel32.GetExitCodeProcess(handle, ctypes.byref(code))) and code.value == still_active
-        finally:
-            kernel32.CloseHandle(handle)
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    return True
-
-
 def _image_folders(data: Path) -> list[Path]:
     return sorted(path.parent for path in (data / IMAGES).glob(f"*/{RECORD}"))
 
@@ -837,6 +501,3 @@ def _read[Model: BaseModel](path: Path, model: type[Model]) -> Model:
         raise ImageDesignError(
             f"{path} is not an image-design {model.__name__} file: {error.errors()[0]['msg']}. Fix or remove it."
         ) from None
-
-
-# endregion

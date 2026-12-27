@@ -18,8 +18,11 @@ from openai_codex.generated.notification_registry import NOTIFICATION_MODELS
 from openai_codex.models import Notification, UnknownNotification
 from openai_codex.types import GetAccountResponse, ReasoningEffort
 
-from image_design.intelligence import codex as adapter
-from image_design.intelligence.codex import CodexIntelligence, to_strict, without_added_nulls
+from image_design.intelligence.codex import connections as codex_connections
+from image_design.intelligence.codex import run as codex_run
+from image_design.intelligence.codex import setup as codex_setup
+from image_design.intelligence.codex.run import CodexIntelligence, CodexRun
+from image_design.intelligence.codex.setup import to_strict, without_added_nulls
 from image_design.intelligence.schemas import AgentEvent, AgentRequest, HostWorkspace
 from image_design.schemas import DEFAULT_REASONING_EFFORT, ImageDesignError
 
@@ -215,7 +218,8 @@ class FakeWorld:
 def world(monkeypatch: pytest.MonkeyPatch) -> Callable[..., FakeWorld]:
     def install(*scripts: Script) -> FakeWorld:
         fake = FakeWorld(*scripts)
-        monkeypatch.setattr(adapter, "AsyncCodex", fake.codex)
+        monkeypatch.setattr(codex_run, "AsyncCodex", fake.codex)
+        monkeypatch.setattr(codex_connections, "AsyncCodex", fake.codex)
         return fake
 
     return install
@@ -231,7 +235,7 @@ def request(workspace: Path | None = None, model: str = "gpt-6.1-sol", **fields:
     )
 
 
-async def collect(run: adapter.CodexRun) -> list[AgentEvent]:
+async def collect(run: CodexRun) -> list[AgentEvent]:
     return [each async for each in run.events()]
 
 
@@ -273,21 +277,17 @@ async def test_a_thread_gets_the_workspace_trusted_telemetry_off_and_no_agents_m
     assert "output_schema" not in options
     assert fake.closed == 1
 
-
-async def test_astra_6_3_passes_persistent_to_codex(world: Callable[..., FakeWorld], tmp_path: Path) -> None:
-    fake = world(answers("done"))
-
-    run = await CodexIntelligence().start(request(tmp_path, model="gpt-6.3-astra", reasoning_effort="persistent"))
-
-    assert (await run.result()).error is None
-    assert fake.thread_options[0]["model"] == "gpt-6.3-astra"
-    assert fake.turns[0][1]["effort"].value == "persistent"
+    persistent = world(answers("done"))
+    await (
+        await CodexIntelligence().start(request(tmp_path, model="gpt-6.3-astra", reasoning_effort="persistent"))
+    ).result()
+    assert persistent.turns[0][1]["effort"].value == "persistent"
 
 
 async def test_without_a_workspace_the_agent_works_in_the_state_directory_with_the_default_effort(
     world: Callable[..., FakeWorld], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(adapter, "state_directory", lambda provider: tmp_path / provider)
+    monkeypatch.setattr(codex_setup, "state_directory", lambda provider: tmp_path / provider)
     fake = world(answers("done"))
 
     await (await CodexIntelligence().start(request())).result()
@@ -413,7 +413,12 @@ async def test_a_collab_agent_call_names_the_agent_it_speaks_to(world: Callable[
     assert (outcome.data["agent_id"], outcome.data["success"]) == ("child-1", True)
 
 
-async def test_a_steer_lands_in_the_turn_in_flight(world: Callable[..., FakeWorld]) -> None:
+async def test_steering_in_flight_accepts_text_and_images_and_refuses_after_end(
+    world: Callable[..., FakeWorld], tmp_path: Path
+) -> None:
+    image = tmp_path / "marked.png"
+    image.write_bytes(b"PNG fake")
+
     def script(turn: FakeTurn) -> None:
         keeps_working(turn)
         turn.after_steer = [message("done KIWI"), turn_completed()]
@@ -421,12 +426,15 @@ async def test_a_steer_lands_in_the_turn_in_flight(world: Callable[..., FakeWorl
     fake = world(script)
 
     run = await CodexIntelligence().start(request())
-    await run.steer("End with KIWI.")
+    await run.steer("Look at the marks.", [image])
     result = await run.result()
 
-    assert fake.steers == ["End with KIWI."]
-    assert len(fake.turns) == 1
-    assert result.text == "done KIWI"
+    assert fake.steers == [[TextInput("Look at the marks."), LocalImageInput(str(image))]]
+    assert (len(fake.turns), result.text) == (1, "done KIWI")
+    with pytest.raises(ImageDesignError) as failure:
+        await run.steer("Too late.")
+    assert "has ended" in str(failure.value)
+    assert THREAD in str(failure.value)
 
 
 async def test_a_steer_that_meets_the_end_of_a_turn_goes_on_in_a_turn_of_its_own(
@@ -447,25 +455,6 @@ async def test_a_steer_that_meets_the_end_of_a_turn_goes_on_in_a_turn_of_its_own
     assert result.text == "second"
 
 
-async def test_a_steer_with_images_sends_them_as_local_image_inputs(
-    world: Callable[..., FakeWorld], tmp_path: Path
-) -> None:
-    image = tmp_path / "marked.png"
-    image.write_bytes(b"PNG fake")
-
-    def script(turn: FakeTurn) -> None:
-        keeps_working(turn)
-        turn.after_steer = [message("done"), turn_completed()]
-
-    fake = world(script)
-
-    run = await CodexIntelligence().start(request())
-    await run.steer("Look at the marks.", [image])
-    await run.result()
-
-    assert fake.steers == [[TextInput("Look at the marks."), LocalImageInput(str(image))]]
-
-
 async def test_a_follow_up_goes_on_in_a_turn_of_its_own_until_it_has_nothing_more(
     world: Callable[..., FakeWorld],
 ) -> None:
@@ -482,18 +471,6 @@ async def test_a_follow_up_goes_on_in_a_turn_of_its_own_until_it_has_nothing_mor
     assert [content for content, _ in fake.turns] == [[TextInput("Do the work.")], "Check the build."]
     assert (result.text, len(asked)) == ("second", 2)
     assert "follow_up" not in sent.model_dump()
-
-
-async def test_a_steer_after_the_run_ended_names_the_session_to_resume(world: Callable[..., FakeWorld]) -> None:
-    world(answers("done"))
-
-    run = await CodexIntelligence().start(request())
-    await run.result()
-    with pytest.raises(ImageDesignError) as failure:
-        await run.steer("Too late.")
-
-    assert "has ended" in str(failure.value)
-    assert THREAD in str(failure.value)
 
 
 async def test_cancel_interrupts_the_turn_and_keeps_the_session(world: Callable[..., FakeWorld]) -> None:
@@ -524,37 +501,24 @@ async def test_a_run_past_its_timeout_is_interrupted_and_names_the_session(world
     assert fake.interrupts == 1
 
 
-async def test_a_failed_turn_is_the_result_s_error(world: Callable[..., FakeWorld]) -> None:
-    world(lambda turn: turn.emit(turn_completed("failed", "Unsupported value: 'none'")))
-
-    result = await (await CodexIntelligence().start(request())).result()
-
-    assert result.error == "Unsupported value: 'none'"
-    assert not result.cancelled
-
-
-async def test_a_thread_that_does_not_start_is_the_result_s_error_and_the_runtime_still_closes(
+async def test_turn_thread_and_runtime_failures_report_errors_and_close_cleanly(
     world: Callable[..., FakeWorld],
 ) -> None:
-    fake = world()
-    fake.thread_failure = RuntimeError("no rollout found")
+    world(lambda turn: turn.emit(turn_completed("failed", "Unsupported value: 'none'")))
+    failed = await (await CodexIntelligence().start(request())).result()
+    assert (failed.error, failed.cancelled) == ("Unsupported value: 'none'", False)
 
+    thread_fail = world()
+    thread_fail.thread_failure = RuntimeError("no rollout found")
     run = await CodexIntelligence().start(request())
     result = await run.result()
-
-    assert result.error == "RuntimeError: no rollout found"
-    assert fake.closed == 1
+    assert (result.error, thread_fail.closed) == ("RuntimeError: no rollout found", 1)
     assert [each.kind for each in await collect(run)] == ["terminal"]
 
-
-async def test_a_runtime_that_does_not_start_fails_the_start(world: Callable[..., FakeWorld]) -> None:
-    fake = world()
-    fake.start_failure = FileNotFoundError("codex")
-
-    with pytest.raises(ImageDesignError) as failure:
+    start_fail = world()
+    start_fail.start_failure = FileNotFoundError("codex")
+    with pytest.raises(ImageDesignError, match="The Codex runtime did not start"):
         await CodexIntelligence().start(request())
-
-    assert "The Codex runtime did not start" in str(failure.value)
 
 
 async def test_a_resumed_run_resumes_the_thread_and_copies_its_rollout(
@@ -585,42 +549,30 @@ SCHEMA = {
 }
 
 
-async def test_an_output_schema_is_enforced_strictly_and_its_added_nulls_dropped(
+async def test_output_schema_is_strict_retries_invalid_answers_and_errors_after_retries(
     world: Callable[..., FakeWorld],
 ) -> None:
-    fake = world(answers('{"score": 80, "note": null}'))
-
-    result = await (await CodexIntelligence().start(request(output_schema=SCHEMA))).result()
-
-    assert result.output == {"score": 80}
-    assert result.error is None
-    strict = fake.turns[0][1]["output_schema"]
+    valid_fake = world(answers('{"score": 80, "note": null}'))
+    valid = await (await CodexIntelligence().start(request(output_schema=SCHEMA))).result()
+    assert (valid.output, valid.error) == ({"score": 80}, None)
+    strict = valid_fake.turns[0][1]["output_schema"]
     assert strict == to_strict(SCHEMA)
     assert strict["required"] == ["score", "note"]
     assert strict["properties"]["note"] == {"anyOf": [{"type": "string"}, {"type": "null"}]}
 
+    retry_fake = world(answers('{"score": 120, "note": null}'), answers('{"score": 90, "note": "ok"}'))
+    retried = await (await CodexIntelligence().start(request(output_schema=SCHEMA))).result()
+    assert (retried.output, len(retry_fake.turns)) == ({"score": 90, "note": "ok"}, 2)
+    assert "does not match the schema" in retry_fake.turns[1][0]
+    assert retry_fake.turns[1][1]["output_schema"] == to_strict(SCHEMA)
 
-async def test_an_invalid_answer_is_sent_back_and_the_corrected_one_is_the_output(
-    world: Callable[..., FakeWorld],
-) -> None:
-    fake = world(answers('{"score": 120, "note": null}'), answers('{"score": 90, "note": "ok"}'))
-
-    result = await (await CodexIntelligence().start(request(output_schema=SCHEMA))).result()
-
-    assert result.output == {"score": 90, "note": "ok"}
-    assert len(fake.turns) == 2
-    assert "does not match the schema" in fake.turns[1][0]
-    assert fake.turns[1][1]["output_schema"] == to_strict(SCHEMA)
-
-
-async def test_no_valid_answer_after_the_retries_is_the_result_s_error(world: Callable[..., FakeWorld]) -> None:
-    fake = world(answers("not json"), answers("not json"), answers("[1]"))
-
-    result = await (await CodexIntelligence().start(request(output_schema=SCHEMA))).result()
-
-    assert result.output is None
-    assert result.error == "No valid submission after 2 retries: the final message is not a JSON object"
-    assert len(fake.turns) == 3
+    exhausted_fake = world(answers("not json"), answers("not json"), answers("[1]"))
+    exhausted = await (await CodexIntelligence().start(request(output_schema=SCHEMA))).result()
+    assert (exhausted.output, exhausted.error, len(exhausted_fake.turns)) == (
+        None,
+        "No valid submission after 2 retries: the final message is not a JSON object",
+        3,
+    )
 
 
 @pytest.mark.parametrize(
@@ -642,15 +594,6 @@ async def test_preflight_names_a_runtime_that_does_not_start_and_a_missing_sign_
     assert named in str(failure.value)
     assert fake.configs[0] is not None
     assert "analytics.enabled=false" in fake.configs[0].config_overrides
-
-
-def test_preflight_passes_when_signed_in(world: Callable[..., FakeWorld]) -> None:
-    world()
-
-    CodexIntelligence().preflight()
-
-    assert CodexIntelligence().steering == "mid-turn"
-    assert CodexIntelligence().implementation.startswith("openai-codex ")
 
 
 @pytest.mark.parametrize(
@@ -677,7 +620,9 @@ def test_preflight_passes_with_any_sign_in_and_says_how_without_the_account_s_em
 
     CodexIntelligence().preflight()
 
-    assert adapter.signed_in_with() == how
+    assert CodexIntelligence().steering == "mid-turn"
+    assert CodexIntelligence().implementation.startswith("openai-codex ")
+    assert codex_connections.signed_in_with() == how
 
 
 def account(**signed_in: Any) -> GetAccountResponse:
@@ -687,7 +632,7 @@ def account(**signed_in: Any) -> GetAccountResponse:
 async def test_an_image_run_signs_in_only_with_chatgpt_has_no_other_tools_and_saves_the_image_it_makes(
     world: Callable[..., FakeWorld], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(adapter, "state_directory", lambda provider: tmp_path / provider)
+    monkeypatch.setattr(codex_setup, "state_directory", lambda provider: tmp_path / provider)
     png = b"\x89PNG\r\n\x1a\nfake image"
     encoded = base64.b64encode(png).decode()
     making: dict[str, Any] = {"id": "ig_1", "type": "imageGeneration", "status": "in_progress", "result": ""}
@@ -771,9 +716,8 @@ OPTIONAL: dict[str, Any] = {
 }
 
 
-def test_an_optional_property_becomes_required_and_nullable_everywhere_and_nothing_extra_is_allowed() -> None:
+def test_strict_schema_rewriting_and_null_stripping() -> None:
     strict = to_strict(OPTIONAL)
-
     assert strict["required"] == ["name", "steps"]
     assert strict["additionalProperties"] is False
     assert strict["properties"]["name"] == {"anyOf": [{"type": "string"}, {"type": "null"}]}
@@ -784,9 +728,7 @@ def test_an_optional_property_becomes_required_and_nullable_everywhere_and_nothi
     assert step["properties"]["reason"] == {"anyOf": [{"type": "string"}, {"type": "null"}]}
     assert "additionalProperties" not in OPTIONAL
 
-
-def test_an_already_strict_schema_is_unchanged_and_instance_data_is_never_walked() -> None:
-    schema: dict[str, Any] = {
+    already_strict: dict[str, Any] = {
         "type": "object",
         "properties": {
             "method": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": {"properties": {}}},
@@ -795,16 +737,11 @@ def test_an_already_strict_schema_is_unchanged_and_instance_data_is_never_walked
         "required": ["method", "notes"],
         "additionalProperties": False,
     }
+    assert to_strict(already_strict) == already_strict
 
-    assert to_strict(schema) == schema
-
-
-def test_an_answer_with_nulls_for_optional_properties_validates_against_the_original_schema() -> None:
     answer = {"name": None, "steps": [{"command": "true", "reason": None}, {"command": "ls", "reason": "look"}]}
-    jsonschema.validate(answer, to_strict(OPTIONAL))
-
+    jsonschema.validate(answer, strict)
     restored = without_added_nulls(answer, OPTIONAL, OPTIONAL)
-
     assert restored == {"steps": [{"command": "true"}, {"command": "ls", "reason": "look"}]}
     jsonschema.validate(restored, OPTIONAL)
     assert without_added_nulls({"steps": None}, OPTIONAL, OPTIONAL) == {"steps": None}

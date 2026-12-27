@@ -1,4 +1,4 @@
-import type { ImageMethod, ImageUsage } from "@/lib/api";
+import type { ImageMethod, ImageRunStatus, ImageUsage } from "@/api/types";
 
 const dollars = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -15,6 +15,22 @@ const METHODS: Record<ImageMethod, string> = {
   svg: "SVG",
   imported: "imported",
 };
+
+const STATUS_LABELS: Record<ImageRunStatus, string> = {
+  running: "Working",
+  done: "Done",
+  failed: "Failed",
+  cancelled: "Stopped",
+  "timed-out": "Timed out",
+};
+
+export function statusLabel(status: ImageRunStatus): string {
+  return STATUS_LABELS[status];
+}
+
+export function failed(status: ImageRunStatus): boolean {
+  return status === "failed" || status === "timed-out";
+}
 
 /** A width and height in pixels, with the multiplication sign between them. */
 export function dimensions(width: number, height: number): string {

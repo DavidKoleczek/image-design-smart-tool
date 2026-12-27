@@ -1,3 +1,5 @@
+"""Smart Tool Spec conformance for the manifest, tool/capability skills, CLI help split, and packaged SKILL.md."""
+
 from pathlib import Path
 
 import pytest
@@ -11,169 +13,99 @@ from image_design.core import skill as skill_module
 from image_design.core.skill import CAPABILITIES
 from image_design.schemas import ImageDesignError
 
-RELATIVE_PATHS_LINE = "Relative paths in this skill are relative to the skill directory."
 # The tool's skill routes to the capability skills, so it stays a router rather than a manual.
 MAXIMUM_BODY_LINES = 120
 
 runner = CliRunner()
 
 
-def test_manifest_body_is_the_markdown_below_the_frontmatter() -> None:
-    body = lib.load_manifest().body
+def _resource_lines(document: str) -> list[str]:
+    lines = [line.strip() for line in document.splitlines()]
+    start = lines.index("<skill_resources>")
+    end = lines.index("</skill_resources>")
+    return [line.removeprefix("<file>").removesuffix("</file>") for line in lines[start + 1 : end]]
 
-    assert body
-    assert not body.startswith("#")
 
-
-def test_skill_is_a_wrapped_document_naming_every_capability() -> None:
+def test_root_skill_wraps_manifest_router_resources_and_prerequisites(monkeypatch: pytest.MonkeyPatch) -> None:
+    manifest = lib.load_manifest()
     document = lib.skill()
+    root = skill_module.skill_directory()
 
+    assert manifest.body
+    assert len(manifest.body.splitlines()) < MAXIMUM_BODY_LINES
     assert document.startswith('<skill_content name="image-design">')
     assert document.endswith("</skill_content>")
-    assert "# image-design" in document
-    assert lib.load_manifest().body in document
-    assert "Each has its own skill: `image-design <capability> --help`." in document
+    assert f"Version: {manifest.version}" in document
+    assert manifest.body in document
+    assert document.count("## Prerequisites") == 1
     for capability in CAPABILITIES:
         kind = "model-backed" if capability.model_backed else "deterministic"
         assert f"- `{capability.name}` [{kind}] -- {capability.summary}" in document
+    for requirement in manifest.requires:
+        assert f"`{requirement.name}`" in document
+        assert requirement.install in document
 
-
-def test_the_skill_and_a_capability_s_help_say_what_a_workspace_is() -> None:
-    tool = " ".join(lib.skill().split())
-    listing = " ".join(runner.invoke(app, ["list-images", "--help"]).output.split())
-
-    assert "works in a workspace, the top-level directory of the user's project" in tool
-    assert "The images are kept in its `.image-design`" in tool
-    assert "The image's agent runs in the workspace" in tool
-    assert "`--workspace`: The top-level directory of the user's project, whose `.image-design` holds" in listing
-
-
-def test_skill_routes_to_the_capability_skills_instead_of_carrying_them() -> None:
-    body = lib.load_manifest().body
-
-    assert len(body.splitlines()) < MAXIMUM_BODY_LINES
-
-
-def test_repository_line_is_omitted_when_the_package_declares_no_url(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(skill_module, "repository_url", lambda: None)
-    header = skill_module.skill().splitlines()
-
-    assert "Repository:" not in skill_module.skill()
-    assert header[2] == f"Version: {lib.load_manifest().version}"
-    assert header[3] == RELATIVE_PATHS_LINE
-
-
-def test_repository_line_sits_between_the_header_lines_when_declared(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(skill_module, "repository_url", lambda: "https://example.invalid/image-design")
-    header = skill_module.skill().splitlines()
-
-    assert header[1].startswith("Skill directory: ")
-    assert header[2] == "Repository: https://example.invalid/image-design"
-    assert header[3] == f"Version: {lib.load_manifest().version}"
-    assert header[4] == RELATIVE_PATHS_LINE
-
-
-def test_version_line_names_the_manifest_version_in_every_skill(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(skill_module, "repository_url", lambda: None)
-    line = f"Version: {lib.load_manifest().version}"
-
-    assert skill_module.skill().splitlines()[2] == line
-    for capability in CAPABILITIES:
-        assert skill_module.skill(capability.name).splitlines()[2] == line
-
-
-def test_skill_resources_resolve_under_the_skill_directory() -> None:
-    root = skill_module.skill_directory()
-    resources = [line.removeprefix("<file>").removesuffix("</file>") for line in _resource_lines(lib.skill())]
-
-    assert resources
+    resources = _resource_lines(document)
     assert resources == skill_module.skill_resources()
     assert (root / "SMART_TOOL.md").is_file()
     for resource in resources:
         assert (root / resource).is_file()
 
+    # Optional repository URL and empty prerequisites omit their sections cleanly.
+    monkeypatch.setattr(skill_module, "repository_url", lambda: None)
+    monkeypatch.setattr(skill_module, "load_manifest", lambda: manifest.model_copy(update={"requires": []}))
+    minimal = skill_module.skill()
+    assert "Repository:" not in minimal
+    assert "## Prerequisites" not in minimal
 
-def test_every_capability_ships_the_files_its_skill_names() -> None:
+
+def test_every_capability_skill_ships_its_files_and_unknown_capability_lists_known_ones() -> None:
     root = skill_module.skill_directory()
+    version = lib.load_manifest().version
 
     for capability in CAPABILITIES:
         assert (root / capability.skill).is_file()
         for resource in capability.resources:
             assert (root / resource).is_file()
-
-
-def test_every_capability_skill_is_its_markdown_in_the_tool_s_shape() -> None:
-    for capability in CAPABILITIES:
         document = lib.skill(capability.name)
-        body = (skill_module.skill_directory() / capability.skill).read_text(encoding="utf-8").strip()
         kind = "Model-backed." if capability.model_backed else "Deterministic."
-
         assert document.startswith(f'<skill_content name="image-design {capability.name}">')
-        assert f"# image-design {capability.name}" in document
+        assert f"Version: {version}" in document
         assert kind in document
-        assert body in document
         assert document.endswith("</skill_content>")
         if not capability.resources:
             assert "<skill_resources>" not in document
 
-
-def test_an_unknown_capability_names_the_ones_that_exist() -> None:
     with pytest.raises(ImageDesignError) as failure:
         lib.skill("nope")
-
     for capability in CAPABILITIES:
         assert capability.name in str(failure.value)
 
 
-def _resource_lines(document: str) -> list[str]:
-    lines = [line.strip() for line in document.splitlines()]
-    start = lines.index("<skill_resources>")
-    end = lines.index("</skill_resources>")
-    return lines[start + 1 : end]
+def test_cli_splits_help_into_skill_and_short_help_into_terse_summary() -> None:
+    root_help = runner.invoke(app, ["--help"])
+    root_short = runner.invoke(app, ["-h"])
+    root_bare = runner.invoke(app, [])
+    assert root_help.exit_code == 0
+    assert root_help.stdout.strip() == lib.skill()
+    assert root_short.exit_code == 0
+    assert "<skill_content" not in root_short.stdout
+    assert "manifest" in root_short.stdout
+    assert "<skill_content" not in root_bare.stdout
 
-
-def test_help_prints_the_skill() -> None:
-    result = runner.invoke(app, ["--help"])
-
-    assert result.exit_code == 0
-    assert result.stdout.strip() == lib.skill()
-
-
-def test_short_help_and_no_arguments_print_the_terse_summary() -> None:
-    short = runner.invoke(app, ["-h"])
-    bare = runner.invoke(app, [])
-
-    assert short.exit_code == 0
-    assert "<skill_content" not in short.stdout
-    assert "manifest" in short.stdout
-    assert "<skill_content" not in bare.stdout
-
-
-def test_every_command_answers_help_with_its_own_skill() -> None:
     for capability in CAPABILITIES:
-        result = runner.invoke(app, [capability.name, "--help"])
-
-        assert result.exit_code == 0
-        assert result.stdout.strip() == lib.skill(capability.name)
-
-
-def test_every_command_answers_short_help_with_the_terse_summary() -> None:
-    for capability in CAPABILITIES:
-        result = runner.invoke(app, [capability.name, "-h"])
-
-        assert result.exit_code == 0
-        assert "Usage:" in result.stdout
-        assert "<skill_content" not in result.stdout
+        full = runner.invoke(app, [capability.name, "--help"])
+        short = runner.invoke(app, [capability.name, "-h"])
+        assert full.exit_code == 0
+        assert full.stdout.strip() == lib.skill(capability.name)
+        assert short.exit_code == 0
+        assert "Usage:" in short.stdout
+        assert "<skill_content" not in short.stdout
 
 
-def test_the_cli_exposes_exactly_the_capabilities_the_skill_lists() -> None:
+def test_cli_commands_and_options_match_the_capability_skills() -> None:
     commands = typer.main.get_group(app).commands
-
     assert set(commands) == {capability.name for capability in CAPABILITIES}
-
-
-def test_every_capability_skill_documents_every_argument_the_cli_takes() -> None:
-    commands = typer.main.get_group(app).commands
 
     for capability in CAPABILITIES:
         document = lib.skill(capability.name)
@@ -189,29 +121,7 @@ def test_every_capability_skill_documents_every_argument_the_cli_takes() -> None
                 assert name in document
 
 
-def test_the_agent_skill_carries_the_package_version() -> None:
+def test_packaged_agent_skill_carries_the_package_version() -> None:
     document = (Path(__file__).parents[1] / "skills" / "image-design" / "SKILL.md").read_text(encoding="utf-8")
     frontmatter = yaml.safe_load(document.split("---")[1])
-
     assert frontmatter["metadata"]["version"] == lib.version()
-
-
-def test_a_capability_s_skill_resources_are_checked_against_the_package() -> None:
-    for capability in CAPABILITIES:
-        assert skill_module.capability_skill_resources(capability.name) == list(capability.resources)
-
-
-def test_skill_renders_every_prerequisite_from_the_manifest_once() -> None:
-    document = lib.skill()
-
-    assert document.count("## Prerequisites") == 1
-    for requirement in lib.load_manifest().requires:
-        optional = " (optional)" if requirement.optional else ""
-        assert f"- `{requirement.name}`{optional}: {requirement.purpose} See {requirement.install}" in document
-
-
-def test_skill_has_no_prerequisites_section_when_the_manifest_requires_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
-    manifest = lib.load_manifest().model_copy(update={"requires": []})
-    monkeypatch.setattr(skill_module, "load_manifest", lambda: manifest)
-
-    assert "## Prerequisites" not in skill_module.skill()

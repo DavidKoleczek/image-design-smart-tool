@@ -1,8 +1,18 @@
-import { uploadPiece } from "@/lib/api";
+import { uploadPiece } from "@/api/references";
 
 // How much of a file goes up in one call, before base64 makes it a third longer.
 const PIECE_BYTES = 2 * 1024 * 1024;
 const THUMB_EDGE = 128;
+
+/** Decode a base64 data URL's payload to bytes. */
+export function dataBytes(url: string): Uint8Array {
+  const binary = atob(url.slice(url.indexOf(",") + 1));
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return bytes;
+}
 
 /** An id for an upload, which the server takes as 16 to 64 hex digits. */
 export function newUploadId(): string {

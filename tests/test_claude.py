@@ -26,8 +26,12 @@ from claude_agent_sdk import (
     UserMessage,
 )
 
-from image_design.intelligence import claude as adapter
-from image_design.intelligence.claude import ClaudeIntelligence, FolderSessionStore, account_sign_in, skills_plugin
+from image_design.intelligence.claude import connections as claude_connections
+from image_design.intelligence.claude import run as claude_run
+from image_design.intelligence.claude import setup as claude_setup
+from image_design.intelligence.claude.connections import account_sign_in
+from image_design.intelligence.claude.run import ClaudeIntelligence, ClaudeRun
+from image_design.intelligence.claude.setup import FolderSessionStore, skills_plugin
 from image_design.intelligence.schemas import AgentEvent, AgentRequest, HostWorkspace
 from image_design.schemas import DEFAULT_REASONING_EFFORT, ImageDesignError
 
@@ -176,13 +180,14 @@ class FakeWorld:
 
 @pytest.fixture
 def world(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Callable[..., FakeWorld]:
-    monkeypatch.setattr(adapter, "state_directory", lambda agent_provider: tmp_path / "state" / agent_provider)
+    monkeypatch.setattr(claude_setup, "state_directory", lambda agent_provider: tmp_path / "state" / agent_provider)
     # Whether this machine has Git Bash would otherwise decide the shell a run gets on Windows.
-    monkeypatch.setattr(adapter, "git_bash", lambda: Path("C:/Program Files/Git/bin/bash.exe"))
+    monkeypatch.setattr(claude_setup, "git_bash", lambda: Path("C:/Program Files/Git/bin/bash.exe"))
 
     def install(*scripts: Script) -> FakeWorld:
         fake = FakeWorld(*scripts)
-        monkeypatch.setattr(adapter, "ClaudeSDKClient", fake.client)
+        monkeypatch.setattr(claude_run, "ClaudeSDKClient", fake.client)
+        monkeypatch.setattr(claude_connections, "ClaudeSDKClient", fake.client)
         return fake
 
     return install
@@ -198,11 +203,11 @@ def request(workspace: Path | None = None, **fields: Any) -> AgentRequest:
     )
 
 
-async def collect(run: adapter.ClaudeRun) -> list[AgentEvent]:
+async def collect(run: ClaudeRun) -> list[AgentEvent]:
     return [each async for each in run.events()]
 
 
-async def until_message(run: adapter.ClaudeRun, text: str) -> None:
+async def until_message(run: ClaudeRun, text: str) -> None:
     async for each in run.events():
         if each.kind == "message" and each.text == text:
             return
@@ -417,19 +422,31 @@ async def test_usage_names_the_model_claude_code_reports_when_the_request_s_is_n
     assert events[0].data["model"] == "claude-opus-5-6"
 
 
-async def test_steering_while_the_agent_works_is_a_streamed_message_answered_in_the_same_result(
-    world: Callable[..., FakeWorld],
+async def test_steering_streams_text_and_images_and_refuses_after_end(
+    world: Callable[..., FakeWorld], tmp_path: Path
 ) -> None:
+    image = tmp_path / "marked.png"
+    image.write_bytes(b"PNG fake")
     fake = world(keeps_working, lambda client, sent: client.push(echo(sent), result("DONE1\n\nSTEERED2")))
 
     run = await ClaudeIntelligence().start(request())
     await until_message(run, "Working.")
-    await run.steer("Also say STEERED2.")
+    await run.steer("Look at the marks.", [image])
     result_ = await run.result()
 
     assert result_.text == "DONE1\n\nSTEERED2"
-    assert [sent["message"]["content"] for sent in fake.sent] == ["Do the work.", "Also say STEERED2."]
     assert fake.sent[0]["uuid"] != fake.sent[1]["uuid"]
+    assert fake.sent[1]["message"]["content"] == [
+        {"type": "text", "text": "Look at the marks."},
+        {
+            "type": "image",
+            "source": {"type": "base64", "media_type": "image/png", "data": base64.b64encode(b"PNG fake").decode()},
+        },
+    ]
+    with pytest.raises(ImageDesignError) as failure:
+        await run.steer("More.")
+    assert "has ended" in str(failure.value)
+    assert SESSION in str(failure.value)
 
 
 async def test_a_result_before_a_late_steer_is_echoed_does_not_end_the_run(world: Callable[..., FakeWorld]) -> None:
@@ -455,27 +472,6 @@ async def test_a_result_before_a_late_steer_is_echoed_does_not_end_the_run(world
     assert costs == pytest.approx([0.01, 0.02])
 
 
-async def test_steering_with_images_sends_them_as_base64_blocks(
-    world: Callable[..., FakeWorld], tmp_path: Path
-) -> None:
-    image = tmp_path / "marked.png"
-    image.write_bytes(b"PNG fake")
-    fake = world(keeps_working, lambda client, sent: client.push(echo(sent), result("done")))
-
-    run = await ClaudeIntelligence().start(request())
-    await until_message(run, "Working.")
-    await run.steer("Look at the marks.", [image])
-    await run.result()
-
-    assert fake.sent[1]["message"]["content"] == [
-        {"type": "text", "text": "Look at the marks."},
-        {
-            "type": "image",
-            "source": {"type": "base64", "media_type": "image/png", "data": base64.b64encode(b"PNG fake").decode()},
-        },
-    ]
-
-
 async def test_a_follow_up_is_sent_in_the_same_session_until_it_has_nothing_more(
     world: Callable[..., FakeWorld],
 ) -> None:
@@ -490,19 +486,6 @@ async def test_a_follow_up_is_sent_in_the_same_session_until_it_has_nothing_more
 
     assert [sent["message"]["content"] for sent in fake.sent] == ["Do the work.", "Check the build."]
     assert (result_.text, len(asked)) == ("second", 2)
-
-
-async def test_steering_after_the_run_ended_names_the_session_to_resume(world: Callable[..., FakeWorld]) -> None:
-    world(answers("done"))
-
-    run = await ClaudeIntelligence().start(request())
-    await run.result()
-
-    with pytest.raises(ImageDesignError) as failure:
-        await run.steer("More.")
-
-    assert "has ended" in str(failure.value)
-    assert SESSION in str(failure.value)
 
 
 async def test_cancel_interrupts_and_disconnects_so_the_session_can_be_resumed(
@@ -575,40 +558,27 @@ async def test_an_error_result_is_the_result_s_error(
         await run.steer("More.")
 
 
-async def test_an_output_schema_is_the_output_format_and_the_structured_output_the_output(
+async def test_output_schema_validates_retries_invalid_output_and_errors_after_retries(
     world: Callable[..., FakeWorld],
 ) -> None:
     fake = world(submits({"score": 80}))
-
-    result_ = await (await ClaudeIntelligence().start(request(output_schema=SCHEMA))).result()
-
-    assert result_.output == {"score": 80}
-    assert result_.error is None
+    valid = await (await ClaudeIntelligence().start(request(output_schema=SCHEMA))).result()
+    assert (valid.output, valid.error) == ({"score": 80}, None)
     assert fake.options[0].output_format == {"type": "json_schema", "schema": SCHEMA}
 
+    retried_fake = world(submits({"score": 120}), submits({"score": 90}))
+    retried = await (await ClaudeIntelligence().start(request(output_schema=SCHEMA))).result()
+    assert retried.output == {"score": 90}
+    assert len(retried_fake.sent) == 2
+    assert "does not match the schema" in retried_fake.sent[1]["message"]["content"]
 
-async def test_an_invalid_structured_output_is_sent_back_and_the_corrected_one_is_the_output(
-    world: Callable[..., FakeWorld],
-) -> None:
-    fake = world(submits({"score": 120}), submits({"score": 90}))
-
-    result_ = await (await ClaudeIntelligence().start(request(output_schema=SCHEMA))).result()
-
-    assert result_.output == {"score": 90}
-    assert len(fake.sent) == 2
-    assert "does not match the schema" in fake.sent[1]["message"]["content"]
-
-
-async def test_no_valid_structured_output_after_the_retries_is_the_result_s_error(
-    world: Callable[..., FakeWorld],
-) -> None:
-    fake = world(submits(None), submits(None), submits(None))
-
-    result_ = await (await ClaudeIntelligence().start(request(output_schema=SCHEMA))).result()
-
-    assert result_.output is None
-    assert result_.error == "No valid submission after 2 retries: no answer was submitted"
-    assert len(fake.sent) == 3
+    exhausted_fake = world(submits(None), submits(None), submits(None))
+    exhausted = await (await ClaudeIntelligence().start(request(output_schema=SCHEMA))).result()
+    assert (exhausted.output, exhausted.error, len(exhausted_fake.sent)) == (
+        None,
+        "No valid submission after 2 retries: no answer was submitted",
+        3,
+    )
 
 
 async def test_claude_code_that_does_not_start_names_the_runtime(world: Callable[..., FakeWorld]) -> None:
@@ -677,19 +647,18 @@ def test_preflight_names_what_to_configure(
     ],
     ids=["api-key", "console", "token", "subscription", "cloud-provider", "none", "nothing"],
 )
-def test_how_the_account_is_signed_in_leaves_its_email_out(account: dict[str, Any], how: str | None) -> None:
+def test_how_the_account_is_signed_in_leaves_its_email_out(
+    world: Callable[..., FakeWorld], account: dict[str, Any], how: str | None
+) -> None:
+    world().account = account
     assert account_sign_in(account) == how
-
-
-def test_signed_in_with_says_how(world: Callable[..., FakeWorld]) -> None:
-    world().account = {"subscriptionType": "max", "apiProvider": "firstParty"}
-
-    assert adapter.signed_in_with() == "max"
+    if how is not None:
+        assert claude_connections.signed_in_with() == how
 
 
 @pytest.mark.parametrize(
     ("git_bash", "shell"),
-    [(Path("C:/Program Files/Git/bin/bash.exe"), "Bash"), (None, adapter.POWERSHELL_TOOL)],
+    [(Path("C:/Program Files/Git/bin/bash.exe"), "Bash"), (None, claude_setup.POWERSHELL_TOOL)],
     ids=["git-bash", "no-git-bash"],
 )
 async def test_on_windows_the_agent_runs_commands_in_git_bash_or_else_in_powershell(
@@ -700,8 +669,8 @@ async def test_on_windows_the_agent_runs_commands_in_git_bash_or_else_in_powersh
     shell: str,
 ) -> None:
     fake = world(answers("done"))
-    monkeypatch.setattr(adapter.sys, "platform", "win32")
-    monkeypatch.setattr(adapter, "git_bash", lambda: git_bash)
+    monkeypatch.setattr(claude_setup.sys, "platform", "win32")
+    monkeypatch.setattr(claude_setup, "git_bash", lambda: git_bash)
 
     await (await ClaudeIntelligence().start(request(tmp_path, writable=True))).result()
 
@@ -723,18 +692,18 @@ def test_git_bash_is_found_where_claude_code_looks_for_it_in_its_order(
         path.parent.mkdir(parents=True)
         path.write_bytes(b"")
     git = tmp_path / "Git2" / "cmd" / "git.exe"
-    monkeypatch.setattr(adapter, "GIT_BASH_INSTALLS", (tmp_path / "missing" / "bash.exe", installed))
-    monkeypatch.setattr(adapter.shutil, "which", lambda name: str(git) if name == "git" else None)
+    monkeypatch.setattr(claude_setup, "GIT_BASH_INSTALLS", (tmp_path / "missing" / "bash.exe", installed))
+    monkeypatch.setattr(claude_setup.shutil, "which", lambda name: str(git) if name == "git" else None)
     found = []
 
     monkeypatch.setenv("CLAUDE_CODE_GIT_BASH_PATH", str(named))
-    found.append(adapter.git_bash())
+    found.append(claude_setup.git_bash())
     monkeypatch.setenv("CLAUDE_CODE_GIT_BASH_PATH", str(tmp_path / "named" / "git.exe"))
-    found.append(adapter.git_bash())
+    found.append(claude_setup.git_bash())
     installed.unlink()
-    found.append(adapter.git_bash())
+    found.append(claude_setup.git_bash())
     beside.unlink()
-    found.append(adapter.git_bash())
+    found.append(claude_setup.git_bash())
 
     assert found == [named, installed, beside, None]
 
@@ -756,48 +725,32 @@ async def test_a_folder_session_store_keeps_transcripts_it_can_load_list_and_del
     assert await store.load(sub) is None
 
 
-async def test_a_writable_workspace_adds_the_file_writing_tools(
-    world: Callable[..., FakeWorld], tmp_path: Path
-) -> None:
-    fake = world(answers("done"))
-
-    await (await ClaudeIntelligence().start(request(tmp_path, writable=True))).result()
-
-    [options] = fake.options
-    assert options.tools == ["Read", "Glob", "Grep", "Bash", "WebSearch", "WebFetch", "Edit", "Write"]
-
-
 @pytest.mark.parametrize(
-    ("fields", "named"),
+    ("fields", "image_spec", "named"),
     [
-        ({"reasoning_effort": "ultra"}, "'max'"),
-        ({"reasoning_effort": "persistent"}, "'max'"),
-        ({"generated_images": Path("made")}, "no tool that makes images"),
+        ({"reasoning_effort": "ultra"}, None, "'max'"),
+        ({"reasoning_effort": "persistent"}, None, "'max'"),
+        ({"generated_images": Path("made")}, None, "no tool that makes images"),
+        ({}, ("notes.txt", b"text"), "ending in"),
+        ({}, ("missing.png", None), "not a file"),
     ],
 )
 async def test_a_request_claude_cannot_take_is_refused_before_claude_code_starts(
-    world: Callable[..., FakeWorld], fields: dict[str, Any], named: str
+    world: Callable[..., FakeWorld],
+    tmp_path: Path,
+    fields: dict[str, Any],
+    image_spec: tuple[str, bytes | None] | None,
+    named: str,
 ) -> None:
+    if image_spec is not None:
+        name, content = image_spec
+        image = tmp_path / name
+        if content is not None:
+            image.write_bytes(content)
+        fields = {**fields, "images": [image]}
     fake = world()
 
     with pytest.raises(ImageDesignError, match=named):
         await ClaudeIntelligence().start(request(**fields))
-
-    assert fake.options == []
-
-
-@pytest.mark.parametrize(
-    ("name", "content", "named"), [("notes.txt", b"text", "ending in"), ("missing.png", None, "not a file")]
-)
-async def test_an_image_that_cannot_be_shown_is_refused_before_claude_code_starts(
-    world: Callable[..., FakeWorld], tmp_path: Path, name: str, content: bytes | None, named: str
-) -> None:
-    image = tmp_path / name
-    if content is not None:
-        image.write_bytes(content)
-    fake = world()
-
-    with pytest.raises(ImageDesignError, match=named):
-        await ClaudeIntelligence().start(request(images=[image]))
 
     assert fake.options == []

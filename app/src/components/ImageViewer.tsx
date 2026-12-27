@@ -1,14 +1,15 @@
 import { useEffect, useState, type ReactNode } from "react";
 
-import { ReferenceThumb } from "@/components/ReferenceThumb";
+import { readReferenceFile } from "@/api/references";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icon";
 import { LoadingMark } from "@/components/ui/loading-mark";
 import { Tooltip } from "@/components/ui/tooltip";
-import { readReferenceFile } from "@/lib/api";
+import { ReferenceThumb } from "@/features/references/ReferenceThumb";
 import { describe } from "@/lib/errors";
 import { urlOf } from "@/lib/uploads";
+import { useLastDefined } from "@/lib/useLastDefined";
 
 /**
  * An image to show large: its path on the machine the app runs on, as the app offers it, and what it is called. One
@@ -119,11 +120,7 @@ export function ImageViewer<Item extends Viewed>({
   const index = items.findIndex((item) => item.path === path);
   const showing = index >= 0 ? items[index] : null;
   // The last one shown stays while the dialog closes, so it fades out with it.
-  const [held, setHeld] = useState(showing);
-  if (showing !== null && showing.path !== held?.path) {
-    setHeld(showing);
-  }
-  const item = showing ?? held;
+  const item = useLastDefined(showing);
   const before = index > 0 ? items[index - 1] : null;
   const after = index >= 0 ? (items[index + 1] ?? null) : null;
 

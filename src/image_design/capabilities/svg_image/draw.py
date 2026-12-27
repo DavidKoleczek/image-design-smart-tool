@@ -11,7 +11,8 @@ import sys
 
 from pydantic import BaseModel
 
-from image_design.capabilities.svg_image import build, measure, prompting
+from image_design.capabilities.svg_image import build, measure
+from image_design.capabilities.svg_image.agent_setup import agent_request, prompting
 from image_design.capabilities.svg_image.runs import SvgDetachedRun, SvgInProcessRun, SvgRun
 from image_design.intelligence.interface import (
     AgentRun,
@@ -20,7 +21,7 @@ from image_design.intelligence.interface import (
     resolve_agent_provider,
     select_intelligence,
 )
-from image_design.intelligence.schemas import AgentRequest, HostWorkspace, Steering
+from image_design.intelligence.schemas import Steering
 from image_design.schemas import (
     AGENT_PROVIDERS,
     DEFAULT_INTELLIGENCE_MODELS,
@@ -39,7 +40,6 @@ from image_design.schemas import (
 from image_design.shared.images import agent_events, pictures, sessions, steering
 from image_design.shared.images import detach as detaching
 from image_design.shared.images import marks as marking
-from image_design.shared.images import runs as image_runs
 from image_design.shared.images.requests import (
     Reference,
     claimed,
@@ -59,13 +59,10 @@ from image_design.shared.images.store import (
     lock_path,
     new_run_id,
     read_script,
-    resolve_workspace,
 )
 
 # What starts a detached run, given its request on stdin.
 BACKGROUND_COMMAND = [sys.executable, "-m", "image_design.capabilities.svg_image.background"]
-# The run's own timeout stops the agent. The agent's is a backstop, so it never ends the run first.
-AGENT_GRACE_SECONDS = 60
 WORK = "work"
 INPUTS = "inputs"
 CURRENT_PNG = "current.png"
@@ -128,20 +125,13 @@ async def draw_svg_image(
     )
     if not detach:
         return await start(request, intelligence)
-    if intelligence is not None:
-        raise invalid(
-            "An intelligence passed in cannot be used by a detached run, which runs in a process of its own. Leave out "
-            "detach or the intelligence.",
-            name,
-        )
-    _require_arguments(request)
-    # Made absolute here, so the run's process works in the same workspace whatever directory it starts in.
-    workspace = resolve_workspace(request.workspace)
-    absolute = request.model_copy(
-        update={"workspace": workspace, "references": [path.resolve() for path in request.references]}
+    return await detaching.detach_request(
+        BACKGROUND_COMMAND,
+        request,
+        SvgDetachedRun,
+        validate=lambda: _require_arguments(request),
+        intelligence=intelligence,
     )
-    root, data = directories(workspace)
-    return await detaching.detach(BACKGROUND_COMMAND, absolute, root, data, SvgDetachedRun)
 
 
 async def start(request: SvgImageRequest, intelligence: Intelligence | None = None) -> SvgInProcessRun:
@@ -170,19 +160,15 @@ async def start(request: SvgImageRequest, intelligence: Intelligence | None = No
         work = image.folder / WORK
         images, prompt = _prepare(request, sent, image, resumed, budgets, folder / INPUTS, work)
         agent = await intelligence.start(
-            AgentRequest(
+            agent_request.agent_request(
                 prompt=prompt,
                 model=model,
-                images=images,
-                workspace=HostWorkspace(path=work),
-                writable=True,
                 reasoning_effort=request.reasoning_effort,
-                timeout_seconds=(
-                    None if request.timeout_seconds is None else request.timeout_seconds + AGENT_GRACE_SECONDS
-                ),
-                resume=resumed.session_id if resumed is not None else None,
+                images=images,
+                work=work,
                 session_directory=image.folder / SESSIONS,
-                follow_up=Checking(work).follow_up,
+                timeout_seconds=request.timeout_seconds,
+                resume=resumed.session_id if resumed is not None else None,
             )
         )
         try:
@@ -219,24 +205,6 @@ async def start(request: SvgImageRequest, intelligence: Intelligence | None = No
         except BaseException:
             await agent.cancel()
             raise
-
-
-class Checking:
-    """The build the agent is handed once, when it finishes a turn without having built image.py as it is."""
-
-    def __init__(self, work: Path) -> None:
-        self._work = work
-        self._asked = False
-
-    async def follow_up(self) -> str | None:
-        if self._asked or await asyncio.to_thread(build.built, self._work):
-            return None
-        self._asked = True
-        try:
-            check = await asyncio.to_thread(build.build, self._work)
-        except ImageDesignError as error:
-            return prompting.checked(f"The build failed. {error}")
-        return prompting.checked(check.describe())
 
 
 def _prepare(
@@ -352,7 +320,15 @@ async def _follow(
 ) -> None:
     """Report what the agent does and deliver steering while it works, then keep what image.py builds."""
     work = image.folder / WORK
-    delivering = asyncio.create_task(_deliver(agent, steering_mode, image.run_folder(run.id), work, output))
+    delivering = asyncio.create_task(
+        steering.deliver_steering(
+            agent,
+            steering_mode,
+            image.run_folder(run.id),
+            output,
+            lambda given, folder, attached: _prepare_steering(given, folder, attached, work),
+        )
+    )
     renders = Renders(work / build.RENDER)
     try:
         async for event in agent.events():
@@ -387,20 +363,9 @@ async def _follow(
     image.save_record()
 
 
-async def _deliver(agent: AgentRun, steering_mode: Steering, run_folder: Path, work: Path, output: RunOutput) -> None:
-    """Deliver each steering message left for the run, looking for them as often as for a cancel."""
-    while True:
-        for message in steering.pending(run_folder):
-            await _deliver_one(agent, steering_mode, message, run_folder, work, output)
-        await asyncio.sleep(image_runs.POLL_SECONDS)
-
-
-async def _deliver_one(
-    agent: AgentRun, steering_mode: Steering, message: Path, run_folder: Path, work: Path, output: RunOutput
-) -> None:
-    given = steering.read(message)
-    folder = steering.delivered(message, run_folder)
-    attached = [folder / name for name in given.references]
+async def _prepare_steering(
+    given: steering.Steering, folder: Path, attached: list[Path], work: Path
+) -> tuple[str, list[Path]]:
     marks_block = ""
     shown = list(attached)
     if given.marks:
@@ -413,23 +378,7 @@ async def _deliver_one(
                 content = (work / build.SVG).read_bytes()
                 under = await asyncio.to_thread(measure.parts_under, content, given.marks, work)
         marks_block = prompting.marks(given.marks, marked, under)
-    error: str | None = None
-    try:
-        await agent.steer(given.message + prompting.references(attached) + marks_block, shown)
-    except ImageDesignError as failure:
-        error = str(failure)
-    output.event(
-        "steered",
-        f"Steered: {given.message}" if error is None else f"The steering message was not delivered: {error}",
-        {
-            "message": given.message,
-            "origin": given.origin,
-            "references": [str(path) for path in attached],
-            "marks": [mark.model_dump(mode="json") for mark in given.marks],
-            "steering": steering_mode,
-            "error": error,
-        },
-    )
+    return given.message + prompting.references(attached) + marks_block, shown
 
 
 class Renders:

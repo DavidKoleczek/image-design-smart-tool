@@ -679,6 +679,7 @@ class AppServer:
 
 `server` is an MCP SDK low-level server to run over any transport; several at once share the state.
 `open` serves the browser host page on `127.0.0.1` from daemon threads and returns once it listens, or returns the one already open. It keeps the workspace as the one opened last. The page reaches the same server at its own `/mcp` and renders the view behind a sandbox proxy on a second port, a separate origin as the MCP Apps spec requires. `close` stops serving. `App.url` is where to open the page. `show` brings an image up in the app: an open app switches to it, and one opened later opens on it.
+When the server stops, a page left open says so and keeps what is in progress in it. It reconnects by itself once a server answers on the same port again, and loads again when that server is another version of the tool.
 
 The server has one tool for an agent, `open_app`. It opens the browser page and returns its URL. It also takes `workspace`, and switches the app to it when it can be listed, and `name`, an image to bring up as `show` does. Its result names the workspace shown, or says the app shows none yet, and gives the `--workspace` to pass to commands when that is not the server's working directory.
 The other tools are for the view. They are listed only to hosts that render MCP Apps, and marked for the app alone. The view and the resource templates are listed to the same hosts.

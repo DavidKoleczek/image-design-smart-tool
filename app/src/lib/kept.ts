@@ -1,4 +1,5 @@
 import { describe } from "@/lib/errors";
+import { whileAnswered } from "@/lib/online";
 
 const SAVE_DELAY_MS = 400;
 
@@ -48,6 +49,10 @@ export function keep<Value>(options: {
   };
 
   const save = async () => {
+    // A save that waited behind another finds that one sent this change too.
+    if (!unsaved) {
+      return;
+    }
     const at = place;
     unsaved = false;
     saving += 1;
@@ -71,11 +76,17 @@ export function keep<Value>(options: {
     }
   };
 
+  /** Save after the save on its way, which may be waiting for the server, so an older value never lands last. */
+  const queueSave = () => {
+    const at = place;
+    lastSave = lastSave.then(() => (at === place ? save() : undefined));
+  };
+
   // A change made just before the view goes away is saved now rather than lost with the timer.
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden" && unsaved) {
       clearTimeout(timer);
-      void save();
+      queueSave();
     }
   });
 
@@ -86,17 +97,18 @@ export function keep<Value>(options: {
       set({ ...state, value: change(state.value) });
       unsaved = true;
       clearTimeout(timer);
-      timer = setTimeout(() => {
-        lastSave = save();
-      }, SAVE_DELAY_MS);
+      timer = setTimeout(queueSave, SAVE_DELAY_MS);
     },
-    /** Save a change still waiting now, and wait until the server has it, for a call that goes by what is kept. */
+    /**
+     * Save a change still waiting now, and wait until the server has it, for a call that goes by what is kept. It
+     * fails while the server does not answer, though the change is still saved once it does.
+     */
     async flush() {
       if (unsaved) {
         clearTimeout(timer);
-        lastSave = save();
+        queueSave();
       }
-      await lastSave;
+      await whileAnswered(lastSave);
     },
     /**
      * Forget it, as once the server keeps it somewhere else, until it is read from there. A change not yet saved was

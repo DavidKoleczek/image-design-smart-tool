@@ -91,7 +91,9 @@ async def test_an_image_is_created_then_edited_on_one_node_of_the_workspace_s_fl
     assert [size_of(content) for content in third["images"]] == [SIZE]
 
 
-async def test_an_edit_keeps_the_image_s_shape_unless_it_is_told_otherwise(elevenlabs: FakeElevenLabs) -> None:
+async def test_an_edit_keeps_the_image_s_shape_and_animation_length_unless_told_otherwise(
+    elevenlabs: FakeElevenLabs,
+) -> None:
     IMAGES.mkdir()
     (IMAGES / "wide.png").write_bytes(picture(2304, 1536, "green"))
 
@@ -100,23 +102,18 @@ async def test_an_edit_keeps_the_image_s_shape_unless_it_is_told_otherwise(eleve
     (IMAGES / "wide.png").write_bytes(picture(2304, 1536, "blue"))
     await made(name="wide.png")
     await made(name="wide.png", aspect_ratio="1:1", quality="low", background="transparent")
+    created_gif = await made(name="cactus.gif", frames=6, frame_ms=100, aspect_ratio="1:1")
+    edited_gif = await made(name="cactus.gif", frame=2)
 
-    new, tiered, exact, told = (sent["parameters"] for sent in elevenlabs.runs)
+    new, tiered, exact, told, _, gif_edit = (sent["parameters"] for sent in elevenlabs.runs)
     size_unset = {"custom_width": None, "custom_height": None, "output_format": "png"}
     assert new == {"aspect_ratio": "auto", **size_unset}
     assert tiered == {"aspect_ratio": "auto", "resolution": "2K"}
     assert exact == {"custom_width": 2304, "custom_height": 1536, "output_format": "png"}
     assert (told["aspect_ratio"], told["quality"], told["background"]) == ("1:1", "low", "transparent")
     assert told["custom_width"] is None
-
-
-async def test_an_animation_is_made_and_an_edit_keeps_its_length(elevenlabs: FakeElevenLabs) -> None:
-    created = await made(name="cactus.gif", frames=6, frame_ms=100, aspect_ratio="1:1")
-    edited = await made(name="cactus.gif", frame=2)
-
-    assert created.versions[0].frames == edited.versions[0].frames == 6
-    sent = elevenlabs.runs[1]["parameters"]
-    assert (sent["output_format"], sent["frame_count"], sent["frame_duration_ms"]) == ("gif", 6, 100)
+    assert created_gif.versions[0].frames == edited_gif.versions[0].frames == 6
+    assert (gif_edit["output_format"], gif_edit["frame_count"], gif_edit["frame_duration_ms"]) == ("gif", 6, 100)
 
 
 async def test_calls_at_once_share_the_flow_and_each_runs_with_its_own_settings(elevenlabs: FakeElevenLabs) -> None:

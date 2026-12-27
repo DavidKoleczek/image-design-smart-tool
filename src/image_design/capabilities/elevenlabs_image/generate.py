@@ -83,14 +83,12 @@ async def generate_elevenlabs_image(request: ElevenLabsImageRequest, detach: boo
     """Start creating the image the request names, or editing it when it exists, and return its run."""
     if not detach:
         return await start(request)
-    _require_arguments(request, image_models.elevenlabs_model(request.model))
-    # Made absolute here, so the run's process works in the same workspace whatever directory it starts in.
-    workspace = resolve_workspace(request.workspace)
-    absolute = request.model_copy(
-        update={"workspace": workspace, "references": [path.resolve() for path in request.references]}
+    return await detaching.detach_request(
+        BACKGROUND_COMMAND,
+        request,
+        DetachedRun,
+        validate=lambda: _require_arguments(request, image_models.elevenlabs_model(request.model)),
     )
-    root, data = directories(workspace)
-    return await detaching.detach(BACKGROUND_COMMAND, absolute, root, data, DetachedRun)
 
 
 def request_of(**fields: object) -> ElevenLabsImageRequest:

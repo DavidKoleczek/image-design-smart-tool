@@ -12,7 +12,7 @@ The user also creates and edits images there by talking to an agent, as a conver
 # on a free port, on the workspace opened last; prints the URL, then blocks until Ctrl+C
 image-design app
 
-# on a fixed port, so a bookmark keeps working
+# on a fixed port, so a bookmark keeps working and a page left open reconnects
 image-design app --port 8789
 
 # on the images of a workspace, open on one of them

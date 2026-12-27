@@ -3,21 +3,16 @@ up to make the images it calls for."""
 
 from pathlib import PurePosixPath
 
-from image_design.intelligence.interface import installed, resolve_agent_provider
 from image_design.schemas import (
-    AGENT_PROVIDERS,
-    DEFAULT_INTELLIGENCE_MODELS,
-    DEFAULT_REASONING_EFFORT,
     IMAGE_FORMATS,
-    INTELLIGENCE_MODELS,
     DesignImageMethod,
     ImageDesignError,
     ImageMethodSetup,
     ImageModelChoice,
     ImageProvider,
-    IntelligenceChoice,
 )
 from image_design.shared.images import image_models
+from image_design.shared.images.agent_methods import agent_setup
 from image_design.shared.images.requests import invalid
 
 ImageProviderSetups = dict[ImageProvider, ImageMethodSetup]
@@ -25,28 +20,19 @@ ImageProviderSetups = dict[ImageProvider, ImageMethodSetup]
 
 def describe(providers: ImageProviderSetups, preferred: list[ImageModelChoice]) -> DesignImageMethod:
     """The agent's method, with `preferred`, the config's image models, put first among those it can be given."""
-    # Without one installed, the default names the first, which is the one a request would ask to be installed.
-    provider = AGENT_PROVIDERS[0]
-    try:
-        provider = resolve_agent_provider()
-        problem = None
-    except ImageDesignError as error:
-        problem = str(error)
-    if problem is None and not any(setup.ready for setup in providers.values()):
+    setup = agent_setup()
+    problem = setup.problem
+    if problem is None and not any(provider_setup.ready for provider_setup in providers.values()):
         problem = "The agent makes its images at an image provider, and none is set up. " + " ".join(
-            setup.problem for setup in providers.values() if setup.problem
+            provider_setup.problem for provider_setup in providers.values() if provider_setup.problem
         )
     order = ordered(preferred)
     return DesignImageMethod(
         ready=problem is None,
         problem=problem,
         formats=list(IMAGE_FORMATS),
-        models=[model for model in INTELLIGENCE_MODELS if installed(model.agent_provider)],
-        default=IntelligenceChoice(
-            agent_provider=provider,
-            model=DEFAULT_INTELLIGENCE_MODELS[provider],
-            reasoning_effort=DEFAULT_REASONING_EFFORT,
-        ),
+        models=setup.models,
+        default=setup.default,
         image_models=order,
         default_image_model=_first(order, None, providers),
     )
