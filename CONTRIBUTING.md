@@ -132,7 +132,7 @@ uv run build-app.py
 
 #### Windows App
 
-`windows/` holds the Windows installer and app described in [docs/03-windows-app.md](docs/03-windows-app.md).
+`windows/` holds the Windows installer and app described in [docs/07-windows-app.md](docs/07-windows-app.md).
 
 Format, lint, test, and build `windows/target/release/ImageDesignSetup.exe`:
 

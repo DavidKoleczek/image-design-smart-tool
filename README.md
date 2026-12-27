@@ -1,108 +1,139 @@
 <h1 align="center">Image Design Smart Tool</h1>
 
-<p align="center">Image creation and editing workspace.</p>
+<p align="center">Create, edit, and organize your project's images with AI in one workspace.</p>
 
 https://github.com/user-attachments/assets/8aa0c441-6283-463e-94a5-46f8da648919
 
-This is a [Smart Tool](https://github.com/microsoft/amplifier-smart-tools) which is a library with a thin CLI over it and agentic capabilities sit behind an interface so many providers can be used.
-We support the [OpenAI Codex SDK](https://github.com/openai/codex/tree/main/sdk/python) and the [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-python).
+Image Design is a [Smart Tool](https://github.com/microsoft/amplifier-smart-tools) that you can drive from a coding agent, the command line, Python, or the bundled app.
+
+## Quickstart
+
+1. Ask your agent:
+
+   > Go to https://github.com/DavidKoleczek/image-design-smart-tool and install it.
+
+   On Windows, you can install the [desktop app](https://github.com/DavidKoleczek/image-design-smart-tool/releases/latest) instead.
+
+   If your agent renders [MCP Apps](https://github.com/modelcontextprotocol/ext-apps), it also registers `image-design mcp` so the app can open inline.
+
+1. Then ask for the images you want:
+
+   > Design a paper-cut cactus in a terracotta pot in the style of style.png and open it in the app.
+
+   > Draw a flat vector sailboat on calm water at sunset as sailboat.svg with no text, and export it at 2x to sailboat.png.
+
+   > Import the concept art in ~/Pictures/references so I can mark up changes I want in the app.
+
+## How it works
+
+Every command works in a workspace (the top-level directory of your project) and keeps images in `.image-design/`.
+Versions, run history, SVG scripts, and app state live in `.image-design/.agents/`, gitignored except for image records and SVG source scripts so drawings stay reproducible in version control.
+
+- Agent-driven design: `design-image` runs an agent (via the [OpenAI Codex SDK](https://github.com/openai/codex/tree/main/sdk/python) or [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-python)) in your workspace. Describe what you want with optional references, marks, or masks; the agent plans prompts, calls your configured image provider ([OpenAI Images API](https://platform.openai.com/api-keys), ChatGPT through Codex, or [ElevenLabs](https://elevenlabs.io)), and saves versioned images into `.image-design/`. Follow-up requests can resume the same session.
+- Vector graphics: `draw-svg-image` runs an agent that builds an `.svg` with Python, renders and inspects it with [resvg](https://github.com/linebender/resvg), keeps its script versioned with the project, and exports to `.png`, `.jpg`, or `.webp`.
+- App: Browse workspace images, draw markup annotations or paint masks directly on the canvas, compare versions, play GIF frames, organize pinned references, and launch requests. It runs in a browser, inline in hosts that render [MCP Apps](https://github.com/modelcontextprotocol/ext-apps), or from the Windows system tray.
+
+## Command line
+
+Launch the app from any directory:
+
+```bash
+# Serve the app in your browser (reopens the last workspace, or pass --workspace <dir>)
+image-design app
+
+# Serve the app over stdio for an MCP App host (see image-design mcp --help)
+image-design mcp
+```
+
+Workspace commands (default to the current directory, or pass `--workspace <dir>`):
+
+```bash
+# Design an image with an agent, optionally referencing another image
+image-design design-image "A paper-cut cactus in a terracotta pot, in the style of the reference." --name concepts/cactus.png --reference style.png
+
+# Continue the same agent session to refine the image
+image-design design-image "Less detail, and keep the shading." --name concepts/cactus.png --resume-session true
+
+# Draw a vector image with code
+image-design draw-svg-image "A flat vector sailboat on calm water at sunset. No text." --name sailboat.svg
+
+# Import existing images or whole folders into the workspace
+image-design import-images ~/Pictures/references logo.png --folder references
+```
+
+Run `image-design -h` for every command, or `image-design <command> --help` for full usage.
+Every capability except `mcp` is also available in Python through `image_design.lib`.
 
 ## Installation
 
-### Windows App
+### Windows app
 
-Download the latest executable from [Releases](https://github.com/DavidKoleczek/image-design-smart-tool/releases/latest) which will install the tool, keep it updated, and give you a tray icon with useful functionality. More in [docs/03-windows-app](docs/03-windows-app.md).
+Download [ImageDesignSetup.exe](https://github.com/DavidKoleczek/image-design-smart-tool/releases/latest) to install the tool, the skill, and a tray app with updates and settings (see [Windows app](docs/07-windows-app.md)).
 
-### Manual Install
+### Manual install
 
 Prerequisites:
+
 - [uv](https://docs.astral.sh/uv/getting-started/installation/)
-- For the agentic capabilities, one of:
-  - `codex` agent provider: the [Codex CLI](https://github.com/openai/codex) signed in with ChatGPT. See [authentication](https://developers.openai.com/codex/auth).
-  - `claude` agent provider: `ANTHROPIC_API_KEY`, or any of its other supported modes of [authentication](https://code.claude.com/docs/en/agent-sdk/quickstart).
-- At least one image provider:
+- [Node.js](https://nodejs.org/), for the `npx skills` commands
+- For agentic capabilities (`design-image`, `draw-svg-image`, and `generate-chatgpt-image`), at least one agent provider:
+  - `codex`: the [Codex CLI](https://github.com/openai/codex) signed in with ChatGPT or an API key. See [authentication](https://developers.openai.com/codex/auth). `generate-chatgpt-image` requires a ChatGPT sign-in.
+  - `claude`: `ANTHROPIC_API_KEY`, or another supported [Claude Agent SDK authentication](https://code.claude.com/docs/en/agent-sdk/quickstart) method.
+- At least one image provider (not needed for `draw-svg-image` or organizing images):
   - An `OPENAI_API_KEY` from the [OpenAI API](https://platform.openai.com/api-keys)
   - The [Codex CLI](https://github.com/openai/codex) signed in with ChatGPT
-  - An [ElevenLabs](https://elevenlabs.io) account, for GPT Image, Nano Banana, and Muse Image on its credits. Sign in once with `image-design sign-in-image-provider`.
-- (Optional) Install the Smart Tools skill so your agent knows about Smart Tools: `npx skills add microsoft/amplifier-smart-tools`
+  - An [ElevenLabs](https://elevenlabs.io) account signed in once through ElevenLabs's [MCP server](https://elevenlabs.io/docs/eleven-api/resources/mcp-server).
 
-To get started:
+Install the Agent Skill and the CLI:
 
 ```bash
-# Install the Agent Skill so your agent knows about it.
+# Install the Agent Skill so your coding agent knows how to use it
 npx skills add DavidKoleczek/image-design-smart-tool
-# Install the tool, choosing the extras you want
-uv tool install "image-design[all | codex | claude | openai] @ git+https://github.com/DavidKoleczek/image-design-smart-tool"
-# Check the install
-image-design manifest
+
+# Install the CLI with all extras (or choose [codex], [claude], [openai], or no extra)
+uv tool install "image-design[all] @ git+https://github.com/DavidKoleczek/image-design-smart-tool"
+
+# Check provider setup, and sign in to ElevenLabs if using it
+image-design list-agent-providers
+image-design list-image-providers
+image-design sign-in-image-provider
 ```
 
-To use it as a library:
+If your agent renders [MCP Apps](https://github.com/modelcontextprotocol/ext-apps), register `image-design mcp` as an MCP server (`image-design mcp --help` has the configuration).
+Optionally install the Smart Tools skill so your agent knows about Smart Tools: `npx skills add microsoft/amplifier-smart-tools`.
+
+### Python library
 
 ```bash
 uv add "image-design[all] @ git+https://github.com/DavidKoleczek/image-design-smart-tool"
 ```
 
-The Windows app offers its own updates from the tray, and is uninstalled from Windows' installed apps. Otherwise, to update:
+### Update and uninstall
+
+The Windows app updates from its tray icon or settings, and uninstalls from Windows' installed apps. Otherwise:
 
 ```bash
+# Update
 npx skills update image-design   # add -g for global installs
 uv tool upgrade image-design
-```
 
-To uninstall:
-
-```bash
+# Uninstall
 npx skills remove image-design   # add -g for global installs
 uv tool uninstall image-design
 ```
 
-## Interface
+## Documentation
 
-Each command works in a workspace, the top-level directory of your project: the working directory, or the one `--workspace` names. The images are kept in its `.image-design`.
-The app starts from anywhere. It opens on the workspace you opened last, or asks you to pick one first, and you can switch workspaces in it.
-
-```bash
-# Run the app in background on your system at http://127.0.0.1:8789
-# PowerShell (Windows)
-Start-Process image-design -ArgumentList "app", "--port", "8789" -WindowStyle Hidden
-# Stop it on PowerShell
-Stop-Process -Id (Get-NetTCPConnection -LocalPort 8789 -State Listen).OwningProcess
-
-# bash (macOS, Linux)
-nohup image-design app --port 8789 > /dev/null 2>&1 &
-# Stop it on bash
-pkill -f "image-design app --port 8789"
-
-# Serve the app as an MCP App
-image-design mcp
-# Serve the app in the browser
-image-design app
-
-# Bring existing images, or whole folders of them, into the workspace
-image-design import-images ~/Pictures/references logo.png --folder references
-
-image-design design-image "A paper-cut cactus in a terracotta pot, in the style of the reference." --name concepts/cactus.png --reference style.png
-image-design design-image "Less detail, and keep the shading." --name concepts/cactus.png --resume-session true --image-provider elevenlabs --image-model gemini-nano-banana-3
-image-design steer-image --name concepts/cactus.png --message "Keep the pot."
-image-design generate-openai-image "A paper-cut cactus in a terracotta pot." --name concepts/cactus.png
-image-design generate-chatgpt-image "Make the pot blue." --name concepts/cactus.png
-image-design generate-elevenlabs-image "Make the pot green." --name concepts/cactus.png --model muse-image-2
-image-design draw-svg-image "A flat vector sailboat on calm water at sunset. No text." --name sailboat.svg
-image-design check-svg-image --name sailboat.svg
-image-design export-svg-image --name sailboat.svg --output sailboat.png --scale 2
-image-design restore-image-version --name concepts/cactus.png --version v1
-image-design read-image-activity --name sailboat.svg
-image-design cancel-image --name concepts/cactus.png
-image-design list-intelligence-models
-# Which agent providers are installed and signed in, and how
-image-design list-agent-providers
-# Which image providers can be used from here
-image-design list-image-providers
-```
-
-See the [CLI reference](docs/02-cli.md) for every flag and the [library reference](docs/01-library.md) for the Python surface.
+- [Documentation index](docs/01-index.md): All guides, feature pages, and references.
+- [Getting started](docs/02-getting-started.md): Walkthrough from install to your first image.
+- [CLI overview](docs/04-cli.md): Flags, exit codes, and full command directory.
+- [Library overview](docs/03-library.md): Python API conventions and function directory.
+- [Windows app](docs/07-windows-app.md): Desktop installer, tray icon, and updates.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for details on how to set up your development environment.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and test commands.
+
+## License
+
+[MIT](LICENSE).
