@@ -1,6 +1,6 @@
 [project]
 name = "image-design"
-version = "0.6.0"
+version = "0.7.0"
 description = "Image creation and editing workspace"
 readme = "README.md"
 license = "MIT"
