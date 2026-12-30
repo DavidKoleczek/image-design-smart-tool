@@ -2,6 +2,13 @@
 
 <p align="center">Create, edit, and organize your project's images with AI in one workspace.</p>
 
+<p align="center">
+  <a href="https://davidkoleczek.github.io/image-design-smart-tool/">Website</a> |
+  <a href="https://davidkoleczek.github.io/image-design-smart-tool/evals/">Evaluations</a> |
+  <a href="docs/01-index.md">Documentation</a> |
+  <a href="https://github.com/DavidKoleczek/image-design-smart-tool/releases/latest">Releases</a>
+</p>
+
 https://github.com/user-attachments/assets/8aa0c441-6283-463e-94a5-46f8da648919
 
 Image Design is a [Smart Tool](https://github.com/microsoft/amplifier-smart-tools) that you can drive from a coding agent, the command line, Python, or the bundled app.

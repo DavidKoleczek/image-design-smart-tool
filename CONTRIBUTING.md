@@ -20,11 +20,13 @@ Install:
 
 1. Clone this repository and change into it.
 
-1. Run the development installation script (sets up the uv env, precommit hooks, the app's dependencies, the Windows app's crates, and the `reference/` clones):
+2. Run the development installation script:
 
    ```bash
    uv run setup-for-dev.py
    ```
+
+   Pass `--no-website` to skip the website worktree and its dependencies.
 
 ### Essential Development Commands
 
@@ -35,7 +37,7 @@ Install:
 Setup precommit hooks:
 
 ```bash
-prek install
+prek install --allow-missing-config
 ```
 
 Run precommit hooks manually:
@@ -158,6 +160,34 @@ Without `--sandbox`, the same commands install and uninstall for real.
 The app looks for a newer version on GitHub. To try an update in the sandbox, set `IMAGE_DESIGN_SANDBOX_RELEASE` to an address that answers as GitHub's API does for a repository's latest release. It is read only in a sandbox.
 
 In VS Code, the `Windows app (sandbox)` launch configuration debugs setup in the sandbox, and `Windows app tray (sandbox)` debugs the app once it is installed there.
+
+#### Website and evaluations
+
+The website (`site/website/`) and evaluations (`site/evaluations/`) live on the orphan `website` branch rather than `main`, keeping evaluation media and website assets out of tool installs. `uv run setup-for-dev.py` mounts `website` as a gitignored worktree at `site/`.
+
+`site/website/` is a standalone [Astro](https://docs.astro.build) site for GitHub Pages. Use its npm scripts rather than invoking `astro` directly:
+
+```bash
+pnpm --dir site/website install --frozen-lockfile
+
+# Serve locally at http://localhost:4321/image-design-smart-tool/
+pnpm --dir site/website dev
+
+# Build to site/website/dist/ and preview
+pnpm --dir site/website build
+pnpm --dir site/website preview
+```
+
+Pushing to the `website` branch builds and deploys `website/dist/` via `site/.github/workflows/website.yml` (with GitHub Pages source set to GitHub Actions and `website` allowed in the `github-pages` environment).
+
+Run evaluations from the repository root so `uv` uses this checkout's library. Pass `--check` to validate a task, its inputs, and the model offline:
+
+```bash
+uv run site/evaluations/run.py 01-movies-on-the-pier --method openai --model gpt-image-2.6-flare --check
+uv run site/evaluations/run.py 04-camper-van-sticker --method svg --model gpt-6.3-astra --reasoning-effort low --check
+```
+
+See `site/evaluations/README.md` for methods, task format, and results. Commit and push website or evaluation changes from `site/` so they go to the `website` branch.
 
 #### Releases
 

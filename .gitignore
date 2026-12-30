@@ -175,8 +175,8 @@ venv.bak/
 # Rope project settings
 .ropeproject
 
-# mkdocs documentation
-/site
+# Local worktree for the website branch
+/site/
 
 # mypy
 .mypy_cache/

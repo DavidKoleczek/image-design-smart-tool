@@ -4,6 +4,7 @@ It assumes that you have installed all the prerequisites listed in CONTRIBUTING.
 
 Commands:
     uv run setup-for-dev.py                  Install every dependency and the precommit hooks, and update `reference/`.
+    uv run setup-for-dev.py --no-website     Skip the website worktree and its dependencies.
     uv run setup-for-dev.py --update         Only update `reference/`, both its repositories and its documentation.
     uv run setup-for-dev.py --update repos   Only update the repositories.
     uv run setup-for-dev.py --update docs    Only download the documentation again, which takes a few minutes.
@@ -23,7 +24,9 @@ import tomllib
 import urllib.error
 import urllib.request
 
-REFERENCE_ROOT = Path(__file__).parent / "reference"
+REPO_ROOT = Path(__file__).resolve().parents[0]
+REFERENCE_ROOT = REPO_ROOT / "reference"
+WEBSITE_WORKTREE = REPO_ROOT / "site"
 REFERENCES = [
     "https://github.com/microsoft/amplifier-smart-tools",
     "https://github.com/openai/codex",
@@ -219,6 +222,31 @@ def fetch_windows_crates() -> None:
     subprocess.run([cargo, "fetch", "--locked"], cwd=WINDOWS_LOCK.parent, check=True)
 
 
+def setup_website_worktree() -> None:
+    """Mount the website branch once. The evaluations can run without a website or Node."""
+    site = WEBSITE_WORKTREE
+    git = ["git", "-C", str(REPO_ROOT)]
+    if not site.exists():
+        branch = subprocess.run([*git, "show-ref", "--verify", "--quiet", "refs/heads/website"])
+        if branch.returncode != 0:
+            fetched = subprocess.run([*git, "fetch", "origin", "website:website"])
+            if fetched.returncode != 0:
+                print("Could not fetch the website branch. Skipping the site/ worktree.")
+                return
+        subprocess.run([*git, "worktree", "add", str(site), "website"], check=True)
+    elif not (site / ".git").is_file():
+        print("site/ already exists and is not a linked worktree. Leaving it alone.")
+        return
+
+    website = site / "website"
+    if (website / "package.json").is_file():
+        pnpm = shutil.which("pnpm")
+        if pnpm is None:
+            print("pnpm not found. Install Node 22+ and pnpm to build the website.")
+            return
+        subprocess.run([pnpm, "--dir", str(website), "install", "--frozen-lockfile"], check=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Set up a development environment for the project.")
     parser.add_argument(
@@ -228,17 +256,21 @@ def main() -> None:
         const="all",
         help="only update reference/: its repositories, its downloaded documentation, or all of it, the default",
     )
-    update = parser.parse_args().update
+    parser.add_argument("--no-website", action="store_true", help="skip the website worktree and its dependencies")
+    args = parser.parse_args()
+    update = args.update
     if update is None:
         run("uv --version")
         run("prek --version")
         run("uv sync --frozen --all-extras --all-groups")
-        run("prek install")
+        run("prek install --allow-missing-config")
     if update != "docs":
         update_repositories()
     if update is None:
         install_app_dependencies()
         fetch_windows_crates()
+        if not args.no_website:
+            setup_website_worktree()
     if update != "repos":
         update_elevenlabs_docs(refresh=update is not None)
     write_elevenlabs_readme()
