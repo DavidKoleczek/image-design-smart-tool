@@ -1,0 +1,60 @@
+{
+  "task": "02-pottery-shop-photo",
+  "title": "Product photo editing",
+  "name": "mug.png",
+  "seeds": [
+    "assets/mug.png"
+  ],
+  "method": "elevenlabs",
+  "model": "gemini-nano-banana-3",
+  "label": "Nano Banana 3",
+  "agent_provider": "codex",
+  "agent_model": "gpt-6.3-astra",
+  "reasoning_effort": "medium",
+  "transparent": false,
+  "timeout_seconds": 600,
+  "tool_version": "0.7.0",
+  "finished": "2026-12-29T18:49:00.779574+00:00",
+  "calls": [
+    {
+      "mode": "edit",
+      "prompt": "I'd like to use this photo on the shop page. Take the price sticker off the mug and fill it with black coffee to just below the rim.",
+      "references": [],
+      "seconds": 90.39,
+      "usage": {
+        "input_text_tokens": 148071,
+        "input_image_tokens": 0,
+        "output_tokens": 664,
+        "credits": null,
+        "cost": null
+      },
+      "image": "mug.png",
+      "width": 1024,
+      "height": 1024,
+      "generations": [
+        {
+          "method": "elevenlabs",
+          "status": "done",
+          "usage": {
+            "input_text_tokens": 0,
+            "input_image_tokens": 0,
+            "output_tokens": 0,
+            "credits": 152.6967288,
+            "cost": 0.027763
+          }
+        },
+        {
+          "method": "elevenlabs",
+          "status": "done",
+          "usage": {
+            "input_text_tokens": 0,
+            "input_image_tokens": 0,
+            "output_tokens": 0,
+            "credits": 152.6967288,
+            "cost": 0.027763
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,673 @@
+{
+  "task": "04-camper-van-sticker",
+  "title": "Sticker variations",
+  "name": "camper-van.svg",
+  "seeds": [],
+  "method": "svg",
+  "model": "claude-opus-5-6",
+  "label": "Claude Opus 5.6",
+  "agent_provider": "claude",
+  "agent_model": null,
+  "reasoning_effort": "high",
+  "transparent": true,
+  "timeout_seconds": 7200,
+  "tool_version": "0.7.0",
+  "finished": "2026-12-29T18:59:25.281373+00:00",
+  "calls": [
+    {
+      "mode": "draw",
+      "prompt": "Draw a die-cut sticker of a vintage camper van seen from the side. Give it a cream top, a burnt orange body and a striped surfboard strapped to the roof rack. Put a white border around the whole silhouette and leave the background transparent.",
+      "references": [],
+      "seconds": 133.52,
+      "usage": {
+        "input_text_tokens": 12,
+        "input_image_tokens": 0,
+        "output_tokens": 15527,
+        "credits": null,
+        "cost": 0.5365516
+      },
+      "image": "stages/01-draw.png",
+      "width": 768,
+      "height": 512,
+      "svg": {
+        "name": "camper-van.svg",
+        "budgets": {
+          "canvas": [
+            768,
+            512
+          ],
+          "max_bytes": null
+        },
+        "size": [
+          768.0,
+          512.0
+        ],
+        "view_box": [
+          0.0,
+          0.0,
+          768.0,
+          512.0
+        ],
+        "shapes": 131,
+        "colors": [
+          "#1f8a8a",
+          "#24130e",
+          "#332a29",
+          "#3a2018",
+          "#4d918f",
+          "#55494a",
+          "#6fc0ba",
+          "#7a5140",
+          "#7fc0bd",
+          "#a33d12",
+          "#a59f92",
+          "#b9e0da",
+          "#c8521b",
+          "#c93a2b",
+          "#d18f22",
+          "#d9d5c9",
+          "#e27437",
+          "#e6cb9b",
+          "#efb23e",
+          "#f08a72",
+          "#f2b63d",
+          "#f39a2b",
+          "#f7f4ea",
+          "#f8e8c4",
+          "#fff0b0",
+          "#fff6de",
+          "#ffffff"
+        ],
+        "bytes": 21379,
+        "texts": 0,
+        "parts": [
+          {
+            "id": "sticker",
+            "shapes": 125
+          },
+          {
+            "id": "sticker/die-cut-border",
+            "shapes": 1
+          },
+          {
+            "id": "sticker/artwork",
+            "shapes": 124
+          },
+          {
+            "id": "sticker/artwork/van",
+            "shapes": 101
+          },
+          {
+            "id": "sticker/artwork/van/chassis",
+            "shapes": 1
+          },
+          {
+            "id": "sticker/artwork/van/shell",
+            "shapes": 18
+          },
+          {
+            "id": "sticker/artwork/van/shell/paint",
+            "shapes": 16
+          },
+          {
+            "id": "sticker/artwork/van/shell/paint/cream-top",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/artwork/van/shell/paint/orange-body",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/artwork/van/shell/paint/vents",
+            "shapes": 5
+          },
+          {
+            "id": "sticker/artwork/van/shell/paint/wheel-arches",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/artwork/van/doors",
+            "shapes": 7
+          },
+          {
+            "id": "sticker/artwork/van/doors/sliding-door",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/artwork/van/doors/front-door",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/artwork/van/doors/fuel-cap",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/artwork/van/windows",
+            "shapes": 42
+          },
+          {
+            "id": "sticker/artwork/van/windows/rear-window",
+            "shapes": 11
+          },
+          {
+            "id": "sticker/artwork/van/windows/rear-window/rear-window-view",
+            "shapes": 10
+          },
+          {
+            "id": "sticker/artwork/van/windows/middle-window",
+            "shapes": 11
+          },
+          {
+            "id": "sticker/artwork/van/windows/middle-window/middle-window-view",
+            "shapes": 10
+          },
+          {
+            "id": "sticker/artwork/van/windows/sliding-door-window",
+            "shapes": 11
+          },
+          {
+            "id": "sticker/artwork/van/windows/sliding-door-window/sliding-door-window-view",
+            "shapes": 10
+          },
+          {
+            "id": "sticker/artwork/van/windows/front-door-window",
+            "shapes": 6
+          },
+          {
+            "id": "sticker/artwork/van/windows/front-door-window/front-door-window-view",
+            "shapes": 5
+          },
+          {
+            "id": "sticker/artwork/van/windows/windshield",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/artwork/van/windows/windshield/windshield-view",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/artwork/van/side-mirror",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/artwork/van/lights",
+            "shapes": 6
+          },
+          {
+            "id": "sticker/artwork/van/lights/headlight",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/artwork/van/lights/side-marker",
+            "shapes": 1
+          },
+          {
+            "id": "sticker/artwork/van/lights/tail-light",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/artwork/van/wheels",
+            "shapes": 16
+          },
+          {
+            "id": "sticker/artwork/van/wheels/rear-wheel",
+            "shapes": 8
+          },
+          {
+            "id": "sticker/artwork/van/wheels/rear-wheel/rear-wheel-hubcap",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/artwork/van/wheels/front-wheel",
+            "shapes": 8
+          },
+          {
+            "id": "sticker/artwork/van/wheels/front-wheel/front-wheel-hubcap",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/artwork/van/rear-bumper",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/artwork/van/front-bumper",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/artwork/roof-load",
+            "shapes": 23
+          },
+          {
+            "id": "sticker/artwork/roof-load/surfboard",
+            "shapes": 8
+          },
+          {
+            "id": "sticker/artwork/roof-load/surfboard/surfboard-stripes",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/artwork/roof-load/straps",
+            "shapes": 8
+          },
+          {
+            "id": "sticker/artwork/roof-load/straps/strap-1",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/artwork/roof-load/straps/strap-2",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/artwork/roof-load/roof-rack",
+            "shapes": 7
+          },
+          {
+            "id": "sticker/artwork/roof-load/roof-rack/rack-feet",
+            "shapes": 5
+          }
+        ],
+        "skipped": []
+      }
+    },
+    {
+      "mode": "edit",
+      "prompt": "Make a winter version.",
+      "references": [],
+      "seconds": 162.94,
+      "usage": {
+        "input_text_tokens": 16,
+        "input_image_tokens": 0,
+        "output_tokens": 19803,
+        "credits": null,
+        "cost": 0.8324638000000001
+      },
+      "image": "camper-van.svg",
+      "width": 768,
+      "height": 512,
+      "preview": "camper-van.png",
+      "svg": {
+        "name": "camper-van.svg",
+        "budgets": {
+          "canvas": [
+            768,
+            512
+          ],
+          "max_bytes": null
+        },
+        "size": [
+          768.0,
+          512.0
+        ],
+        "view_box": [
+          0.0,
+          0.0,
+          768.0,
+          512.0
+        ],
+        "shapes": 230,
+        "colors": [
+          "#1f8a8a",
+          "#24130e",
+          "#332a29",
+          "#3a2018",
+          "#4d918f",
+          "#55494a",
+          "#6fc0ba",
+          "#7a5140",
+          "#7fc0bd",
+          "#9cc4da",
+          "#a33d12",
+          "#a59f92",
+          "#b9e0da",
+          "#bfe0ee",
+          "#c8521b",
+          "#c93a2b",
+          "#cfe6f2",
+          "#d18f22",
+          "#d9d5c9",
+          "#e27437",
+          "#e6cb9b",
+          "#efb23e",
+          "#f08a72",
+          "#f2b63d",
+          "#f2fbff",
+          "#f39a2b",
+          "#f7f4ea",
+          "#f8e8c4",
+          "#fff0b0",
+          "#fff6de",
+          "#ffffff"
+        ],
+        "bytes": 47533,
+        "texts": 0,
+        "parts": [
+          {
+            "id": "sticker",
+            "shapes": 212
+          },
+          {
+            "id": "sticker/die-cut-border",
+            "shapes": 1
+          },
+          {
+            "id": "sticker/artwork",
+            "shapes": 211
+          },
+          {
+            "id": "sticker/artwork/ground-back",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/artwork/van",
+            "shapes": 144
+          },
+          {
+            "id": "sticker/artwork/van/chassis",
+            "shapes": 1
+          },
+          {
+            "id": "sticker/artwork/van/shell",
+            "shapes": 18
+          },
+          {
+            "id": "sticker/artwork/van/shell/paint",
+            "shapes": 16
+          },
+          {
+            "id": "sticker/artwork/van/shell/paint/cream-top",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/artwork/van/shell/paint/orange-body",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/artwork/van/shell/paint/vents",
+            "shapes": 5
+          },
+          {
+            "id": "sticker/artwork/van/shell/paint/wheel-arches",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/artwork/van/doors",
+            "shapes": 7
+          },
+          {
+            "id": "sticker/artwork/van/doors/sliding-door",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/artwork/van/doors/front-door",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/artwork/van/doors/fuel-cap",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/artwork/van/snowflake-decal",
+            "shapes": 6
+          },
+          {
+            "id": "sticker/artwork/van/windows",
+            "shapes": 52
+          },
+          {
+            "id": "sticker/artwork/van/windows/rear-window",
+            "shapes": 13
+          },
+          {
+            "id": "sticker/artwork/van/windows/rear-window/rear-window-view",
+            "shapes": 12
+          },
+          {
+            "id": "sticker/artwork/van/windows/middle-window",
+            "shapes": 13
+          },
+          {
+            "id": "sticker/artwork/van/windows/middle-window/middle-window-view",
+            "shapes": 12
+          },
+          {
+            "id": "sticker/artwork/van/windows/sliding-door-window",
+            "shapes": 13
+          },
+          {
+            "id": "sticker/artwork/van/windows/sliding-door-window/sliding-door-window-view",
+            "shapes": 12
+          },
+          {
+            "id": "sticker/artwork/van/windows/front-door-window",
+            "shapes": 8
+          },
+          {
+            "id": "sticker/artwork/van/windows/front-door-window/front-door-window-view",
+            "shapes": 7
+          },
+          {
+            "id": "sticker/artwork/van/windows/windshield",
+            "shapes": 5
+          },
+          {
+            "id": "sticker/artwork/van/windows/windshield/windshield-view",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/artwork/van/side-mirror",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/artwork/van/lights",
+            "shapes": 6
+          },
+          {
+            "id": "sticker/artwork/van/lights/headlight",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/artwork/van/lights/side-marker",
+            "shapes": 1
+          },
+          {
+            "id": "sticker/artwork/van/lights/tail-light",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/artwork/van/wheels",
+            "shapes": 16
+          },
+          {
+            "id": "sticker/artwork/van/wheels/rear-wheel",
+            "shapes": 8
+          },
+          {
+            "id": "sticker/artwork/van/wheels/rear-wheel/rear-wheel-hubcap",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/artwork/van/wheels/front-wheel",
+            "shapes": 8
+          },
+          {
+            "id": "sticker/artwork/van/wheels/front-wheel/front-wheel-hubcap",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/artwork/van/rear-icicles",
+            "shapes": 6
+          },
+          {
+            "id": "sticker/artwork/van/front-icicles",
+            "shapes": 6
+          },
+          {
+            "id": "sticker/artwork/van/rear-bumper",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/artwork/van/front-bumper",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/artwork/van/van-snow",
+            "shapes": 15
+          },
+          {
+            "id": "sticker/artwork/van/van-snow/roof-snow",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/artwork/van/van-snow/roof-snow/roof-snow-fill",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/artwork/van/van-snow/rear-bumper-snow",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/artwork/van/van-snow/rear-bumper-snow/rear-bumper-snow-fill",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/artwork/van/van-snow/front-bumper-snow",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/artwork/van/van-snow/front-bumper-snow/front-bumper-snow-fill",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/artwork/van/van-snow/headlight-snow",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/artwork/van/van-snow/headlight-snow/headlight-snow-fill",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/artwork/van/van-snow/mirror-snow",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/artwork/van/van-snow/mirror-snow/mirror-snow-fill",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/artwork/roof-load",
+            "shapes": 60
+          },
+          {
+            "id": "sticker/artwork/roof-load/snowboard",
+            "shapes": 17
+          },
+          {
+            "id": "sticker/artwork/roof-load/snowboard/snowboard-art",
+            "shapes": 10
+          },
+          {
+            "id": "sticker/artwork/roof-load/snowboard/snowboard-art/tail-bands",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/artwork/roof-load/snowboard/snowboard-art/nose-bands",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/artwork/roof-load/snowboard/snowboard-art/mountains",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/artwork/roof-load/snowboard/binding-1",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/artwork/roof-load/snowboard/binding-2",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/artwork/roof-load/skis",
+            "shapes": 14
+          },
+          {
+            "id": "sticker/artwork/roof-load/skis/ski-1",
+            "shapes": 7
+          },
+          {
+            "id": "sticker/artwork/roof-load/skis/ski-1/ski-1-art",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/artwork/roof-load/skis/ski-1/ski-1-binding",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/artwork/roof-load/skis/ski-2",
+            "shapes": 7
+          },
+          {
+            "id": "sticker/artwork/roof-load/skis/ski-2/ski-2-art",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/artwork/roof-load/skis/ski-2/ski-2-binding",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/artwork/roof-load/straps",
+            "shapes": 8
+          },
+          {
+            "id": "sticker/artwork/roof-load/straps/strap-1",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/artwork/roof-load/straps/strap-2",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/artwork/roof-load/roof-rack",
+            "shapes": 12
+          },
+          {
+            "id": "sticker/artwork/roof-load/roof-rack/rack-foot-snow",
+            "shapes": 10
+          },
+          {
+            "id": "sticker/artwork/roof-load/load-snow",
+            "shapes": 9
+          },
+          {
+            "id": "sticker/artwork/roof-load/load-snow/snowboard-snow",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/artwork/roof-load/load-snow/snowboard-snow/snowboard-snow-fill",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/artwork/roof-load/load-snow/ski-tail-snow",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/artwork/roof-load/load-snow/ski-tail-snow/ski-tail-snow-fill",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/artwork/roof-load/load-snow/ski-tip-snow",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/artwork/roof-load/load-snow/ski-tip-snow/ski-tip-snow-fill",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/artwork/ground-front",
+            "shapes": 4
+          }
+        ],
+        "skipped": []
+      }
+    }
+  ]
+}

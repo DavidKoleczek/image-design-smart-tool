@@ -1,0 +1,47 @@
+{
+  "task": "05-pushpin",
+  "title": "Laser engraving",
+  "name": "pushpin.png",
+  "seeds": [],
+  "method": "elevenlabs",
+  "model": "gpt-image-2.6-sunburst",
+  "label": "GPT Image 2.6 Sunburst",
+  "agent_provider": "codex",
+  "agent_model": "gpt-6.3-astra",
+  "reasoning_effort": "medium",
+  "transparent": true,
+  "timeout_seconds": 600,
+  "tool_version": "0.7.0",
+  "finished": "2026-12-29T19:00:56.837397+00:00",
+  "calls": [
+    {
+      "mode": "create",
+      "prompt": "I'm laser engraving a pushpin for the lid of a pencil holder for my office. Draw just the pushpin, tilted with the point down to the left. Give it a chunky head and a cute face.\nIt should be ready to go for the laser machine.",
+      "references": [],
+      "seconds": 80.09,
+      "usage": {
+        "input_text_tokens": 162087,
+        "input_image_tokens": 0,
+        "output_tokens": 808,
+        "credits": null,
+        "cost": null
+      },
+      "image": "pushpin.png",
+      "width": 1024,
+      "height": 1024,
+      "generations": [
+        {
+          "method": "elevenlabs",
+          "status": "done",
+          "usage": {
+            "input_text_tokens": 0,
+            "input_image_tokens": 0,
+            "output_tokens": 0,
+            "credits": 168.87531077999998,
+            "cost": 0.030705
+          }
+        }
+      ]
+    }
+  ]
+}

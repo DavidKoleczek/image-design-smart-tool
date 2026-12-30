@@ -1,0 +1,21 @@
+title = "Poster text editing"
+name = "movies-on-the-pier.png"
+timeout_seconds = 600
+
+[budgets]
+timeout_seconds = 7200
+canvas = [1024, 1024]
+
+[[calls]]
+mode = "create"
+prompt = """
+Make a square poster for our outdoor movie night that looks like an airbrushed Miami travel poster from the 1980s. Show the audience from behind in folding chairs on a wooden pier, silhouetted against a coral sunset over Biscayne Bay. On the movie screen, a white convertible cruises past palm trees and Art Deco hotels.
+
+I want the title to be "Movies on the Pier" and simple block letters for "Friday, July 12 at 8 PM".
+"""
+
+[[calls]]
+mode = "edit"
+prompt = """
+We've moved it to Saturday, July 13 at 8 PM. Update the date and keep the artwork and lettering style the same.
+"""

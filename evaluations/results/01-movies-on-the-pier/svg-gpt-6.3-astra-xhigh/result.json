@@ -1,0 +1,1325 @@
+{
+  "task": "01-movies-on-the-pier",
+  "title": "Poster text editing",
+  "name": "movies-on-the-pier.svg",
+  "seeds": [],
+  "method": "svg",
+  "model": "gpt-6.3-astra",
+  "label": "GPT-6.3 Astra",
+  "agent_provider": "codex",
+  "agent_model": null,
+  "reasoning_effort": "xhigh",
+  "transparent": false,
+  "timeout_seconds": 7200,
+  "tool_version": "0.7.0",
+  "finished": "2026-12-29T19:32:56.301966+00:00",
+  "calls": [
+    {
+      "mode": "draw",
+      "prompt": "Make a square poster for our outdoor movie night that looks like an airbrushed Miami travel poster from the 1980s. Show the audience from behind in folding chairs on a wooden pier, silhouetted against a coral sunset over Biscayne Bay. On the movie screen, a white convertible cruises past palm trees and Art Deco hotels.\n\nI want the title to be \"Movies on the Pier\" and simple block letters for \"Friday, July 12 at 8 PM\".",
+      "references": [],
+      "seconds": 760.68,
+      "usage": {
+        "input_text_tokens": 524289,
+        "input_image_tokens": 0,
+        "output_tokens": 32830,
+        "credits": null,
+        "cost": null
+      },
+      "image": "stages/01-draw.png",
+      "width": 1024,
+      "height": 1024,
+      "svg": {
+        "name": "movies-on-the-pier.svg",
+        "budgets": {
+          "canvas": [
+            1024,
+            1024
+          ],
+          "max_bytes": null
+        },
+        "size": [
+          1024.0,
+          1024.0
+        ],
+        "view_box": [
+          0.0,
+          0.0,
+          1024.0,
+          1024.0
+        ],
+        "shapes": 5408,
+        "colors": [
+          "#0a3751",
+          "#0d1030",
+          "#0e102e",
+          "#0e5363",
+          "#101031",
+          "#107eb1",
+          "#110f32",
+          "#112453",
+          "#12466a",
+          "#13416b",
+          "#137678",
+          "#143a64",
+          "#152346",
+          "#172456",
+          "#181137",
+          "#181138",
+          "#181139",
+          "#182052",
+          "#1a1342",
+          "#1a265f",
+          "#1b1138",
+          "#1c1647",
+          "#1d8da8",
+          "#1e4278",
+          "#201449",
+          "#204c83",
+          "#209d83",
+          "#21346b",
+          "#234b86",
+          "#242557",
+          "#253575",
+          "#271e60",
+          "#281442",
+          "#291444",
+          "#2a3271",
+          "#2a3772",
+          "#2c5783",
+          "#2e92b5",
+          "#30154a",
+          "#30194c",
+          "#30518e",
+          "#31174c",
+          "#3196aa",
+          "#3488b5",
+          "#34dcd6",
+          "#371846",
+          "#381a50",
+          "#38dbd1",
+          "#446592",
+          "#471455",
+          "#482662",
+          "#483874",
+          "#4c194c",
+          "#4c2262",
+          "#4c5d91",
+          "#4d6ab4",
+          "#553088",
+          "#5565a5",
+          "#5875af",
+          "#622762",
+          "#623c8f",
+          "#672055",
+          "#6899be",
+          "#692857",
+          "#6d285c",
+          "#72bee0",
+          "#731b51",
+          "#73305d",
+          "#75dadd",
+          "#763458",
+          "#768aa9",
+          "#79e2d9",
+          "#802068",
+          "#80346d",
+          "#80a6cf",
+          "#815188",
+          "#8365ac",
+          "#86277f",
+          "#86396e",
+          "#86ece2",
+          "#87cce0",
+          "#89a9c7",
+          "#8ab7cd",
+          "#8b1a64",
+          "#8e3662",
+          "#90b6d1",
+          "#93446a",
+          "#943667",
+          "#944063",
+          "#94c5d9",
+          "#98e2d4",
+          "#9e175c",
+          "#9e66c6",
+          "#a0d9de",
+          "#a33a6a",
+          "#a74864",
+          "#a76991",
+          "#a76bdd",
+          "#a83a65",
+          "#a8ebf9",
+          "#ac3966",
+          "#ac416f",
+          "#ae4c85",
+          "#af1973",
+          "#b24666",
+          "#b2afff",
+          "#b44091",
+          "#b52474",
+          "#b93a69",
+          "#b94876",
+          "#baf4d7",
+          "#bb4686",
+          "#bcf4f5",
+          "#c0524d",
+          "#c1e4ef",
+          "#c53659",
+          "#cb5172",
+          "#d15365",
+          "#d2f4ef",
+          "#d9346e",
+          "#dc5268",
+          "#dffff6",
+          "#e97d62",
+          "#ea585e",
+          "#ec4f40",
+          "#ec5e7d",
+          "#ed275b",
+          "#ed796d",
+          "#ef6053",
+          "#ef665b",
+          "#ef946e",
+          "#f2737e",
+          "#f37970",
+          "#f48179",
+          "#f5418e",
+          "#f5fff9",
+          "#f74f69",
+          "#f7fff4",
+          "#f89d77",
+          "#f92992",
+          "#fa7569",
+          "#fa776b",
+          "#fb6074",
+          "#fc547f",
+          "#fc7d78",
+          "#fd6485",
+          "#fd9973",
+          "#fe7e76",
+          "#ff357c",
+          "#ff3651",
+          "#ff5497",
+          "#ff6173",
+          "#ff6c77",
+          "#ff7271",
+          "#ff795f",
+          "#ff7d6f",
+          "#ff8463",
+          "#ff8765",
+          "#ff8d88",
+          "#ff907a",
+          "#ff936d",
+          "#ff99a4",
+          "#ff9b73",
+          "#ff9e78",
+          "#ffa15e",
+          "#ffa277",
+          "#ffa572",
+          "#ffa86d",
+          "#ffac88",
+          "#ffad6e",
+          "#ffada8",
+          "#ffae86",
+          "#ffaf91",
+          "#ffb07f",
+          "#ffb080",
+          "#ffb187",
+          "#ffb488",
+          "#ffb57a",
+          "#ffb658",
+          "#ffba86",
+          "#ffbc51",
+          "#ffbc68",
+          "#ffbc88",
+          "#ffbd5c",
+          "#ffc469",
+          "#ffc974",
+          "#ffce99",
+          "#ffd974",
+          "#ffdd9e",
+          "#ffdf75",
+          "#ffdf87",
+          "#ffe19d",
+          "#ffe39b",
+          "#ffe69a",
+          "#ffe7a8",
+          "#ffe9ae",
+          "#fff3cc",
+          "#fff7a6",
+          "#fff7c9",
+          "#fff9dc",
+          "#fff9e1",
+          "#fffae3",
+          "#fffce1",
+          "#fffdd3",
+          "#fffdea",
+          "#fffff5",
+          "#fffff7",
+          "#fffff8",
+          "#ffffff"
+        ],
+        "bytes": 653510,
+        "texts": 0,
+        "parts": [
+          {
+            "id": "coral-sky",
+            "shapes": 265
+          },
+          {
+            "id": "coral-sky/early-stars",
+            "shapes": 129
+          },
+          {
+            "id": "coral-sky/sunlit-clouds",
+            "shapes": 132
+          },
+          {
+            "id": "setting-sun",
+            "shapes": 14
+          },
+          {
+            "id": "seabirds",
+            "shapes": 5
+          },
+          {
+            "id": "miami-skyline",
+            "shapes": 761
+          },
+          {
+            "id": "miami-skyline/skyline-depth-0",
+            "shapes": 164
+          },
+          {
+            "id": "miami-skyline/skyline-depth-1",
+            "shapes": 238
+          },
+          {
+            "id": "miami-skyline/skyline-depth-2",
+            "shapes": 207
+          },
+          {
+            "id": "biscayne-bay",
+            "shapes": 1433
+          },
+          {
+            "id": "biscayne-bay/reflected-lights",
+            "shapes": 638
+          },
+          {
+            "id": "biscayne-bay/wavelets",
+            "shapes": 760
+          },
+          {
+            "id": "biscayne-bay/near-sailboat",
+            "shapes": 7
+          },
+          {
+            "id": "biscayne-bay/far-sailboat",
+            "shapes": 7
+          },
+          {
+            "id": "left-overhanging-coconut-palm",
+            "shapes": 12
+          },
+          {
+            "id": "left-overhanging-coconut-palm/left-palm-leaf-0",
+            "shapes": 2
+          },
+          {
+            "id": "left-overhanging-coconut-palm/left-palm-leaf-1",
+            "shapes": 2
+          },
+          {
+            "id": "left-overhanging-coconut-palm/left-palm-leaf-2",
+            "shapes": 2
+          },
+          {
+            "id": "left-overhanging-coconut-palm/left-palm-leaf-3",
+            "shapes": 2
+          },
+          {
+            "id": "left-overhanging-coconut-palm/left-palm-leaf-4",
+            "shapes": 2
+          },
+          {
+            "id": "left-overhanging-coconut-palm/left-palm-leaf-5",
+            "shapes": 2
+          },
+          {
+            "id": "right-overhanging-coconut-palm",
+            "shapes": 12
+          },
+          {
+            "id": "right-overhanging-coconut-palm/right-palm-leaf-0",
+            "shapes": 2
+          },
+          {
+            "id": "right-overhanging-coconut-palm/right-palm-leaf-1",
+            "shapes": 2
+          },
+          {
+            "id": "right-overhanging-coconut-palm/right-palm-leaf-2",
+            "shapes": 2
+          },
+          {
+            "id": "right-overhanging-coconut-palm/right-palm-leaf-3",
+            "shapes": 2
+          },
+          {
+            "id": "right-overhanging-coconut-palm/right-palm-leaf-4",
+            "shapes": 2
+          },
+          {
+            "id": "right-overhanging-coconut-palm/right-palm-leaf-5",
+            "shapes": 2
+          },
+          {
+            "id": "Movies-on-the-Pier",
+            "shapes": 33
+          },
+          {
+            "id": "Movies-on-the-Pier/movies",
+            "shapes": 4
+          },
+          {
+            "id": "Movies-on-the-Pier/pier",
+            "shapes": 4
+          },
+          {
+            "id": "Movies-on-the-Pier/on-the",
+            "shapes": 12
+          },
+          {
+            "id": "Movies-on-the-Pier/paint-flourish",
+            "shapes": 3
+          },
+          {
+            "id": "Movies-on-the-Pier/brush-accents",
+            "shapes": 2
+          },
+          {
+            "id": "weathered-boardwalk",
+            "shapes": 1265
+          },
+          {
+            "id": "weathered-boardwalk/pier-planks",
+            "shapes": 1122
+          },
+          {
+            "id": "weathered-boardwalk/left-pier-edge",
+            "shapes": 71
+          },
+          {
+            "id": "weathered-boardwalk/right-pier-edge",
+            "shapes": 71
+          },
+          {
+            "id": "outdoor-cinema",
+            "shapes": 1119
+          },
+          {
+            "id": "outdoor-cinema/movie-screen-frame",
+            "shapes": 68
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen",
+            "shapes": 1030
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/ocean-drive",
+            "shapes": 510
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/ocean-drive/oceanfront-hotel",
+            "shapes": 117
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/ocean-drive/oceanfront-hotel/hotel-neon-sign",
+            "shapes": 8
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/ocean-drive/coral-apartments",
+            "shapes": 65
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/ocean-drive/turquoise-hotel",
+            "shapes": 132
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/ocean-drive/pink-hotel",
+            "shapes": 196
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/tropical-gardens",
+            "shapes": 306
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/tropical-gardens/boulevard-palm-0",
+            "shapes": 25
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/tropical-gardens/boulevard-palm-1",
+            "shapes": 25
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/tropical-gardens/boulevard-palm-2",
+            "shapes": 25
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/tropical-gardens/boulevard-palm-3",
+            "shapes": 25
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/tropical-gardens/boulevard-palm-4",
+            "shapes": 25
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/tropical-gardens/boulevard-palm-5",
+            "shapes": 25
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/rushing-road",
+            "shapes": 63
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/white-convertible",
+            "shapes": 105
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/white-convertible/rear-wheel",
+            "shapes": 9
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/white-convertible/front-wheel",
+            "shapes": 9
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/white-convertible/open-cabin",
+            "shapes": 16
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/white-convertible/open-cabin/driver",
+            "shapes": 7
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/white-convertible/open-cabin/windscreen",
+            "shapes": 5
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/white-convertible/pearl-body",
+            "shapes": 18
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/white-convertible/hood-and-chrome-grille",
+            "shapes": 50
+          },
+          {
+            "id": "moviegoers",
+            "shapes": 440
+          },
+          {
+            "id": "moviegoers/first-row",
+            "shapes": 200
+          },
+          {
+            "id": "moviegoers/first-row/guest-one",
+            "shapes": 49
+          },
+          {
+            "id": "moviegoers/first-row/guest-one/guest-one-legs",
+            "shapes": 20
+          },
+          {
+            "id": "moviegoers/first-row/guest-one/guest-one-viewer",
+            "shapes": 13
+          },
+          {
+            "id": "moviegoers/first-row/guest-one/guest-one-canvas",
+            "shapes": 15
+          },
+          {
+            "id": "moviegoers/first-row/guest-two",
+            "shapes": 52
+          },
+          {
+            "id": "moviegoers/first-row/guest-two/guest-two-legs",
+            "shapes": 20
+          },
+          {
+            "id": "moviegoers/first-row/guest-two/guest-two-viewer",
+            "shapes": 16
+          },
+          {
+            "id": "moviegoers/first-row/guest-two/guest-two-canvas",
+            "shapes": 15
+          },
+          {
+            "id": "moviegoers/first-row/guest-three",
+            "shapes": 49
+          },
+          {
+            "id": "moviegoers/first-row/guest-three/guest-three-legs",
+            "shapes": 20
+          },
+          {
+            "id": "moviegoers/first-row/guest-three/guest-three-viewer",
+            "shapes": 13
+          },
+          {
+            "id": "moviegoers/first-row/guest-three/guest-three-canvas",
+            "shapes": 15
+          },
+          {
+            "id": "moviegoers/first-row/guest-four",
+            "shapes": 50
+          },
+          {
+            "id": "moviegoers/first-row/guest-four/guest-four-legs",
+            "shapes": 20
+          },
+          {
+            "id": "moviegoers/first-row/guest-four/guest-four-viewer",
+            "shapes": 14
+          },
+          {
+            "id": "moviegoers/first-row/guest-four/guest-four-canvas",
+            "shapes": 15
+          },
+          {
+            "id": "moviegoers/second-row",
+            "shapes": 240
+          },
+          {
+            "id": "moviegoers/second-row/guest-five",
+            "shapes": 84
+          },
+          {
+            "id": "moviegoers/second-row/guest-five/guest-five-legs",
+            "shapes": 20
+          },
+          {
+            "id": "moviegoers/second-row/guest-five/guest-five-viewer",
+            "shapes": 48
+          },
+          {
+            "id": "moviegoers/second-row/guest-five/guest-five-canvas",
+            "shapes": 15
+          },
+          {
+            "id": "moviegoers/second-row/guest-six",
+            "shapes": 52
+          },
+          {
+            "id": "moviegoers/second-row/guest-six/guest-six-legs",
+            "shapes": 20
+          },
+          {
+            "id": "moviegoers/second-row/guest-six/guest-six-viewer",
+            "shapes": 16
+          },
+          {
+            "id": "moviegoers/second-row/guest-six/guest-six-canvas",
+            "shapes": 15
+          },
+          {
+            "id": "moviegoers/second-row/guest-seven",
+            "shapes": 55
+          },
+          {
+            "id": "moviegoers/second-row/guest-seven/guest-seven-legs",
+            "shapes": 20
+          },
+          {
+            "id": "moviegoers/second-row/guest-seven/guest-seven-viewer",
+            "shapes": 19
+          },
+          {
+            "id": "moviegoers/second-row/guest-seven/guest-seven-canvas",
+            "shapes": 15
+          },
+          {
+            "id": "moviegoers/second-row/guest-eight",
+            "shapes": 49
+          },
+          {
+            "id": "moviegoers/second-row/guest-eight/guest-eight-legs",
+            "shapes": 20
+          },
+          {
+            "id": "moviegoers/second-row/guest-eight/guest-eight-viewer",
+            "shapes": 13
+          },
+          {
+            "id": "moviegoers/second-row/guest-eight/guest-eight-canvas",
+            "shapes": 15
+          },
+          {
+            "id": "Friday-July-12-at-8-PM",
+            "shapes": 27
+          },
+          {
+            "id": "fine-airbrush-grain",
+            "shapes": 1
+          }
+        ],
+        "skipped": []
+      }
+    },
+    {
+      "mode": "edit",
+      "prompt": "We've moved it to Saturday, July 13 at 8 PM. Update the date and keep the artwork and lettering style the same.",
+      "references": [],
+      "seconds": 92.63,
+      "usage": {
+        "input_text_tokens": 219774,
+        "input_image_tokens": 0,
+        "output_tokens": 2643,
+        "credits": null,
+        "cost": null
+      },
+      "image": "movies-on-the-pier.svg",
+      "width": 1024,
+      "height": 1024,
+      "preview": "movies-on-the-pier.png",
+      "svg": {
+        "name": "movies-on-the-pier.svg",
+        "budgets": {
+          "canvas": [
+            1024,
+            1024
+          ],
+          "max_bytes": null
+        },
+        "size": [
+          1024.0,
+          1024.0
+        ],
+        "view_box": [
+          0.0,
+          0.0,
+          1024.0,
+          1024.0
+        ],
+        "shapes": 5410,
+        "colors": [
+          "#0a3751",
+          "#0d1030",
+          "#0e102e",
+          "#0e5363",
+          "#101031",
+          "#107eb1",
+          "#110f32",
+          "#112453",
+          "#12466a",
+          "#13416b",
+          "#137678",
+          "#143a64",
+          "#152346",
+          "#172456",
+          "#181137",
+          "#181138",
+          "#181139",
+          "#182052",
+          "#1a1342",
+          "#1a265f",
+          "#1b1138",
+          "#1c1647",
+          "#1d8da8",
+          "#1e4278",
+          "#201449",
+          "#204c83",
+          "#209d83",
+          "#21346b",
+          "#234b86",
+          "#242557",
+          "#253575",
+          "#271e60",
+          "#281442",
+          "#291444",
+          "#2a3271",
+          "#2a3772",
+          "#2c5783",
+          "#2e92b5",
+          "#30154a",
+          "#30194c",
+          "#30518e",
+          "#31174c",
+          "#3196aa",
+          "#3488b5",
+          "#34dcd6",
+          "#371846",
+          "#381a50",
+          "#38dbd1",
+          "#446592",
+          "#471455",
+          "#482662",
+          "#483874",
+          "#4c194c",
+          "#4c2262",
+          "#4c5d91",
+          "#4d6ab4",
+          "#553088",
+          "#5565a5",
+          "#5875af",
+          "#622762",
+          "#623c8f",
+          "#672055",
+          "#6899be",
+          "#692857",
+          "#6d285c",
+          "#72bee0",
+          "#731b51",
+          "#73305d",
+          "#75dadd",
+          "#763458",
+          "#768aa9",
+          "#79e2d9",
+          "#802068",
+          "#80346d",
+          "#80a6cf",
+          "#815188",
+          "#8365ac",
+          "#86277f",
+          "#86396e",
+          "#86ece2",
+          "#87cce0",
+          "#89a9c7",
+          "#8ab7cd",
+          "#8b1a64",
+          "#8e3662",
+          "#90b6d1",
+          "#93446a",
+          "#943667",
+          "#944063",
+          "#94c5d9",
+          "#98e2d4",
+          "#9e175c",
+          "#9e66c6",
+          "#a0d9de",
+          "#a33a6a",
+          "#a74864",
+          "#a76991",
+          "#a76bdd",
+          "#a83a65",
+          "#a8ebf9",
+          "#ac3966",
+          "#ac416f",
+          "#ae4c85",
+          "#af1973",
+          "#b24666",
+          "#b2afff",
+          "#b44091",
+          "#b52474",
+          "#b93a69",
+          "#b94876",
+          "#baf4d7",
+          "#bb4686",
+          "#bcf4f5",
+          "#c0524d",
+          "#c1e4ef",
+          "#c53659",
+          "#cb5172",
+          "#d15365",
+          "#d2f4ef",
+          "#d9346e",
+          "#dc5268",
+          "#dffff6",
+          "#e97d62",
+          "#ea585e",
+          "#ec4f40",
+          "#ec5e7d",
+          "#ed275b",
+          "#ed796d",
+          "#ef6053",
+          "#ef665b",
+          "#ef946e",
+          "#f2737e",
+          "#f37970",
+          "#f48179",
+          "#f5418e",
+          "#f5fff9",
+          "#f74f69",
+          "#f7fff4",
+          "#f89d77",
+          "#f92992",
+          "#fa7569",
+          "#fa776b",
+          "#fb6074",
+          "#fc547f",
+          "#fc7d78",
+          "#fd6485",
+          "#fd9973",
+          "#fe7e76",
+          "#ff357c",
+          "#ff3651",
+          "#ff5497",
+          "#ff6173",
+          "#ff6c77",
+          "#ff7271",
+          "#ff795f",
+          "#ff7d6f",
+          "#ff8463",
+          "#ff8765",
+          "#ff8d88",
+          "#ff907a",
+          "#ff936d",
+          "#ff99a4",
+          "#ff9b73",
+          "#ff9e78",
+          "#ffa15e",
+          "#ffa277",
+          "#ffa572",
+          "#ffa86d",
+          "#ffac88",
+          "#ffad6e",
+          "#ffada8",
+          "#ffae86",
+          "#ffaf91",
+          "#ffb07f",
+          "#ffb080",
+          "#ffb187",
+          "#ffb488",
+          "#ffb57a",
+          "#ffb658",
+          "#ffba86",
+          "#ffbc51",
+          "#ffbc68",
+          "#ffbc88",
+          "#ffbd5c",
+          "#ffc469",
+          "#ffc974",
+          "#ffce99",
+          "#ffd974",
+          "#ffdd9e",
+          "#ffdf75",
+          "#ffdf87",
+          "#ffe19d",
+          "#ffe39b",
+          "#ffe69a",
+          "#ffe7a8",
+          "#ffe9ae",
+          "#fff3cc",
+          "#fff7a6",
+          "#fff7c9",
+          "#fff9dc",
+          "#fff9e1",
+          "#fffae3",
+          "#fffce1",
+          "#fffdd3",
+          "#fffdea",
+          "#fffff5",
+          "#fffff7",
+          "#fffff8",
+          "#ffffff"
+        ],
+        "bytes": 654095,
+        "texts": 0,
+        "parts": [
+          {
+            "id": "coral-sky",
+            "shapes": 265
+          },
+          {
+            "id": "coral-sky/early-stars",
+            "shapes": 129
+          },
+          {
+            "id": "coral-sky/sunlit-clouds",
+            "shapes": 132
+          },
+          {
+            "id": "setting-sun",
+            "shapes": 14
+          },
+          {
+            "id": "seabirds",
+            "shapes": 5
+          },
+          {
+            "id": "miami-skyline",
+            "shapes": 761
+          },
+          {
+            "id": "miami-skyline/skyline-depth-0",
+            "shapes": 164
+          },
+          {
+            "id": "miami-skyline/skyline-depth-1",
+            "shapes": 238
+          },
+          {
+            "id": "miami-skyline/skyline-depth-2",
+            "shapes": 207
+          },
+          {
+            "id": "biscayne-bay",
+            "shapes": 1433
+          },
+          {
+            "id": "biscayne-bay/reflected-lights",
+            "shapes": 638
+          },
+          {
+            "id": "biscayne-bay/wavelets",
+            "shapes": 760
+          },
+          {
+            "id": "biscayne-bay/near-sailboat",
+            "shapes": 7
+          },
+          {
+            "id": "biscayne-bay/far-sailboat",
+            "shapes": 7
+          },
+          {
+            "id": "left-overhanging-coconut-palm",
+            "shapes": 12
+          },
+          {
+            "id": "left-overhanging-coconut-palm/left-palm-leaf-0",
+            "shapes": 2
+          },
+          {
+            "id": "left-overhanging-coconut-palm/left-palm-leaf-1",
+            "shapes": 2
+          },
+          {
+            "id": "left-overhanging-coconut-palm/left-palm-leaf-2",
+            "shapes": 2
+          },
+          {
+            "id": "left-overhanging-coconut-palm/left-palm-leaf-3",
+            "shapes": 2
+          },
+          {
+            "id": "left-overhanging-coconut-palm/left-palm-leaf-4",
+            "shapes": 2
+          },
+          {
+            "id": "left-overhanging-coconut-palm/left-palm-leaf-5",
+            "shapes": 2
+          },
+          {
+            "id": "right-overhanging-coconut-palm",
+            "shapes": 12
+          },
+          {
+            "id": "right-overhanging-coconut-palm/right-palm-leaf-0",
+            "shapes": 2
+          },
+          {
+            "id": "right-overhanging-coconut-palm/right-palm-leaf-1",
+            "shapes": 2
+          },
+          {
+            "id": "right-overhanging-coconut-palm/right-palm-leaf-2",
+            "shapes": 2
+          },
+          {
+            "id": "right-overhanging-coconut-palm/right-palm-leaf-3",
+            "shapes": 2
+          },
+          {
+            "id": "right-overhanging-coconut-palm/right-palm-leaf-4",
+            "shapes": 2
+          },
+          {
+            "id": "right-overhanging-coconut-palm/right-palm-leaf-5",
+            "shapes": 2
+          },
+          {
+            "id": "Movies-on-the-Pier",
+            "shapes": 33
+          },
+          {
+            "id": "Movies-on-the-Pier/movies",
+            "shapes": 4
+          },
+          {
+            "id": "Movies-on-the-Pier/pier",
+            "shapes": 4
+          },
+          {
+            "id": "Movies-on-the-Pier/on-the",
+            "shapes": 12
+          },
+          {
+            "id": "Movies-on-the-Pier/paint-flourish",
+            "shapes": 3
+          },
+          {
+            "id": "Movies-on-the-Pier/brush-accents",
+            "shapes": 2
+          },
+          {
+            "id": "weathered-boardwalk",
+            "shapes": 1265
+          },
+          {
+            "id": "weathered-boardwalk/pier-planks",
+            "shapes": 1122
+          },
+          {
+            "id": "weathered-boardwalk/left-pier-edge",
+            "shapes": 71
+          },
+          {
+            "id": "weathered-boardwalk/right-pier-edge",
+            "shapes": 71
+          },
+          {
+            "id": "outdoor-cinema",
+            "shapes": 1119
+          },
+          {
+            "id": "outdoor-cinema/movie-screen-frame",
+            "shapes": 68
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen",
+            "shapes": 1030
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/ocean-drive",
+            "shapes": 510
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/ocean-drive/oceanfront-hotel",
+            "shapes": 117
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/ocean-drive/oceanfront-hotel/hotel-neon-sign",
+            "shapes": 8
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/ocean-drive/coral-apartments",
+            "shapes": 65
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/ocean-drive/turquoise-hotel",
+            "shapes": 132
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/ocean-drive/pink-hotel",
+            "shapes": 196
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/tropical-gardens",
+            "shapes": 306
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/tropical-gardens/boulevard-palm-0",
+            "shapes": 25
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/tropical-gardens/boulevard-palm-1",
+            "shapes": 25
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/tropical-gardens/boulevard-palm-2",
+            "shapes": 25
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/tropical-gardens/boulevard-palm-3",
+            "shapes": 25
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/tropical-gardens/boulevard-palm-4",
+            "shapes": 25
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/tropical-gardens/boulevard-palm-5",
+            "shapes": 25
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/rushing-road",
+            "shapes": 63
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/white-convertible",
+            "shapes": 105
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/white-convertible/rear-wheel",
+            "shapes": 9
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/white-convertible/front-wheel",
+            "shapes": 9
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/white-convertible/open-cabin",
+            "shapes": 16
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/white-convertible/open-cabin/driver",
+            "shapes": 7
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/white-convertible/open-cabin/windscreen",
+            "shapes": 5
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/white-convertible/pearl-body",
+            "shapes": 18
+          },
+          {
+            "id": "outdoor-cinema/film-on-the-screen/white-convertible/hood-and-chrome-grille",
+            "shapes": 50
+          },
+          {
+            "id": "moviegoers",
+            "shapes": 440
+          },
+          {
+            "id": "moviegoers/first-row",
+            "shapes": 200
+          },
+          {
+            "id": "moviegoers/first-row/guest-one",
+            "shapes": 49
+          },
+          {
+            "id": "moviegoers/first-row/guest-one/guest-one-legs",
+            "shapes": 20
+          },
+          {
+            "id": "moviegoers/first-row/guest-one/guest-one-viewer",
+            "shapes": 13
+          },
+          {
+            "id": "moviegoers/first-row/guest-one/guest-one-canvas",
+            "shapes": 15
+          },
+          {
+            "id": "moviegoers/first-row/guest-two",
+            "shapes": 52
+          },
+          {
+            "id": "moviegoers/first-row/guest-two/guest-two-legs",
+            "shapes": 20
+          },
+          {
+            "id": "moviegoers/first-row/guest-two/guest-two-viewer",
+            "shapes": 16
+          },
+          {
+            "id": "moviegoers/first-row/guest-two/guest-two-canvas",
+            "shapes": 15
+          },
+          {
+            "id": "moviegoers/first-row/guest-three",
+            "shapes": 49
+          },
+          {
+            "id": "moviegoers/first-row/guest-three/guest-three-legs",
+            "shapes": 20
+          },
+          {
+            "id": "moviegoers/first-row/guest-three/guest-three-viewer",
+            "shapes": 13
+          },
+          {
+            "id": "moviegoers/first-row/guest-three/guest-three-canvas",
+            "shapes": 15
+          },
+          {
+            "id": "moviegoers/first-row/guest-four",
+            "shapes": 50
+          },
+          {
+            "id": "moviegoers/first-row/guest-four/guest-four-legs",
+            "shapes": 20
+          },
+          {
+            "id": "moviegoers/first-row/guest-four/guest-four-viewer",
+            "shapes": 14
+          },
+          {
+            "id": "moviegoers/first-row/guest-four/guest-four-canvas",
+            "shapes": 15
+          },
+          {
+            "id": "moviegoers/second-row",
+            "shapes": 240
+          },
+          {
+            "id": "moviegoers/second-row/guest-five",
+            "shapes": 84
+          },
+          {
+            "id": "moviegoers/second-row/guest-five/guest-five-legs",
+            "shapes": 20
+          },
+          {
+            "id": "moviegoers/second-row/guest-five/guest-five-viewer",
+            "shapes": 48
+          },
+          {
+            "id": "moviegoers/second-row/guest-five/guest-five-canvas",
+            "shapes": 15
+          },
+          {
+            "id": "moviegoers/second-row/guest-six",
+            "shapes": 52
+          },
+          {
+            "id": "moviegoers/second-row/guest-six/guest-six-legs",
+            "shapes": 20
+          },
+          {
+            "id": "moviegoers/second-row/guest-six/guest-six-viewer",
+            "shapes": 16
+          },
+          {
+            "id": "moviegoers/second-row/guest-six/guest-six-canvas",
+            "shapes": 15
+          },
+          {
+            "id": "moviegoers/second-row/guest-seven",
+            "shapes": 55
+          },
+          {
+            "id": "moviegoers/second-row/guest-seven/guest-seven-legs",
+            "shapes": 20
+          },
+          {
+            "id": "moviegoers/second-row/guest-seven/guest-seven-viewer",
+            "shapes": 19
+          },
+          {
+            "id": "moviegoers/second-row/guest-seven/guest-seven-canvas",
+            "shapes": 15
+          },
+          {
+            "id": "moviegoers/second-row/guest-eight",
+            "shapes": 49
+          },
+          {
+            "id": "moviegoers/second-row/guest-eight/guest-eight-legs",
+            "shapes": 20
+          },
+          {
+            "id": "moviegoers/second-row/guest-eight/guest-eight-viewer",
+            "shapes": 13
+          },
+          {
+            "id": "moviegoers/second-row/guest-eight/guest-eight-canvas",
+            "shapes": 15
+          },
+          {
+            "id": "Saturday-July-13-at-8-PM",
+            "shapes": 29
+          },
+          {
+            "id": "fine-airbrush-grain",
+            "shapes": 1
+          }
+        ],
+        "skipped": []
+      }
+    }
+  ]
+}

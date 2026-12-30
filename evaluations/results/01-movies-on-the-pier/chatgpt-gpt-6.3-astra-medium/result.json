@@ -1,0 +1,74 @@
+{
+  "task": "01-movies-on-the-pier",
+  "title": "Poster text editing",
+  "name": "movies-on-the-pier.png",
+  "seeds": [],
+  "method": "chatgpt",
+  "model": null,
+  "label": "ChatGPT",
+  "agent_provider": "codex",
+  "agent_model": "gpt-6.3-astra",
+  "reasoning_effort": "medium",
+  "transparent": false,
+  "timeout_seconds": 600,
+  "tool_version": "0.7.0",
+  "finished": "2026-12-29T18:38:18.861841+00:00",
+  "calls": [
+    {
+      "mode": "create",
+      "prompt": "Make a square poster for our outdoor movie night that looks like an airbrushed Miami travel poster from the 1980s. Show the audience from behind in folding chairs on a wooden pier, silhouetted against a coral sunset over Biscayne Bay. On the movie screen, a white convertible cruises past palm trees and Art Deco hotels.\n\nI want the title to be \"Movies on the Pier\" and simple block letters for \"Friday, July 12 at 8 PM\".",
+      "references": [],
+      "seconds": 94.52,
+      "usage": {
+        "input_text_tokens": 102672,
+        "input_image_tokens": 0,
+        "output_tokens": 585,
+        "credits": null,
+        "cost": null
+      },
+      "image": "stages/01-create.png",
+      "width": 1254,
+      "height": 1254,
+      "generations": [
+        {
+          "method": "chatgpt",
+          "status": "done",
+          "usage": null
+        }
+      ]
+    },
+    {
+      "mode": "edit",
+      "prompt": "We've moved it to Saturday, July 13 at 8 PM. Update the date and keep the artwork and lettering style the same.",
+      "references": [],
+      "seconds": 120.32,
+      "usage": {
+        "input_text_tokens": 209913,
+        "input_image_tokens": 0,
+        "output_tokens": 1020,
+        "credits": null,
+        "cost": null
+      },
+      "image": "movies-on-the-pier.png",
+      "width": 1254,
+      "height": 1254,
+      "generations": [
+        {
+          "method": "chatgpt",
+          "status": "failed",
+          "usage": null
+        },
+        {
+          "method": "chatgpt",
+          "status": "failed",
+          "usage": null
+        },
+        {
+          "method": "chatgpt",
+          "status": "done",
+          "usage": null
+        }
+      ]
+    }
+  ]
+}

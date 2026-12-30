@@ -1,0 +1,63 @@
+{
+  "task": "03-king-of-the-road",
+  "title": "Reference style matching",
+  "name": "king-of-spades.png",
+  "seeds": [],
+  "method": "chatgpt",
+  "model": null,
+  "label": "ChatGPT",
+  "agent_provider": "codex",
+  "agent_model": "gpt-6.3-astra",
+  "reasoning_effort": "medium",
+  "transparent": false,
+  "timeout_seconds": 600,
+  "tool_version": "0.7.0",
+  "finished": "2026-12-29T18:49:08.103401+00:00",
+  "calls": [
+    {
+      "mode": "create",
+      "prompt": "Here's the Jack from Saturday Night on Route 66, a board game I'm illustrating that takes you from the diner to the drag strip in 1957. Draw the King of Spades to match.\n\nOne way up he's a grinning short-order cook flipping a burger. Turn the card upside down and he's the same guy behind the wheel of a flame-painted hot rod. I want the diner's checkered tablecloth to turn into the finish-line flag where the two scenes meet.",
+      "references": [
+        "assets/jack-of-spades.png"
+      ],
+      "seconds": 243.86,
+      "usage": {
+        "input_text_tokens": 407808,
+        "input_image_tokens": 0,
+        "output_tokens": 3650,
+        "credits": null,
+        "cost": null
+      },
+      "image": "king-of-spades.png",
+      "width": 1060,
+      "height": 1484,
+      "generations": [
+        {
+          "method": "chatgpt",
+          "status": "done",
+          "usage": null
+        },
+        {
+          "method": "chatgpt",
+          "status": "failed",
+          "usage": null
+        },
+        {
+          "method": "chatgpt",
+          "status": "failed",
+          "usage": null
+        },
+        {
+          "method": "chatgpt",
+          "status": "failed",
+          "usage": null
+        },
+        {
+          "method": "chatgpt",
+          "status": "failed",
+          "usage": null
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "task": "05-pushpin",
+  "title": "Laser engraving",
+  "name": "pushpin.svg",
+  "seeds": [],
+  "method": "svg",
+  "model": "claude-opus-5-6",
+  "label": "Claude Opus 5.6",
+  "agent_provider": "claude",
+  "agent_model": null,
+  "reasoning_effort": "high",
+  "transparent": true,
+  "timeout_seconds": 7200,
+  "tool_version": "0.7.0",
+  "finished": "2026-12-29T19:01:29.337621+00:00",
+  "calls": [
+    {
+      "mode": "draw",
+      "prompt": "I'm laser engraving a pushpin for the lid of a pencil holder for my office. Draw just the pushpin, tilted with the point down to the left. Give it a chunky head and a cute face.\nIt should be ready to go for the laser machine.",
+      "references": [],
+      "seconds": 122.52,
+      "usage": {
+        "input_text_tokens": 12,
+        "input_image_tokens": 0,
+        "output_tokens": 12826,
+        "credits": null,
+        "cost": 0.4349194
+      },
+      "image": "pushpin.svg",
+      "width": 1024,
+      "height": 1024,
+      "preview": "pushpin.png",
+      "svg": {
+        "name": "pushpin.svg",
+        "budgets": {
+          "canvas": [
+            1024,
+            1024
+          ],
+          "max_bytes": null
+        },
+        "size": [
+          1024.0,
+          1024.0
+        ],
+        "view_box": [
+          0.0,
+          0.0,
+          1024.0,
+          1024.0
+        ],
+        "shapes": 12,
+        "colors": [
+          "#000000"
+        ],
+        "bytes": 8543,
+        "texts": 0,
+        "parts": [
+          {
+            "id": "pushpin",
+            "shapes": 12
+          },
+          {
+            "id": "pushpin/needle",
+            "shapes": 1
+          },
+          {
+            "id": "pushpin/head",
+            "shapes": 11
+          },
+          {
+            "id": "pushpin/head/flange",
+            "shapes": 1
+          },
+          {
+            "id": "pushpin/head/body",
+            "shapes": 1
+          },
+          {
+            "id": "pushpin/head/cap",
+            "shapes": 2
+          },
+          {
+            "id": "pushpin/head/cap/cap-outline",
+            "shapes": 1
+          },
+          {
+            "id": "pushpin/head/cap/cap-shine",
+            "shapes": 1
+          },
+          {
+            "id": "pushpin/head/face",
+            "shapes": 7
+          },
+          {
+            "id": "pushpin/head/face/eye-left",
+            "shapes": 1
+          },
+          {
+            "id": "pushpin/head/face/eye-right",
+            "shapes": 1
+          },
+          {
+            "id": "pushpin/head/face/mouth",
+            "shapes": 1
+          },
+          {
+            "id": "pushpin/head/face/cheek-left",
+            "shapes": 2
+          },
+          {
+            "id": "pushpin/head/face/cheek-right",
+            "shapes": 2
+          }
+        ],
+        "skipped": []
+      }
+    }
+  ]
+}

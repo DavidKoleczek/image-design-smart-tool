@@ -1,0 +1,16 @@
+title = "Reference style matching"
+name = "king-of-spades.png"
+timeout_seconds = 600
+
+[budgets]
+timeout_seconds = 7200
+canvas = [1000, 1400]
+
+[[calls]]
+mode = "create"
+references = ["assets/jack-of-spades.png"]
+prompt = """
+Here's the Jack from Saturday Night on Route 66, a board game I'm illustrating that takes you from the diner to the drag strip in 1957. Draw the King of Spades to match.
+
+One way up he's a grinning short-order cook flipping a burger. Turn the card upside down and he's the same guy behind the wheel of a flame-painted hot rod. I want the diner's checkered tablecloth to turn into the finish-line flag where the two scenes meet.
+"""

@@ -1,0 +1,76 @@
+{
+  "task": "01-movies-on-the-pier",
+  "title": "Poster text editing",
+  "name": "movies-on-the-pier.png",
+  "seeds": [],
+  "method": "elevenlabs",
+  "model": "gemini-nano-banana-3",
+  "label": "Nano Banana 3",
+  "agent_provider": "codex",
+  "agent_model": "gpt-6.3-astra",
+  "reasoning_effort": "medium",
+  "transparent": false,
+  "timeout_seconds": 600,
+  "tool_version": "0.7.0",
+  "finished": "2026-12-29T18:34:41.403894+00:00",
+  "calls": [
+    {
+      "mode": "create",
+      "prompt": "Make a square poster for our outdoor movie night that looks like an airbrushed Miami travel poster from the 1980s. Show the audience from behind in folding chairs on a wooden pier, silhouetted against a coral sunset over Biscayne Bay. On the movie screen, a white convertible cruises past palm trees and Art Deco hotels.\n\nI want the title to be \"Movies on the Pier\" and simple block letters for \"Friday, July 12 at 8 PM\".",
+      "references": [],
+      "seconds": 76.14,
+      "usage": {
+        "input_text_tokens": 89585,
+        "input_image_tokens": 0,
+        "output_tokens": 667,
+        "credits": null,
+        "cost": null
+      },
+      "image": "stages/01-create.png",
+      "width": 2048,
+      "height": 2048,
+      "generations": [
+        {
+          "method": "elevenlabs",
+          "status": "done",
+          "usage": {
+            "input_text_tokens": 0,
+            "input_image_tokens": 0,
+            "output_tokens": 0,
+            "credits": 152.6967288,
+            "cost": 0.027763
+          }
+        }
+      ]
+    },
+    {
+      "mode": "edit",
+      "prompt": "We've moved it to Saturday, July 13 at 8 PM. Update the date and keep the artwork and lettering style the same.",
+      "references": [],
+      "seconds": 63.26,
+      "usage": {
+        "input_text_tokens": 158954,
+        "input_image_tokens": 0,
+        "output_tokens": 920,
+        "credits": null,
+        "cost": null
+      },
+      "image": "movies-on-the-pier.png",
+      "width": 2048,
+      "height": 2048,
+      "generations": [
+        {
+          "method": "elevenlabs",
+          "status": "done",
+          "usage": {
+            "input_text_tokens": 0,
+            "input_image_tokens": 0,
+            "output_tokens": 0,
+            "credits": 229.0450932,
+            "cost": 0.041645
+          }
+        }
+      ]
+    }
+  ]
+}

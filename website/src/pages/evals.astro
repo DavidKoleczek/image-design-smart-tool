@@ -1,0 +1,2013 @@
+---
+import Icon from "../components/Icon.astro";
+import Layout from "../layouts/Layout.astro";
+import { COPY } from "../copy";
+import {
+  EVALS_SEO_DESCRIPTION,
+  EVALS_SEO_TITLE,
+  REPO_URL,
+  SITE_NAME,
+  absoluteUrl,
+} from "../lib/site";
+import {
+  buildModelCatalog,
+  DEFAULT_MODEL_SLUGS,
+  formatCost,
+  formatDuration,
+  loadEvalTasks,
+} from "../lib/evals";
+
+const { evalsPage } = COPY;
+const { promptsDrawer, picker, emptyState, cards, lightbox, setup } = evalsPage;
+const tasks = loadEvalTasks();
+const defaultTaskId = tasks.find((task) => task.runs.length > 0)?.id ?? tasks[0]?.id ?? "";
+const catalog = buildModelCatalog(tasks);
+const totalModels = catalog.reduce((sum, group) => sum + group.items.length, 0);
+const defaultSlugsJson = JSON.stringify(DEFAULT_MODEL_SLUGS);
+const evalsUrl = absoluteUrl("evals/", Astro.site);
+const siteUrl = absoluteUrl("", Astro.site);
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "CollectionPage",
+      "@id": `${evalsUrl}#page`,
+      name: EVALS_SEO_TITLE,
+      description: EVALS_SEO_DESCRIPTION,
+      url: evalsUrl,
+      isPartOf: {
+        "@type": "WebSite",
+        name: SITE_NAME,
+        url: siteUrl,
+      },
+      inLanguage: "en-US",
+    },
+    {
+      "@type": "Dataset",
+      "@id": `${evalsUrl}#dataset`,
+      name: "Image Design Model and Agent Evaluations",
+      description: EVALS_SEO_DESCRIPTION,
+      url: evalsUrl,
+      license: "https://opensource.org/licenses/MIT",
+      creator: {
+        "@type": "Person",
+        name: "David Koleczek",
+        url: "https://github.com/DavidKoleczek",
+      },
+      sameAs: [REPO_URL],
+      keywords: [
+        "image design",
+        "AI image generation",
+        "SVG",
+        "OpenAI Images",
+        "ElevenLabs",
+        "Codex",
+        "Claude",
+      ],
+    },
+  ],
+};
+---
+
+<Layout
+  title={EVALS_SEO_TITLE}
+  description={EVALS_SEO_DESCRIPTION}
+  active="evals"
+  stackedFooter={false}
+  jsonLd={jsonLd}
+>
+  <section
+    class="evals-page"
+    aria-label={evalsPage.sectionAriaLabel}
+    data-evals-root
+    data-default-models={defaultSlugsJson}
+  >
+    <div class="container evals-container">
+      <h1 class="evals-page__title">{evalsPage.title}</h1>
+
+      {
+        tasks.length > 0 && (
+          <div class="task-control">
+            <div
+              class="task-tabs"
+              role="tablist"
+              aria-label={evalsPage.taskTabsAriaLabel}
+              style={`--task-count: ${tasks.length};`}
+              data-task-tabs
+            >
+              {tasks.map((task) => {
+                const active = task.id === defaultTaskId;
+                return (
+                  <button
+                    type="button"
+                    role="tab"
+                    class:list={["task-tab", active && "is-active"]}
+                    aria-selected={active ? "true" : "false"}
+                    aria-controls={`task-panel-${task.id}`}
+                    id={`task-tab-${task.id}`}
+                    data-task-tab={task.id}
+                  >
+                    <span class="mono-annotation task-tab__num">{task.number}</span>
+                    <span class="task-tab__title">{task.title}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <details class="task-spec">
+              <summary class="task-spec__summary">
+                <span class="task-spec__label">
+                  <span class="task-spec__chevron" aria-hidden="true">
+                    <Icon name="chevron" size={14} />
+                  </span>
+                  <span>{promptsDrawer.summary}</span>
+                </span>
+              </summary>
+
+              {tasks.map((task) => {
+                const active = task.id === defaultTaskId;
+
+                return (
+                  <div class="task-spec__body" data-task-spec={task.id} hidden={!active}>
+                    {task.media.length > 0 && (
+                      <div class="task-media">
+                        {task.media.map((item) => {
+                          const mediaKindLabel =
+                            item.kind === "reference"
+                              ? promptsDrawer.referenceImageLabel
+                              : promptsDrawer.startingImageLabel;
+                          return (
+                            <div class="task-media__item">
+                              {item.imageUrl && (
+                                <button
+                                  type="button"
+                                  class="task-media__thumb"
+                                  data-ref-open={item.imageUrl}
+                                  data-ref-caption={`${mediaKindLabel} · ${item.label}`}
+                                  aria-label={`Inspect ${item.label}`}
+                                >
+                                  <img
+                                    src={item.cardUrl ?? item.imageUrl}
+                                    alt={`${mediaKindLabel} for ${task.title}`}
+                                    loading="lazy"
+                                    decoding="async"
+                                  />
+                                </button>
+                              )}
+                              <div class="task-media__meta">
+                                <span class="mono-annotation task-media__kind">
+                                  {mediaKindLabel}
+                                </span>
+                                <span class="mono-value task-media__name">{item.label}</span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    <ol class="task-prompts">
+                      {task.steps.map((step) => (
+                        <li class="task-prompt">
+                          <div class="task-prompt__head">
+                            <span class="mono-annotation task-prompt__stage">{step.label}</span>
+                          </div>
+                          <div class="task-prompt__body">
+                            {step.blocks.map((block) =>
+                              block.type === "list" && block.items ? (
+                                <ul class="task-prompt__list">
+                                  {block.items.map((item) => (
+                                    <li>{item}</li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <p class="task-prompt__text">{block.text}</p>
+                              ),
+                            )}
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                );
+              })}
+            </details>
+          </div>
+        )
+      }
+
+      <div class="evals-workspace">
+        <aside class="picker-shell" aria-label={picker.ariaLabel} data-picker-shell data-open="false">
+          <button
+            type="button"
+            class="picker-mobile-bar"
+            aria-expanded="false"
+            aria-controls="model-picker-body"
+            data-picker-toggle
+          >
+            <span class="picker-mobile-bar__label">
+              <Icon name="sliders" size={14} />
+              <span>{picker.title}</span>
+              <span class="mono-annotation picker-count" data-picker-count>
+                {DEFAULT_MODEL_SLUGS.length} / {totalModels}
+              </span>
+            </span>
+            <span class="picker-mobile-bar__chevron" aria-hidden="true">
+              <Icon name="chevron" size={14} />
+            </span>
+          </button>
+
+          <div class="picker-panel" id="model-picker-body">
+            <div class="picker-panel__head">
+              <div class="picker-panel__title-wrap">
+                <span class="picker-panel__title">{picker.title}</span>
+                <span class="mono-annotation picker-count" data-picker-count>
+                  {DEFAULT_MODEL_SLUGS.length} / {totalModels}
+                </span>
+              </div>
+              <div class="picker-panel__actions">
+                <button type="button" class="picker-action" data-picker-preset="default">
+                  {picker.defaultsButton}
+                </button>
+                <span class="picker-action-sep" aria-hidden="true">·</span>
+                <button type="button" class="picker-action" data-picker-preset="all">
+                  {picker.allButton}
+                </button>
+              </div>
+            </div>
+
+            <div class="picker-groups">
+              {catalog.map((group) => (
+                <fieldset class="picker-group">
+                  <legend class="mono-annotation picker-group__legend">{group.label}</legend>
+                  <div class="picker-group__list">
+                    {group.items.map((item) => (
+                      <label class="model-option" data-model-option={item.slug}>
+                        <input
+                          type="checkbox"
+                          class="model-option__input"
+                          value={item.slug}
+                          checked={item.isDefault}
+                          data-model-checkbox={item.slug}
+                        />
+                        <span class="model-option__box" aria-hidden="true">
+                          <Icon name="check" size={11} class="model-option__check" />
+                        </span>
+                        <span class="model-option__text">
+                          <span class="model-option__name">{item.label}</span>
+                          {item.detail && (
+                            <span class="mono-annotation model-option__detail">{item.detail}</span>
+                          )}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ))}
+            </div>
+          </div>
+        </aside>
+
+        <div class="evals-results">
+          {
+            tasks.map((task) => {
+              const active = task.id === defaultTaskId;
+              return (
+                <div
+                  class="task-panel"
+                  role="tabpanel"
+                  id={`task-panel-${task.id}`}
+                  aria-labelledby={`task-tab-${task.id}`}
+                  data-task-panel={task.id}
+                  data-task-title={task.title}
+                  data-task-transparent={task.transparent ? "true" : "false"}
+                  hidden={!active}
+                >
+                  <div
+                    class="results-grid"
+                    data-results-grid
+                    data-count={DEFAULT_MODEL_SLUGS.length}
+                    style={`--stage-aspect: ${task.aspectRatio};`}
+                  >
+                    {task.runs.map((run) => {
+                      const isDefault = DEFAULT_MODEL_SLUGS.includes(run.slug);
+                      const metricsSummary =
+                        run.method === "svg"
+                          ? `${formatDuration(run.totalSeconds)}${run.agentCost !== null ? ` · ${formatCost(run.agentCost)}` : ""}`
+                          : `${formatDuration(run.totalSeconds)}${run.imageCost !== null ? ` · ${formatCost(run.imageCost)} image` : ""}`;
+
+                      return (
+                        <article
+                          class="result-card"
+                          data-result-card
+                          data-run-slug={run.slug}
+                          data-run-label={run.label}
+                          data-run-method={run.methodLabel}
+                          data-final-card={run.cardUrl}
+                          data-final-full={run.finalUrl}
+                          data-before-card={run.beforeCardUrl ?? ""}
+                          data-before-full={run.beforeFullUrl ?? ""}
+                          data-before-label={run.beforeLabel ?? ""}
+                          data-final-label={run.finalLabel}
+                          data-svg-url={run.svgUrl ?? ""}
+                          data-metrics={metricsSummary}
+                          data-stage="final"
+                          hidden={!isDefault}
+                        >
+                          <header class="result-card__head">
+                            <div class="result-card__id">
+                              <h2 class="result-card__model">{run.label}</h2>
+                              <span class="mono-annotation result-card__badge">
+                                {run.methodLabel}
+                              </span>
+                            </div>
+
+                            <div class="result-card__controls">
+                              {run.beforeCardUrl && run.beforeLabel && (
+                                <div
+                                  class="segmented result-card__stage-toggle"
+                                  role="group"
+                                  aria-label={`${run.label} stage`}
+                                >
+                                  <button
+                                    type="button"
+                                    class="segmented__item"
+                                    aria-pressed="false"
+                                    data-stage-btn="before"
+                                  >
+                                    {run.beforeLabel}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    class="segmented__item is-active"
+                                    aria-pressed="true"
+                                    data-stage-btn="final"
+                                  >
+                                    {run.finalLabel}
+                                  </button>
+                                </div>
+                              )}
+
+                              <button
+                                type="button"
+                                class="result-card__expand-btn"
+                                aria-label={`Inspect ${run.label} full size`}
+                                title={cards.inspectTitle}
+                                data-expand-btn
+                              >
+                                <Icon name="expand" size={14} />
+                              </button>
+                            </div>
+                          </header>
+
+                          <button
+                            type="button"
+                            class:list={[
+                              "result-card__stage",
+                              task.transparent && "checker-bg",
+                            ]}
+                            aria-label={`Inspect ${task.title} by ${run.label}`}
+                            data-stage-trigger
+                          >
+                            <img
+                              class="result-card__img"
+                              src={run.cardUrl}
+                              alt={`${task.title} by ${run.label} (${run.methodLabel})`}
+                              width={run.width}
+                              height={run.height}
+                              loading={active && isDefault ? "eager" : "lazy"}
+                              decoding="async"
+                              data-card-img
+                            />
+                          </button>
+
+                          <footer class="result-card__meta">
+                            <div class="result-card__primary">
+                              <span class="mono-value">{formatDuration(run.totalSeconds)}</span>
+                              {run.method !== "svg" && run.imageCost !== null && (
+                                <span class="mono-value">{formatCost(run.imageCost)} image</span>
+                              )}
+                              {run.method === "svg" && run.agentCost !== null && (
+                                <span class="mono-value">{formatCost(run.agentCost)}</span>
+                              )}
+                              {run.method === "svg" && run.svgUrl && (
+                                <a
+                                  class="mono-annotation result-card__svg-link"
+                                  href={run.svgUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  <span>{cards.svgLinkLabel}</span>
+                                  <Icon name="link-out" size={11} />
+                                </a>
+                              )}
+                            </div>
+                          </footer>
+                        </article>
+                      );
+                    })}
+                  </div>
+
+                  <div class="empty-grid crop-frame" data-empty-selection hidden>
+                    <span class="crop-mark crop-mark--tl" aria-hidden="true"></span>
+                    <span class="crop-mark crop-mark--tr" aria-hidden="true"></span>
+                    <span class="crop-mark crop-mark--bl" aria-hidden="true"></span>
+                    <span class="crop-mark crop-mark--br" aria-hidden="true"></span>
+                    <div class="empty-grid__tile" aria-hidden="true">
+                      <Icon name="sliders" size={20} />
+                    </div>
+                    <p class="empty-grid__title">{emptyState.title}</p>
+                    <div class="empty-grid__actions">
+                      <button type="button" class="btn btn--ink" data-picker-preset="default">
+                        {emptyState.showDefaults}
+                      </button>
+                      <button type="button" class="empty-grid__secondary" data-picker-preset="all">
+                        {emptyState.showAll} ({totalModels})
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          }
+
+          <section class="eval-setup" aria-labelledby="eval-setup-title">
+            <div class="eval-setup__head">
+              <h2 id="eval-setup-title" class="eval-setup__title">{setup.title}</h2>
+            </div>
+            <div class="eval-setup__body">
+              {setup.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <dialog class="lightbox" data-lightbox aria-label={lightbox.ariaLabel}>
+    <div class="lightbox__head">
+      <div class="lightbox__id">
+        <span class="lightbox__title" data-lb-title></span>
+        <span class="mono-annotation lightbox__badge" data-lb-method></span>
+      </div>
+
+      <div class="lightbox__controls">
+        <div
+          class="segmented lightbox__stage-toggle"
+          role="group"
+          aria-label={lightbox.stageGroupAriaLabel}
+          data-lb-stage-group
+          hidden
+        >
+          <button type="button" class="segmented__item" aria-pressed="false" data-lb-stage="before"></button>
+          <button type="button" class="segmented__item is-active" aria-pressed="true" data-lb-stage="final"></button>
+        </div>
+
+        <a
+          class="mono-annotation lightbox__svg-btn"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-lb-svg
+          hidden
+        >
+          <span>{cards.openSvgLabel}</span>
+          <Icon name="link-out" size={11} />
+        </a>
+
+        <div class="lightbox__nav-group">
+          <button
+            type="button"
+            class="lightbox__icon-btn lightbox__nav--prev"
+            aria-label={lightbox.prevAriaLabel}
+            data-lb-prev
+          >
+            <Icon name="chevron" size={14} />
+          </button>
+          <button
+            type="button"
+            class="lightbox__icon-btn lightbox__nav--next"
+            aria-label={lightbox.nextAriaLabel}
+            data-lb-next
+          >
+            <Icon name="chevron" size={14} />
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="lightbox__icon-btn"
+          aria-label={lightbox.closeAriaLabel}
+          data-lb-close
+        >
+          <Icon name="close" size={14} />
+        </button>
+      </div>
+    </div>
+
+    <div class="lightbox__stage" data-lb-stage-wrap>
+      <img alt="" data-lb-img />
+    </div>
+
+    <div class="lightbox__foot">
+      <span class="mono-value" data-lb-metrics></span>
+      <span class="mono-annotation lightbox__hint" data-lb-pos></span>
+    </div>
+  </dialog>
+
+  <dialog class="ref-dialog" data-ref-dialog aria-label={lightbox.refDialogAriaLabel}>
+    <div class="ref-dialog__head">
+      <span class="mono-annotation" data-ref-dialog-caption></span>
+      <button
+        type="button"
+        class="ref-dialog__close"
+        aria-label={lightbox.closeAriaLabel}
+        data-ref-dialog-close
+      >
+        <Icon name="close" size={14} />
+      </button>
+    </div>
+    <div class="ref-dialog__stage">
+      <img alt="" data-ref-dialog-img />
+    </div>
+  </dialog>
+</Layout>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-evals-root]");
+  const defaultSlugs: string[] = JSON.parse(root?.dataset.defaultModels ?? "[]");
+
+  const taskTabs = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-task-tab]"));
+  const taskSpecs = Array.from(document.querySelectorAll<HTMLElement>("[data-task-spec]"));
+  const taskPanels = Array.from(document.querySelectorAll<HTMLElement>("[data-task-panel]"));
+
+  const pickerShell = document.querySelector<HTMLElement>("[data-picker-shell]");
+  const pickerToggle = document.querySelector<HTMLButtonElement>("[data-picker-toggle]");
+  const countEls = Array.from(document.querySelectorAll<HTMLElement>("[data-picker-count]"));
+  const checkboxes = Array.from(
+    document.querySelectorAll<HTMLInputElement>("[data-model-checkbox]"),
+  );
+  const allSlugs = checkboxes.map((cb) => cb.value);
+
+  const selected = new Set<string>(defaultSlugs.filter((slug) => allSlugs.includes(slug)));
+  if (selected.size === 0) {
+    allSlugs.slice(0, 4).forEach((slug) => selected.add(slug));
+  }
+
+  let activeTaskId =
+    taskTabs.find((tab) => tab.classList.contains("is-active"))?.dataset.taskTab ??
+    taskTabs[0]?.dataset.taskTab ??
+    "";
+
+  const activePanel = () =>
+    taskPanels.find((panel) => panel.dataset.taskPanel === activeTaskId) ?? null;
+
+  const isDefaultSelection = () =>
+    selected.size === defaultSlugs.length && defaultSlugs.every((slug) => selected.has(slug));
+
+  const syncUrl = () => {
+    const url = new URL(window.location.href);
+    if (activeTaskId) url.searchParams.set("task", activeTaskId);
+    if (isDefaultSelection()) {
+      url.searchParams.delete("models");
+    } else if (selected.size === allSlugs.length) {
+      url.searchParams.set("models", "all");
+    } else if (selected.size === 0) {
+      url.searchParams.set("models", "none");
+    } else {
+      const ordered = allSlugs.filter((slug) => selected.has(slug));
+      url.searchParams.set("models", ordered.join(","));
+    }
+    window.history.replaceState(null, "", url.toString());
+  };
+
+  const applySelection = (updateUrl = true) => {
+    checkboxes.forEach((cb) => {
+      cb.checked = selected.has(cb.value);
+    });
+
+    const panel = activePanel();
+    const availableInTask = new Set<string>();
+    if (panel) {
+      panel.querySelectorAll<HTMLElement>("[data-result-card]").forEach((card) => {
+        if (card.dataset.runSlug) availableInTask.add(card.dataset.runSlug);
+      });
+    }
+
+    checkboxes.forEach((cb) => {
+      const option = cb.closest<HTMLElement>("[data-model-option]");
+      const available = availableInTask.size === 0 || availableInTask.has(cb.value);
+      cb.disabled = !available;
+      option?.classList.toggle("is-unavailable", !available);
+    });
+
+    let activeVisibleCount = 0;
+    taskPanels.forEach((p) => {
+      const grid = p.querySelector<HTMLElement>("[data-results-grid]");
+      const empty = p.querySelector<HTMLElement>("[data-empty-selection]");
+      let visibleCount = 0;
+      p.querySelectorAll<HTMLElement>("[data-result-card]").forEach((card) => {
+        const show = Boolean(card.dataset.runSlug && selected.has(card.dataset.runSlug));
+        card.hidden = !show;
+        if (show) visibleCount += 1;
+      });
+      if (grid) {
+        grid.dataset.count = String(visibleCount);
+        grid.hidden = visibleCount === 0;
+      }
+      if (empty) {
+        empty.hidden = visibleCount > 0;
+      }
+      if (p === panel) activeVisibleCount = visibleCount;
+    });
+
+    const totalAvailable = availableInTask.size || allSlugs.length;
+    countEls.forEach((el) => {
+      el.textContent = `${activeVisibleCount} / ${totalAvailable}`;
+    });
+
+    if (updateUrl) syncUrl();
+  };
+
+  const setCardStage = (card: HTMLElement, stage: "before" | "final") => {
+    const beforeCard = card.dataset.beforeCard;
+    if (stage === "before" && !beforeCard) return;
+    card.dataset.stage = stage;
+    const img = card.querySelector<HTMLImageElement>("[data-card-img]");
+    if (img) {
+      img.src = stage === "before" ? beforeCard! : (card.dataset.finalCard ?? "");
+    }
+    card.querySelectorAll<HTMLButtonElement>("[data-stage-btn]").forEach((btn) => {
+      const active = btn.dataset.stageBtn === stage;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+  };
+
+  const activateTask = (taskId: string, updateUrl = true) => {
+    if (!taskPanels.some((panel) => panel.dataset.taskPanel === taskId)) return;
+    activeTaskId = taskId;
+
+    taskTabs.forEach((tab) => {
+      const active = tab.dataset.taskTab === taskId;
+      tab.classList.toggle("is-active", active);
+      tab.setAttribute("aria-selected", active ? "true" : "false");
+      if (active) {
+        tab.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+      }
+    });
+
+    taskSpecs.forEach((spec) => {
+      spec.hidden = spec.dataset.taskSpec !== taskId;
+    });
+
+    taskPanels.forEach((panel) => {
+      panel.hidden = panel.dataset.taskPanel !== taskId;
+    });
+
+    applySelection(updateUrl);
+  };
+
+  checkboxes.forEach((cb) => {
+    cb.addEventListener("change", () => {
+      if (cb.checked) {
+        selected.add(cb.value);
+      } else {
+        selected.delete(cb.value);
+      }
+      applySelection(true);
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-picker-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const preset = btn.dataset.pickerPreset;
+      selected.clear();
+      if (preset === "all") {
+        allSlugs.forEach((slug) => selected.add(slug));
+      } else {
+        defaultSlugs.forEach((slug) => {
+          if (allSlugs.includes(slug)) selected.add(slug);
+        });
+      }
+      applySelection(true);
+    });
+  });
+
+  pickerToggle?.addEventListener("click", () => {
+    if (!pickerShell) return;
+    const nextOpen = pickerShell.dataset.open !== "true";
+    pickerShell.dataset.open = nextOpen ? "true" : "false";
+    pickerToggle.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+  });
+
+  taskTabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const id = tab.dataset.taskTab;
+      if (id) activateTask(id, true);
+    });
+  });
+
+  // Card stage toggles + Lightbox inspection
+  const lightbox = document.querySelector<HTMLDialogElement>("[data-lightbox]");
+  const lbTitle = lightbox?.querySelector<HTMLElement>("[data-lb-title]");
+  const lbMethod = lightbox?.querySelector<HTMLElement>("[data-lb-method]");
+  const lbStageGroup = lightbox?.querySelector<HTMLElement>("[data-lb-stage-group]");
+  const lbBeforeBtn = lightbox?.querySelector<HTMLButtonElement>("[data-lb-stage='before']");
+  const lbFinalBtn = lightbox?.querySelector<HTMLButtonElement>("[data-lb-stage='final']");
+  const lbSvg = lightbox?.querySelector<HTMLAnchorElement>("[data-lb-svg]");
+  const lbStageWrap = lightbox?.querySelector<HTMLElement>("[data-lb-stage-wrap]");
+  const lbImg = lightbox?.querySelector<HTMLImageElement>("[data-lb-img]");
+  const lbMetrics = lightbox?.querySelector<HTMLElement>("[data-lb-metrics]");
+  const lbPos = lightbox?.querySelector<HTMLElement>("[data-lb-pos]");
+  const lbPrev = lightbox?.querySelector<HTMLButtonElement>("[data-lb-prev]");
+  const lbNext = lightbox?.querySelector<HTMLButtonElement>("[data-lb-next]");
+
+  let currentCard: HTMLElement | null = null;
+  let currentLbStage: "before" | "final" = "final";
+
+  const visibleCardsInActiveTask = (): HTMLElement[] => {
+    const panel = activePanel();
+    if (!panel) return [];
+    return Array.from(panel.querySelectorAll<HTMLElement>("[data-result-card]")).filter(
+      (card) => !card.hidden,
+    );
+  };
+
+  const renderLightbox = (card: HTMLElement, stage?: "before" | "final") => {
+    if (!lightbox || !lbImg) return;
+    currentCard = card;
+    const hasBefore = Boolean(card.dataset.beforeFull);
+    currentLbStage =
+      stage === "before" && hasBefore
+        ? "before"
+        : stage === "final"
+          ? "final"
+          : card.dataset.stage === "before" && hasBefore
+            ? "before"
+            : "final";
+
+    const panel = activePanel();
+    const isTransparent = panel?.dataset.taskTransparent === "true";
+
+    if (lbTitle) lbTitle.textContent = card.dataset.runLabel ?? "";
+    if (lbMethod) lbMethod.textContent = card.dataset.runMethod ?? "";
+    if (lbMetrics) lbMetrics.textContent = card.dataset.metrics ?? "";
+
+    if (lbStageWrap) {
+      lbStageWrap.classList.toggle("checker-bg", isTransparent);
+    }
+
+    lbImg.src =
+      currentLbStage === "before"
+        ? (card.dataset.beforeFull ?? "")
+        : (card.dataset.finalFull ?? "");
+    lbImg.alt = `${panel?.dataset.taskTitle ?? ""} by ${card.dataset.runLabel ?? ""}`;
+
+    if (lbStageGroup && lbBeforeBtn && lbFinalBtn) {
+      lbStageGroup.hidden = !hasBefore;
+      if (hasBefore) {
+        lbBeforeBtn.textContent = card.dataset.beforeLabel ?? "Before";
+        lbFinalBtn.textContent = card.dataset.finalLabel ?? "Final";
+        lbBeforeBtn.classList.toggle("is-active", currentLbStage === "before");
+        lbBeforeBtn.setAttribute("aria-pressed", currentLbStage === "before" ? "true" : "false");
+        lbFinalBtn.classList.toggle("is-active", currentLbStage === "final");
+        lbFinalBtn.setAttribute("aria-pressed", currentLbStage === "final" ? "true" : "false");
+      }
+    }
+
+    if (lbSvg) {
+      const svgUrl = card.dataset.svgUrl ?? "";
+      lbSvg.hidden = !svgUrl;
+      if (svgUrl) lbSvg.href = svgUrl;
+    }
+
+    const list = visibleCardsInActiveTask();
+    const idx = list.indexOf(card);
+    if (lbPos) {
+      lbPos.textContent = list.length > 1 && idx >= 0 ? `${idx + 1} / ${list.length}` : "";
+    }
+    if (lbPrev) lbPrev.disabled = list.length <= 1;
+    if (lbNext) lbNext.disabled = list.length <= 1;
+  };
+
+  const openLightbox = (card: HTMLElement) => {
+    if (!lightbox) return;
+    renderLightbox(card);
+    if (!lightbox.open) lightbox.showModal();
+  };
+
+  const stepLightbox = (delta: number) => {
+    if (!currentCard) return;
+    const list = visibleCardsInActiveTask();
+    if (list.length <= 1) return;
+    const idx = list.indexOf(currentCard);
+    if (idx < 0) return;
+    const next = list[(idx + delta + list.length) % list.length];
+    renderLightbox(next, currentLbStage);
+  };
+
+  document.querySelectorAll<HTMLElement>("[data-result-card]").forEach((card) => {
+    card.querySelectorAll<HTMLButtonElement>("[data-stage-btn]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setCardStage(card, btn.dataset.stageBtn === "before" ? "before" : "final");
+      });
+    });
+
+    card.querySelector<HTMLButtonElement>("[data-expand-btn]")?.addEventListener("click", () => {
+      openLightbox(card);
+    });
+
+    card.querySelector<HTMLButtonElement>("[data-stage-trigger]")?.addEventListener("click", () => {
+      openLightbox(card);
+    });
+  });
+
+  lbBeforeBtn?.addEventListener("click", () => {
+    if (currentCard) renderLightbox(currentCard, "before");
+  });
+  lbFinalBtn?.addEventListener("click", () => {
+    if (currentCard) renderLightbox(currentCard, "final");
+  });
+  lbPrev?.addEventListener("click", () => stepLightbox(-1));
+  lbNext?.addEventListener("click", () => stepLightbox(1));
+  lightbox
+    ?.querySelector<HTMLButtonElement>("[data-lb-close]")
+    ?.addEventListener("click", () => lightbox.close());
+  lightbox?.addEventListener("click", (event) => {
+    if (event.target === lightbox) lightbox.close();
+  });
+  lightbox?.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      stepLightbox(-1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      stepLightbox(1);
+    } else if (event.key === " " && currentCard?.dataset.beforeFull) {
+      event.preventDefault();
+      renderLightbox(currentCard, currentLbStage === "before" ? "final" : "before");
+    }
+  });
+
+  // Reference / starting image lightbox dialog
+  const refDialog = document.querySelector<HTMLDialogElement>("[data-ref-dialog]");
+  const refDialogImg = refDialog?.querySelector<HTMLImageElement>("[data-ref-dialog-img]");
+  const refDialogCaption = refDialog?.querySelector<HTMLElement>("[data-ref-dialog-caption]");
+  document.querySelectorAll<HTMLButtonElement>("[data-ref-open]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!refDialog || !refDialogImg) return;
+      refDialogImg.src = btn.dataset.refOpen ?? "";
+      if (refDialogCaption) refDialogCaption.textContent = btn.dataset.refCaption ?? "";
+      refDialog.showModal();
+    });
+  });
+  refDialog
+    ?.querySelector<HTMLButtonElement>("[data-ref-dialog-close]")
+    ?.addEventListener("click", () => refDialog.close());
+  refDialog?.addEventListener("click", (event) => {
+    if (event.target === refDialog) refDialog.close();
+  });
+
+  // Hydrate URL query parameters (?task=...&models=...)
+  const params = new URLSearchParams(window.location.search);
+  const modelsParam = params.get("models");
+  if (modelsParam === "all") {
+    selected.clear();
+    allSlugs.forEach((slug) => selected.add(slug));
+  } else if (modelsParam === "none") {
+    selected.clear();
+  } else if (modelsParam) {
+    const requested = modelsParam
+      .split(",")
+      .map((s) => s.trim())
+      .filter((slug) => allSlugs.includes(slug));
+    if (requested.length > 0) {
+      selected.clear();
+      requested.forEach((slug) => selected.add(slug));
+    }
+  }
+
+  const initialTask = params.get("task");
+  if (initialTask && taskPanels.some((p) => p.dataset.taskPanel === initialTask)) {
+    activateTask(initialTask, false);
+  } else {
+    applySelection(false);
+  }
+</script>
+
+<style>
+  .evals-page {
+    background-color: var(--panel);
+    padding: clamp(20px, 2.8vw, 30px) 0 clamp(28px, 4vw, 44px);
+  }
+
+  .evals-container {
+    max-width: calc(1320px + var(--gutter) * 2);
+  }
+
+  .evals-page__title {
+    margin: 0;
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
+    line-height: 1.08;
+    font-weight: 600;
+    letter-spacing: -0.026em;
+    color: var(--ink);
+  }
+
+  /* Unified stacked task selector + prompts & parameters drawer */
+  .task-control {
+    margin-top: 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background-color: var(--panel);
+    overflow: hidden;
+  }
+
+  .task-tabs {
+    display: grid;
+    grid-template-columns: repeat(var(--task-count, 5), minmax(0, 1fr));
+    background-color: var(--panel);
+  }
+
+  .task-tab {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 9px 13px;
+    border: 0;
+    background-color: var(--panel);
+    color: var(--ink-muted);
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color var(--transition-fast),
+      color var(--transition-fast);
+  }
+
+  .task-tab + .task-tab {
+    border-left: 1px solid var(--line);
+  }
+
+  .task-tab:hover {
+    background-color: var(--hover);
+    color: var(--ink);
+  }
+
+  .task-tab.is-active {
+    background-color: var(--accent-soft);
+    color: var(--ink);
+  }
+
+  .task-tab.is-active::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background-color: var(--accent-ink);
+  }
+
+  .task-tab:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--ink);
+    z-index: 1;
+  }
+
+  .task-tab__num {
+    color: var(--ink-faint);
+    flex-shrink: 0;
+  }
+
+  .task-tab.is-active .task-tab__num {
+    color: var(--accent-ink);
+  }
+
+  .task-tab__title {
+    font-size: 13px;
+    line-height: 1.25;
+    font-weight: 500;
+  }
+
+  .task-spec {
+    border-top: 1px solid var(--line);
+    background-color: var(--panel);
+  }
+
+  .task-spec__summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    flex-wrap: wrap;
+    min-height: 40px;
+    padding: 7px 14px;
+    background-color: var(--field);
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    transition: background-color var(--transition-fast);
+  }
+
+  .task-spec__summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .task-spec__summary:hover {
+    background-color: var(--hover);
+  }
+
+  .task-spec__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .task-spec__chevron {
+    display: inline-flex;
+    align-items: center;
+    color: var(--ink-muted);
+    transition: transform 140ms ease-out;
+  }
+
+  .task-spec[open] .task-spec__chevron {
+    transform: rotate(180deg);
+  }
+
+  .task-spec__body {
+    border-top: 1px solid var(--line);
+    background-color: var(--panel);
+  }
+
+  .task-spec__body[hidden] {
+    display: none;
+  }
+
+  .task-media {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+    background-color: var(--panel);
+  }
+
+  .task-media__item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .task-media__thumb {
+    width: 64px;
+    height: 64px;
+    padding: 0;
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-md);
+    background-color: var(--canvas);
+    overflow: hidden;
+    cursor: zoom-in;
+    flex-shrink: 0;
+  }
+
+  .task-media__thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .task-media__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .task-media__kind {
+    color: var(--ink-muted);
+  }
+
+  .task-media__name {
+    color: var(--ink);
+  }
+
+  .task-prompts {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .task-prompt {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 6px 14px;
+    padding: 11px 14px;
+    align-items: baseline;
+  }
+
+  .task-prompt + .task-prompt {
+    border-top: 1px solid var(--line);
+  }
+
+  .task-prompt__head {
+    display: flex;
+    align-items: center;
+  }
+
+  .task-prompt__stage {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 7px;
+    border-radius: var(--radius-sm);
+    background-color: var(--accent-soft);
+    color: var(--ink);
+  }
+
+  .task-prompt__body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13.5px;
+    line-height: 1.48;
+    color: var(--ink);
+  }
+
+  .task-prompt__text {
+    margin: 0;
+  }
+
+  .task-prompt__list {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  /* Sidebar + dynamic comparison grid */
+  .evals-workspace {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  .picker-shell {
+    position: sticky;
+    top: 76px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background-color: var(--panel);
+    overflow: hidden;
+  }
+
+  .picker-mobile-bar {
+    display: none;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 42px;
+    padding: 8px 14px;
+    border: 0;
+    background-color: var(--field);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color var(--transition-fast);
+  }
+
+  .picker-mobile-bar:hover {
+    background-color: var(--hover);
+  }
+
+  .picker-mobile-bar__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .picker-mobile-bar__chevron {
+    display: inline-flex;
+    align-items: center;
+    color: var(--ink-muted);
+    transition: transform 140ms ease-out;
+  }
+
+  .picker-shell[data-open="true"] .picker-mobile-bar__chevron {
+    transform: rotate(180deg);
+  }
+
+  .picker-panel__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    background-color: var(--field);
+  }
+
+  .picker-panel__title-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .picker-panel__title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .picker-count {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 6px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background-color: var(--panel);
+    color: var(--ink-muted);
+  }
+
+  .picker-panel__actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .picker-action {
+    padding: 2px 4px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background-color: transparent;
+    color: var(--accent-ink);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background-color var(--transition-fast),
+      color var(--transition-fast);
+  }
+
+  .picker-action:hover {
+    background-color: var(--accent-soft);
+    color: var(--ink);
+  }
+
+  .picker-action-sep {
+    color: var(--ink-faint);
+    font-size: 12px;
+  }
+
+  .picker-groups {
+    padding: 6px 0;
+  }
+
+  .picker-group {
+    margin: 0;
+    padding: 6px 10px 8px;
+    border: 0;
+  }
+
+  .picker-group + .picker-group {
+    border-top: 1px solid var(--line);
+  }
+
+  .picker-group__legend {
+    padding: 0 4px 5px;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+  }
+
+  .picker-group__list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .model-option {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 6px 6px;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    user-select: none;
+    transition: background-color var(--transition-fast);
+  }
+
+  .model-option:hover {
+    background-color: var(--hover);
+  }
+
+  .model-option.is-unavailable {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .model-option__input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+  }
+
+  .model-option__box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    margin-top: 1px;
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-sm);
+    background-color: var(--panel);
+    color: transparent;
+    flex-shrink: 0;
+    transition:
+      background-color var(--transition-fast),
+      border-color var(--transition-fast),
+      color var(--transition-fast);
+  }
+
+  .model-option__input:checked + .model-option__box {
+    border-color: var(--accent-ink);
+    background-color: var(--accent-soft);
+    color: var(--accent-ink);
+  }
+
+  .model-option__input:focus-visible + .model-option__box {
+    box-shadow: var(--focus-ring);
+  }
+
+  .model-option__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .model-option__name {
+    font-size: 13px;
+    line-height: 1.3;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .model-option__detail {
+    margin-top: 1px;
+    color: var(--ink-muted);
+  }
+
+  .evals-results {
+    min-width: 0;
+  }
+
+  .task-panel[hidden] {
+    display: none;
+  }
+
+  /* Dynamic column count based on number of selected models */
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: stretch;
+  }
+
+  .results-grid[hidden] {
+    display: none;
+  }
+
+  .results-grid[data-count="1"] {
+    grid-template-columns: minmax(0, 720px);
+  }
+
+  .results-grid[data-count="2"],
+  .results-grid[data-count="4"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (min-width: 1200px) {
+    .results-grid[data-count="3"],
+    .results-grid[data-count="5"],
+    .results-grid[data-count="6"],
+    .results-grid[data-count="7"],
+    .results-grid[data-count="8"],
+    .results-grid[data-count="9"],
+    .results-grid[data-count="10"],
+    .results-grid[data-count="11"],
+    .results-grid[data-count="12"] {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .result-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    background-color: var(--panel);
+    overflow: hidden;
+    min-width: 0;
+  }
+
+  .result-card[hidden] {
+    display: none;
+  }
+
+  .result-card__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 10px;
+    padding: 8px 10px 8px 13px;
+    border-bottom: 1px solid var(--line);
+    background-color: var(--panel);
+    flex-shrink: 0;
+  }
+
+  .result-card__id {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .result-card__model {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 18px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .result-card__badge {
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+
+  .result-card__controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .result-card__expand-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background-color: var(--panel);
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition:
+      background-color var(--transition-fast),
+      border-color var(--transition-fast),
+      color var(--transition-fast);
+  }
+
+  .result-card__expand-btn:hover {
+    background-color: var(--hover);
+    border-color: var(--line-control);
+    color: var(--ink);
+  }
+
+  .result-card__stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    aspect-ratio: var(--stage-aspect, 1 / 1);
+    max-height: 540px;
+    padding: 0;
+    border: 0;
+    background-color: var(--canvas);
+    cursor: zoom-in;
+    overflow: hidden;
+  }
+
+  .result-card__stage.checker-bg {
+    background-color: var(--checker-a);
+    padding: 12px;
+  }
+
+  .result-card__stage:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+
+  .result-card__img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .result-card__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 13px;
+    border-top: 1px solid var(--line);
+    background-color: var(--field);
+    color: var(--ink);
+    margin-top: auto;
+  }
+
+  .result-card__primary {
+    display: flex;
+    align-items: center;
+    gap: 4px 12px;
+    flex-wrap: wrap;
+  }
+
+  .result-card__svg-link {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 20px;
+    padding: 0 6px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background-color: var(--panel);
+    color: var(--accent-ink);
+    text-decoration: none;
+    transition:
+      background-color var(--transition-fast),
+      border-color var(--transition-fast);
+  }
+
+  .result-card__svg-link:hover {
+    background-color: var(--accent-soft);
+    border-color: var(--accent-ink);
+  }
+
+  /* Empty state */
+  .empty-grid {
+    min-height: 260px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    background-color: var(--field);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 40px 24px;
+    text-align: center;
+  }
+
+  .empty-grid[hidden] {
+    display: none;
+  }
+
+  .empty-grid__tile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-xl);
+    background-color: var(--pastel-peach);
+    color: var(--on-pastel);
+  }
+
+  .empty-grid__title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink-muted);
+  }
+
+  .empty-grid__actions {
+    margin-top: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .empty-grid__secondary {
+    height: 38px;
+    padding: 0 14px;
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-md);
+    background-color: var(--panel);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color var(--transition-fast);
+  }
+
+  .empty-grid__secondary:hover {
+    background-color: var(--hover);
+  }
+
+  /* Evaluation setup prose block */
+  .eval-setup {
+    margin-top: 28px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background-color: var(--panel);
+    overflow: hidden;
+  }
+
+  .eval-setup__head {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line);
+    background-color: var(--field);
+  }
+
+  .eval-setup__title {
+    margin: 0;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .eval-setup__body {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 14px;
+    line-height: 1.58;
+    color: var(--ink-muted);
+  }
+
+  .eval-setup__body p {
+    margin: 0;
+  }
+
+  /* Fullscreen inspection dialog */
+  .lightbox {
+    padding: 0;
+    width: min(94vw, 1120px);
+    max-width: 94vw;
+    max-height: 92dvh;
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-xl);
+    background-color: var(--panel);
+    color: var(--ink);
+    box-shadow: var(--shadow-popover);
+    overflow: hidden;
+  }
+
+  .lightbox[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .lightbox::backdrop,
+  .ref-dialog::backdrop {
+    background-color: color-mix(in srgb, var(--ink) 52%, transparent);
+  }
+
+  .lightbox__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    background-color: var(--panel);
+    flex-shrink: 0;
+  }
+
+  .lightbox__id {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .lightbox__title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .lightbox__badge {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 7px;
+    border-radius: var(--radius-sm);
+    background-color: var(--field);
+    color: var(--ink-muted);
+  }
+
+  .lightbox__controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .lightbox__svg-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 9px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background-color: var(--panel);
+    color: var(--accent-ink);
+    text-decoration: none;
+    transition:
+      background-color var(--transition-fast),
+      border-color var(--transition-fast);
+  }
+
+  .lightbox__svg-btn:hover {
+    background-color: var(--accent-soft);
+    border-color: var(--accent-ink);
+  }
+
+  .lightbox__nav-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .lightbox__icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background-color: var(--panel);
+    color: var(--ink);
+    cursor: pointer;
+    transition:
+      background-color var(--transition-fast),
+      border-color var(--transition-fast);
+  }
+
+  .lightbox__icon-btn:hover:not(:disabled) {
+    background-color: var(--hover);
+    border-color: var(--line-control);
+  }
+
+  .lightbox__icon-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .lightbox__nav--prev :global(svg) {
+    transform: rotate(90deg);
+  }
+
+  .lightbox__nav--next :global(svg) {
+    transform: rotate(-90deg);
+  }
+
+  .lightbox__stage {
+    flex: 1;
+    min-height: 260px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background-color: var(--canvas);
+    overflow: hidden;
+  }
+
+  .lightbox__stage.checker-bg {
+    background-color: var(--checker-a);
+  }
+
+  .lightbox__stage img {
+    max-width: 100%;
+    max-height: calc(92dvh - 130px);
+    width: auto;
+    height: auto;
+    object-fit: contain;
+  }
+
+  .lightbox__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 14px;
+    border-top: 1px solid var(--line);
+    background-color: var(--field);
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+
+  .lightbox__hint {
+    color: var(--ink-muted);
+  }
+
+  /* Reference / starting image dialog */
+  .ref-dialog {
+    padding: 0;
+    max-width: min(92vw, 760px);
+    max-height: 90dvh;
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-xl);
+    background-color: var(--panel);
+    color: var(--ink);
+    box-shadow: var(--shadow-popover);
+    overflow: hidden;
+  }
+
+  .ref-dialog__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    background-color: var(--field);
+    color: var(--ink-muted);
+  }
+
+  .ref-dialog__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background-color: var(--panel);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .ref-dialog__close:hover {
+    background-color: var(--hover);
+    border-color: var(--line-control);
+  }
+
+  .ref-dialog__stage {
+    padding: 16px;
+    background-color: var(--canvas);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ref-dialog__stage img {
+    max-width: 100%;
+    max-height: 76dvh;
+    object-fit: contain;
+    border-radius: var(--radius-md);
+  }
+
+  /* Tablet & mobile layout */
+  @media (max-width: 960px) {
+    .evals-workspace {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+    }
+
+    .picker-shell {
+      position: static;
+    }
+
+    .picker-mobile-bar {
+      display: flex;
+    }
+
+    .picker-panel {
+      display: none;
+      border-top: 1px solid var(--line);
+    }
+
+    .picker-shell[data-open="true"] .picker-panel {
+      display: block;
+    }
+
+    .picker-panel__head {
+      padding: 8px 14px;
+    }
+
+    .picker-panel__title-wrap {
+      display: none;
+    }
+
+    .picker-groups {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      padding: 4px 0;
+    }
+
+    .picker-group {
+      padding: 8px 12px;
+    }
+
+    .picker-group + .picker-group {
+      border-top: 0;
+    }
+
+    .picker-group:nth-child(even) {
+      border-left: 1px solid var(--line);
+    }
+
+    .picker-group:nth-child(n + 3) {
+      border-top: 1px solid var(--line);
+    }
+
+    .model-option {
+      padding: 8px 6px;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .task-tabs {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
+    }
+
+    .task-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .task-tab {
+      flex: 0 0 auto;
+      scroll-snap-align: start;
+      white-space: nowrap;
+      padding: 10px 14px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .evals-page {
+      padding-top: 16px;
+    }
+
+    .task-prompt {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+    }
+
+    .picker-groups {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .picker-group:nth-child(even) {
+      border-left: 0;
+    }
+
+    .picker-group + .picker-group {
+      border-top: 1px solid var(--line);
+    }
+
+    .results-grid,
+    .results-grid[data-count="1"],
+    .results-grid[data-count="2"],
+    .results-grid[data-count="4"] {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+    }
+
+    .result-card__head {
+      flex-wrap: wrap;
+    }
+
+    .lightbox {
+      width: 96vw;
+      max-width: 96vw;
+      max-height: 94dvh;
+    }
+
+    .lightbox__stage {
+      padding: 10px;
+    }
+  }
+</style>

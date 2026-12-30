@@ -1,0 +1,425 @@
+{
+  "task": "03-king-of-the-road",
+  "title": "Reference style matching",
+  "name": "king-of-spades.svg",
+  "seeds": [],
+  "method": "svg",
+  "model": "claude-opus-5-6",
+  "label": "Claude Opus 5.6",
+  "agent_provider": "claude",
+  "agent_model": null,
+  "reasoning_effort": "high",
+  "transparent": false,
+  "timeout_seconds": 7200,
+  "tool_version": "0.7.0",
+  "finished": "2026-12-29T18:54:27.062306+00:00",
+  "calls": [
+    {
+      "mode": "draw",
+      "prompt": "Here's the Jack from Saturday Night on Route 66, a board game I'm illustrating that takes you from the diner to the drag strip in 1957. Draw the King of Spades to match.\n\nOne way up he's a grinning short-order cook flipping a burger. Turn the card upside down and he's the same guy behind the wheel of a flame-painted hot rod. I want the diner's checkered tablecloth to turn into the finish-line flag where the two scenes meet.",
+      "references": [
+        "assets/jack-of-spades.png"
+      ],
+      "seconds": 415.11,
+      "usage": {
+        "input_text_tokens": 20,
+        "input_image_tokens": 0,
+        "output_tokens": 47986,
+        "credits": null,
+        "cost": 1.6942921999999998
+      },
+      "image": "king-of-spades.svg",
+      "width": 1000,
+      "height": 1400,
+      "preview": "king-of-spades.png",
+      "svg": {
+        "name": "king-of-spades.svg",
+        "budgets": {
+          "canvas": [
+            1000,
+            1400
+          ],
+          "max_bytes": null
+        },
+        "size": [
+          1000.0,
+          1400.0
+        ],
+        "view_box": [
+          0.0,
+          0.0,
+          1000.0,
+          1400.0
+        ],
+        "shapes": 404,
+        "colors": [
+          "#221e1b",
+          "#a6ded7",
+          "#fb5a4d",
+          "#fdf2e3"
+        ],
+        "bytes": 668561,
+        "texts": 0,
+        "parts": [
+          {
+            "id": "paper",
+            "shapes": 1
+          },
+          {
+            "id": "card",
+            "shapes": 402
+          },
+          {
+            "id": "card/border",
+            "shapes": 2
+          },
+          {
+            "id": "card/index-diner",
+            "shapes": 2
+          },
+          {
+            "id": "card/index-diner/index-diner-king",
+            "shapes": 1
+          },
+          {
+            "id": "card/index-diner/index-diner-spade",
+            "shapes": 1
+          },
+          {
+            "id": "card/diner-scene",
+            "shapes": 157
+          },
+          {
+            "id": "card/diner-scene/burger",
+            "shapes": 29
+          },
+          {
+            "id": "card/diner-scene/burger/bottom-bun",
+            "shapes": 3
+          },
+          {
+            "id": "card/diner-scene/burger/patty",
+            "shapes": 1
+          },
+          {
+            "id": "card/diner-scene/burger/cheese",
+            "shapes": 2
+          },
+          {
+            "id": "card/diner-scene/burger/tomato",
+            "shapes": 2
+          },
+          {
+            "id": "card/diner-scene/burger/lettuce",
+            "shapes": 3
+          },
+          {
+            "id": "card/diner-scene/burger/top-bun",
+            "shapes": 18
+          },
+          {
+            "id": "card/diner-scene/flip-marks",
+            "shapes": 7
+          },
+          {
+            "id": "card/diner-scene/cook",
+            "shapes": 121
+          },
+          {
+            "id": "card/diner-scene/cook/spatula",
+            "shapes": 10
+          },
+          {
+            "id": "card/diner-scene/cook/spatula-arm",
+            "shapes": 9
+          },
+          {
+            "id": "card/diner-scene/cook/spatula-hand",
+            "shapes": 9
+          },
+          {
+            "id": "card/diner-scene/cook/body",
+            "shapes": 18
+          },
+          {
+            "id": "card/diner-scene/cook/body/apron",
+            "shapes": 14
+          },
+          {
+            "id": "card/diner-scene/cook/apron-bow",
+            "shapes": 6
+          },
+          {
+            "id": "card/diner-scene/cook/resting-arm",
+            "shapes": 10
+          },
+          {
+            "id": "card/diner-scene/cook/resting-hand",
+            "shapes": 5
+          },
+          {
+            "id": "card/diner-scene/cook/neckerchief",
+            "shapes": 9
+          },
+          {
+            "id": "card/diner-scene/cook/head",
+            "shapes": 45
+          },
+          {
+            "id": "card/diner-scene/cook/head/neck-hair",
+            "shapes": 5
+          },
+          {
+            "id": "card/diner-scene/cook/head/face",
+            "shapes": 2
+          },
+          {
+            "id": "card/diner-scene/cook/head/ear",
+            "shapes": 3
+          },
+          {
+            "id": "card/diner-scene/cook/head/beard",
+            "shapes": 2
+          },
+          {
+            "id": "card/diner-scene/cook/head/beard/beard-ink",
+            "shapes": 1
+          },
+          {
+            "id": "card/diner-scene/cook/head/beard-strokes",
+            "shapes": 5
+          },
+          {
+            "id": "card/diner-scene/cook/head/grin",
+            "shapes": 7
+          },
+          {
+            "id": "card/diner-scene/cook/head/nose",
+            "shapes": 3
+          },
+          {
+            "id": "card/diner-scene/cook/head/mustache",
+            "shapes": 3
+          },
+          {
+            "id": "card/diner-scene/cook/head/eyes",
+            "shapes": 5
+          },
+          {
+            "id": "card/diner-scene/cook/head/paper-crown",
+            "shapes": 9
+          },
+          {
+            "id": "card/diner-scene/cook/head/forelock",
+            "shapes": 1
+          },
+          {
+            "id": "card/tablecloth-to-flag",
+            "shapes": 15
+          },
+          {
+            "id": "card/tablecloth-to-flag/flag-stick",
+            "shapes": 8
+          },
+          {
+            "id": "card/tablecloth-to-flag/cloth",
+            "shapes": 7
+          },
+          {
+            "id": "card/tablecloth-to-flag/cloth/red-checks",
+            "shapes": 1
+          },
+          {
+            "id": "card/tablecloth-to-flag/cloth/black-checks",
+            "shapes": 1
+          },
+          {
+            "id": "card/tablecloth-to-flag/cloth/cloth-edges",
+            "shapes": 4
+          },
+          {
+            "id": "card/diner-table",
+            "shapes": 38
+          },
+          {
+            "id": "card/diner-table/ketchup",
+            "shapes": 12
+          },
+          {
+            "id": "card/diner-table/fries-plate",
+            "shapes": 26
+          },
+          {
+            "id": "card/diner-table/fries-plate/fries",
+            "shapes": 22
+          },
+          {
+            "id": "card/drag-strip",
+            "shapes": 188
+          },
+          {
+            "id": "card/drag-strip/index-drag-strip",
+            "shapes": 2
+          },
+          {
+            "id": "card/drag-strip/index-drag-strip/index-drag-strip-king",
+            "shapes": 1
+          },
+          {
+            "id": "card/drag-strip/index-drag-strip/index-drag-strip-spade",
+            "shapes": 1
+          },
+          {
+            "id": "card/drag-strip/speed-marks",
+            "shapes": 4
+          },
+          {
+            "id": "card/drag-strip/far-front-wheel",
+            "shapes": 2
+          },
+          {
+            "id": "card/drag-strip/driver",
+            "shapes": 80
+          },
+          {
+            "id": "card/drag-strip/driver/scarf",
+            "shapes": 7
+          },
+          {
+            "id": "card/drag-strip/driver/jacket",
+            "shapes": 4
+          },
+          {
+            "id": "card/drag-strip/driver/far-arm",
+            "shapes": 3
+          },
+          {
+            "id": "card/drag-strip/driver/collar",
+            "shapes": 2
+          },
+          {
+            "id": "card/drag-strip/driver/head",
+            "shapes": 52
+          },
+          {
+            "id": "card/drag-strip/driver/head/neck-hair",
+            "shapes": 5
+          },
+          {
+            "id": "card/drag-strip/driver/head/face",
+            "shapes": 2
+          },
+          {
+            "id": "card/drag-strip/driver/head/ear",
+            "shapes": 3
+          },
+          {
+            "id": "card/drag-strip/driver/head/beard",
+            "shapes": 2
+          },
+          {
+            "id": "card/drag-strip/driver/head/beard/beard-ink",
+            "shapes": 1
+          },
+          {
+            "id": "card/drag-strip/driver/head/beard-strokes",
+            "shapes": 5
+          },
+          {
+            "id": "card/drag-strip/driver/head/grin",
+            "shapes": 7
+          },
+          {
+            "id": "card/drag-strip/driver/head/nose",
+            "shapes": 3
+          },
+          {
+            "id": "card/drag-strip/driver/head/mustache",
+            "shapes": 3
+          },
+          {
+            "id": "card/drag-strip/driver/head/eyes",
+            "shapes": 0
+          },
+          {
+            "id": "card/drag-strip/driver/head/goggles",
+            "shapes": 10
+          },
+          {
+            "id": "card/drag-strip/driver/head/crown-helmet",
+            "shapes": 11
+          },
+          {
+            "id": "card/drag-strip/driver/head/driver-forelock",
+            "shapes": 1
+          },
+          {
+            "id": "card/drag-strip/driver/steering-wheel",
+            "shapes": 3
+          },
+          {
+            "id": "card/drag-strip/driver/far-hand",
+            "shapes": 9
+          },
+          {
+            "id": "card/drag-strip/hot-rod",
+            "shapes": 83
+          },
+          {
+            "id": "card/drag-strip/hot-rod/engine",
+            "shapes": 19
+          },
+          {
+            "id": "card/drag-strip/hot-rod/windshield",
+            "shapes": 3
+          },
+          {
+            "id": "card/drag-strip/hot-rod/car-body",
+            "shapes": 13
+          },
+          {
+            "id": "card/drag-strip/hot-rod/car-body/flames",
+            "shapes": 5
+          },
+          {
+            "id": "card/drag-strip/hot-rod/grille",
+            "shapes": 10
+          },
+          {
+            "id": "card/drag-strip/hot-rod/headlight",
+            "shapes": 9
+          },
+          {
+            "id": "card/drag-strip/hot-rod/exhaust-pipe",
+            "shapes": 9
+          },
+          {
+            "id": "card/drag-strip/hot-rod/rear-wheel",
+            "shapes": 10
+          },
+          {
+            "id": "card/drag-strip/hot-rod/rear-wheel/rear-wheel-tire",
+            "shapes": 1
+          },
+          {
+            "id": "card/drag-strip/hot-rod/front-wheel",
+            "shapes": 10
+          },
+          {
+            "id": "card/drag-strip/hot-rod/front-wheel/front-wheel-tire",
+            "shapes": 1
+          },
+          {
+            "id": "card/drag-strip/near-arm",
+            "shapes": 17
+          },
+          {
+            "id": "paper-grain",
+            "shapes": 1
+          }
+        ],
+        "skipped": []
+      }
+    }
+  ]
+}

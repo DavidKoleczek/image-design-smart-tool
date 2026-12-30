@@ -1,0 +1,87 @@
+{
+  "task": "01-movies-on-the-pier",
+  "title": "Poster text editing",
+  "name": "movies-on-the-pier.png",
+  "seeds": [],
+  "method": "openai",
+  "model": "gpt-image-2.6-sunburst",
+  "label": "GPT Image 2.6 Sunburst",
+  "agent_provider": "codex",
+  "agent_model": "gpt-6.3-astra",
+  "reasoning_effort": "medium",
+  "transparent": false,
+  "timeout_seconds": 600,
+  "tool_version": "0.7.0",
+  "finished": "2026-12-29T18:35:28.057462+00:00",
+  "calls": [
+    {
+      "mode": "create",
+      "prompt": "Make a square poster for our outdoor movie night that looks like an airbrushed Miami travel poster from the 1980s. Show the audience from behind in folding chairs on a wooden pier, silhouetted against a coral sunset over Biscayne Bay. On the movie screen, a white convertible cruises past palm trees and Art Deco hotels.\n\nI want the title to be \"Movies on the Pier\" and simple block letters for \"Friday, July 12 at 8 PM\".",
+      "references": [],
+      "seconds": 80.0,
+      "usage": {
+        "input_text_tokens": 90894,
+        "input_image_tokens": 0,
+        "output_tokens": 553,
+        "credits": null,
+        "cost": null
+      },
+      "image": "stages/01-create.png",
+      "width": 1536,
+      "height": 1536,
+      "generations": [
+        {
+          "method": "openai",
+          "status": "done",
+          "usage": {
+            "input_text_tokens": 311,
+            "input_image_tokens": 0,
+            "output_tokens": 2511,
+            "credits": null,
+            "cost": 0.076885
+          }
+        }
+      ]
+    },
+    {
+      "mode": "edit",
+      "prompt": "We've moved it to Saturday, July 13 at 8 PM. Update the date and keep the artwork and lettering style the same.",
+      "references": [],
+      "seconds": 106.06,
+      "usage": {
+        "input_text_tokens": 182324,
+        "input_image_tokens": 0,
+        "output_tokens": 1107,
+        "credits": null,
+        "cost": null
+      },
+      "image": "movies-on-the-pier.png",
+      "width": 1536,
+      "height": 1536,
+      "generations": [
+        {
+          "method": "openai",
+          "status": "done",
+          "usage": {
+            "input_text_tokens": 92,
+            "input_image_tokens": 1521,
+            "output_tokens": 2511,
+            "credits": null,
+            "cost": 0.087958
+          }
+        },
+        {
+          "method": "openai",
+          "status": "done",
+          "usage": {
+            "input_text_tokens": 111,
+            "input_image_tokens": 1521,
+            "output_tokens": 2511,
+            "credits": null,
+            "cost": 0.088053
+          }
+        }
+      ]
+    }
+  ]
+}

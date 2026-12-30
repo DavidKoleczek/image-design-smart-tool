@@ -1,0 +1,425 @@
+{
+  "task": "03-king-of-the-road",
+  "title": "Reference style matching",
+  "name": "king-of-spades.svg",
+  "seeds": [],
+  "method": "svg",
+  "model": "gpt-6.3-astra",
+  "label": "GPT-6.3 Astra",
+  "agent_provider": "codex",
+  "agent_model": null,
+  "reasoning_effort": "xhigh",
+  "transparent": false,
+  "timeout_seconds": 7200,
+  "tool_version": "0.7.0",
+  "finished": "2026-12-29T19:00:09.911115+00:00",
+  "calls": [
+    {
+      "mode": "draw",
+      "prompt": "Here's the Jack from Saturday Night on Route 66, a board game I'm illustrating that takes you from the diner to the drag strip in 1957. Draw the King of Spades to match.\n\nOne way up he's a grinning short-order cook flipping a burger. Turn the card upside down and he's the same guy behind the wheel of a flame-painted hot rod. I want the diner's checkered tablecloth to turn into the finish-line flag where the two scenes meet.",
+      "references": [
+        "assets/jack-of-spades.png"
+      ],
+      "seconds": 759.15,
+      "usage": {
+        "input_text_tokens": 1700704,
+        "input_image_tokens": 0,
+        "output_tokens": 27961,
+        "credits": null,
+        "cost": null
+      },
+      "image": "king-of-spades.svg",
+      "width": 1000,
+      "height": 1400,
+      "preview": "king-of-spades.png",
+      "svg": {
+        "name": "king-of-spades.svg",
+        "budgets": {
+          "canvas": [
+            1000,
+            1400
+          ],
+          "max_bytes": null
+        },
+        "size": [
+          1000.0,
+          1400.0
+        ],
+        "view_box": [
+          0.0,
+          0.0,
+          1000.0,
+          1400.0
+        ],
+        "shapes": 516,
+        "colors": [
+          "#2d251f",
+          "#572e1d",
+          "#98d7cb",
+          "#a3612d",
+          "#c99046",
+          "#ff5144",
+          "#fff4e5",
+          "#ffffff"
+        ],
+        "bytes": 1223830,
+        "texts": 0,
+        "parts": [
+          {
+            "id": "ivory-stock",
+            "shapes": 1
+          },
+          {
+            "id": "double-rule",
+            "shapes": 6
+          },
+          {
+            "id": "diner-index",
+            "shapes": 4
+          },
+          {
+            "id": "diner-index/diner-letter-K",
+            "shapes": 3
+          },
+          {
+            "id": "diner-index/diner-spade",
+            "shapes": 1
+          },
+          {
+            "id": "reverse",
+            "shapes": 4
+          },
+          {
+            "id": "reverse/track-index",
+            "shapes": 4
+          },
+          {
+            "id": "reverse/track-index/track-letter-K",
+            "shapes": 3
+          },
+          {
+            "id": "reverse/track-index/track-spade",
+            "shapes": 1
+          },
+          {
+            "id": "diner",
+            "shapes": 203
+          },
+          {
+            "id": "diner/white-shirt",
+            "shapes": 9
+          },
+          {
+            "id": "diner/apron-bow",
+            "shapes": 4
+          },
+          {
+            "id": "diner/turquoise-bib",
+            "shapes": 28
+          },
+          {
+            "id": "diner/turquoise-bib/apron-pocket",
+            "shapes": 3
+          },
+          {
+            "id": "diner/collar-and-tie",
+            "shapes": 8
+          },
+          {
+            "id": "diner/cook-head",
+            "shapes": 52
+          },
+          {
+            "id": "diner/cook-head/cook-portrait",
+            "shapes": 33
+          },
+          {
+            "id": "diner/cook-head/cook-portrait/cook-jaw",
+            "shapes": 4
+          },
+          {
+            "id": "diner/cook-head/cook-portrait/cook-ear-and-sideburn",
+            "shapes": 9
+          },
+          {
+            "id": "diner/cook-head/cook-portrait/cook-nose",
+            "shapes": 4
+          },
+          {
+            "id": "diner/cook-head/cook-portrait/cook-eye",
+            "shapes": 4
+          },
+          {
+            "id": "diner/cook-head/cook-portrait/cook-eye/cook-pupil",
+            "shapes": 1
+          },
+          {
+            "id": "diner/cook-head/cook-portrait/cook-smile",
+            "shapes": 5
+          },
+          {
+            "id": "diner/cook-head/cook-portrait/cook-handlebar",
+            "shapes": 7
+          },
+          {
+            "id": "diner/cook-head/short-order-paper-cap",
+            "shapes": 19
+          },
+          {
+            "id": "diner/arm-on-hip",
+            "shapes": 14
+          },
+          {
+            "id": "diner/arm-on-hip/near-sleeve",
+            "shapes": 8
+          },
+          {
+            "id": "diner/arm-on-hip/near-forearm-and-hand",
+            "shapes": 6
+          },
+          {
+            "id": "diner/flipping-arm",
+            "shapes": 8
+          },
+          {
+            "id": "diner/turner",
+            "shapes": 13
+          },
+          {
+            "id": "diner/turner/spatula-blade",
+            "shapes": 9
+          },
+          {
+            "id": "diner/hand-on-turner",
+            "shapes": 9
+          },
+          {
+            "id": "diner/burger-in-flight",
+            "shapes": 26
+          },
+          {
+            "id": "diner/burger-in-flight/bottom-bun",
+            "shapes": 4
+          },
+          {
+            "id": "diner/burger-in-flight/charbroiled-patty",
+            "shapes": 5
+          },
+          {
+            "id": "diner/burger-in-flight/melting-cheese",
+            "shapes": 2
+          },
+          {
+            "id": "diner/burger-in-flight/tomato",
+            "shapes": 2
+          },
+          {
+            "id": "diner/burger-in-flight/lettuce",
+            "shapes": 2
+          },
+          {
+            "id": "diner/burger-in-flight/sesame-bun",
+            "shapes": 11
+          },
+          {
+            "id": "diner/flip-trails",
+            "shapes": 6
+          },
+          {
+            "id": "diner/counter-condiments",
+            "shapes": 26
+          },
+          {
+            "id": "diner/counter-condiments/catsup",
+            "shapes": 14
+          },
+          {
+            "id": "diner/counter-condiments/salt",
+            "shapes": 11
+          },
+          {
+            "id": "drag-strip",
+            "shapes": 227
+          },
+          {
+            "id": "drag-strip/speed-lines",
+            "shapes": 3
+          },
+          {
+            "id": "drag-strip/motor-jacket",
+            "shapes": 7
+          },
+          {
+            "id": "drag-strip/flying-scarf",
+            "shapes": 17
+          },
+          {
+            "id": "drag-strip/driver-head",
+            "shapes": 60
+          },
+          {
+            "id": "drag-strip/driver-head/driver-portrait",
+            "shapes": 33
+          },
+          {
+            "id": "drag-strip/driver-head/driver-portrait/driver-jaw",
+            "shapes": 4
+          },
+          {
+            "id": "drag-strip/driver-head/driver-portrait/driver-ear-and-sideburn",
+            "shapes": 9
+          },
+          {
+            "id": "drag-strip/driver-head/driver-portrait/driver-nose",
+            "shapes": 4
+          },
+          {
+            "id": "drag-strip/driver-head/driver-portrait/driver-eye",
+            "shapes": 4
+          },
+          {
+            "id": "drag-strip/driver-head/driver-portrait/driver-eye/driver-pupil",
+            "shapes": 1
+          },
+          {
+            "id": "drag-strip/driver-head/driver-portrait/driver-smile",
+            "shapes": 5
+          },
+          {
+            "id": "drag-strip/driver-head/driver-portrait/driver-handlebar",
+            "shapes": 7
+          },
+          {
+            "id": "drag-strip/driver-head/open-face-helmet",
+            "shapes": 27
+          },
+          {
+            "id": "drag-strip/driver-head/open-face-helmet/goggle-strap",
+            "shapes": 3
+          },
+          {
+            "id": "drag-strip/driver-head/open-face-helmet/goggles",
+            "shapes": 11
+          },
+          {
+            "id": "drag-strip/at-the-wheel",
+            "shapes": 47
+          },
+          {
+            "id": "drag-strip/at-the-wheel/far-sleeve",
+            "shapes": 7
+          },
+          {
+            "id": "drag-strip/at-the-wheel/steering-column",
+            "shapes": 3
+          },
+          {
+            "id": "drag-strip/at-the-wheel/banjo-steering-wheel",
+            "shapes": 15
+          },
+          {
+            "id": "drag-strip/at-the-wheel/far-hand",
+            "shapes": 6
+          },
+          {
+            "id": "drag-strip/at-the-wheel/driving-arm",
+            "shapes": 10
+          },
+          {
+            "id": "drag-strip/at-the-wheel/gripping-hand",
+            "shapes": 6
+          },
+          {
+            "id": "drag-strip/hot-rod",
+            "shapes": 93
+          },
+          {
+            "id": "drag-strip/hot-rod/raked-windshield",
+            "shapes": 9
+          },
+          {
+            "id": "drag-strip/hot-rod/intake-trumpets",
+            "shapes": 18
+          },
+          {
+            "id": "drag-strip/hot-rod/intake-trumpets/velocity-stack-back",
+            "shapes": 6
+          },
+          {
+            "id": "drag-strip/hot-rod/intake-trumpets/velocity-stack-middle",
+            "shapes": 6
+          },
+          {
+            "id": "drag-strip/hot-rod/intake-trumpets/velocity-stack-front",
+            "shapes": 6
+          },
+          {
+            "id": "drag-strip/hot-rod/roadster-body",
+            "shapes": 38
+          },
+          {
+            "id": "drag-strip/hot-rod/roadster-body/flame-paint",
+            "shapes": 12
+          },
+          {
+            "id": "drag-strip/hot-rod/roadster-body/flame-paint/pinstriping",
+            "shapes": 1
+          },
+          {
+            "id": "drag-strip/hot-rod/roadster-body/flame-paint/flame-curls",
+            "shapes": 5
+          },
+          {
+            "id": "drag-strip/hot-rod/roadster-body/beltline",
+            "shapes": 3
+          },
+          {
+            "id": "drag-strip/hot-rod/roadster-body/chrome-handle",
+            "shapes": 4
+          },
+          {
+            "id": "drag-strip/hot-rod/roadster-body/radiator-shell",
+            "shapes": 5
+          },
+          {
+            "id": "drag-strip/hot-rod/roadster-body/headlamp",
+            "shapes": 7
+          },
+          {
+            "id": "drag-strip/hot-rod/rear-whitewall",
+            "shapes": 14
+          },
+          {
+            "id": "drag-strip/hot-rod/front-whitewall",
+            "shapes": 14
+          },
+          {
+            "id": "checkered-tablecloth-to-finish-flag",
+            "shapes": 62
+          },
+          {
+            "id": "checkered-tablecloth-to-finish-flag/gingham",
+            "shapes": 35
+          },
+          {
+            "id": "checkered-tablecloth-to-finish-flag/racing-checks",
+            "shapes": 18
+          },
+          {
+            "id": "checkered-tablecloth-to-finish-flag/counter-nosing",
+            "shapes": 4
+          },
+          {
+            "id": "checkered-tablecloth-to-finish-flag/flying-hem",
+            "shapes": 3
+          },
+          {
+            "id": "paper-and-press-grain",
+            "shapes": 2
+          }
+        ],
+        "skipped": []
+      }
+    }
+  ]
+}

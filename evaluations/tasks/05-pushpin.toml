@@ -1,0 +1,15 @@
+title = "Laser engraving"
+name = "pushpin.png"
+timeout_seconds = 600
+transparent = true
+
+[budgets]
+timeout_seconds = 7200
+canvas = [1024, 1024]
+
+[[calls]]
+mode = "create"
+prompt = """
+I'm laser engraving a pushpin for the lid of a pencil holder for my office. Draw just the pushpin, tilted with the point down to the left. Give it a chunky head and a cute face.
+It should be ready to go for the laser machine.
+"""

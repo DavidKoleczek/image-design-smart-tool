@@ -1,0 +1,49 @@
+{
+  "task": "02-pottery-shop-photo",
+  "title": "Product photo editing",
+  "name": "mug.png",
+  "seeds": [
+    "assets/mug.png"
+  ],
+  "method": "elevenlabs",
+  "model": "gpt-image-2.6-flare",
+  "label": "GPT Image 2.6 Flare",
+  "agent_provider": "codex",
+  "agent_model": "gpt-6.3-astra",
+  "reasoning_effort": "medium",
+  "transparent": false,
+  "timeout_seconds": 600,
+  "tool_version": "0.7.0",
+  "finished": "2026-12-29T18:46:25.158715+00:00",
+  "calls": [
+    {
+      "mode": "edit",
+      "prompt": "I'd like to use this photo on the shop page. Take the price sticker off the mug and fill it with black coffee to just below the rim.",
+      "references": [],
+      "seconds": 42.84,
+      "usage": {
+        "input_text_tokens": 102592,
+        "input_image_tokens": 0,
+        "output_tokens": 418,
+        "credits": null,
+        "cost": null
+      },
+      "image": "mug.png",
+      "width": 1024,
+      "height": 1024,
+      "generations": [
+        {
+          "method": "elevenlabs",
+          "status": "done",
+          "usage": {
+            "input_text_tokens": 0,
+            "input_image_tokens": 0,
+            "output_tokens": 0,
+            "credits": 206.10422751599998,
+            "cost": 0.037473
+          }
+        }
+      ]
+    }
+  ]
+}

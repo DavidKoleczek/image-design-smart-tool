@@ -1,0 +1,14 @@
+title = "Product photo editing"
+name = "mug.png"
+timeout_seconds = 600
+seeds = ["assets/mug.png"]
+
+[budgets]
+timeout_seconds = 7200
+canvas = [1024, 1024]
+
+[[calls]]
+mode = "edit"
+prompt = """
+I'd like to use this photo on the shop page. Take the price sticker off the mug and fill it with black coffee to just below the rim.
+"""

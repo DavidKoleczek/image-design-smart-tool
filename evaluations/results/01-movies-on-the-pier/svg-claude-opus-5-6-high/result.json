@@ -1,0 +1,1805 @@
+{
+  "task": "01-movies-on-the-pier",
+  "title": "Poster text editing",
+  "name": "movies-on-the-pier.svg",
+  "seeds": [],
+  "method": "svg",
+  "model": "claude-opus-5-6",
+  "label": "Claude Opus 5.6",
+  "agent_provider": "claude",
+  "agent_model": null,
+  "reasoning_effort": "high",
+  "transparent": false,
+  "timeout_seconds": 7200,
+  "tool_version": "0.7.0",
+  "finished": "2026-12-29T19:09:12.413611+00:00",
+  "calls": [
+    {
+      "mode": "draw",
+      "prompt": "Make a square poster for our outdoor movie night that looks like an airbrushed Miami travel poster from the 1980s. Show the audience from behind in folding chairs on a wooden pier, silhouetted against a coral sunset over Biscayne Bay. On the movie screen, a white convertible cruises past palm trees and Art Deco hotels.\n\nI want the title to be \"Movies on the Pier\" and simple block letters for \"Friday, July 12 at 8 PM\".",
+      "references": [],
+      "seconds": 422.67,
+      "usage": {
+        "input_text_tokens": 14,
+        "input_image_tokens": 0,
+        "output_tokens": 51747,
+        "credits": null,
+        "cost": 1.7058046000000002
+      },
+      "image": "stages/01-draw.png",
+      "width": 1024,
+      "height": 1024,
+      "svg": {
+        "name": "movies-on-the-pier.svg",
+        "budgets": {
+          "canvas": [
+            1024,
+            1024
+          ],
+          "max_bytes": null
+        },
+        "size": [
+          1024.0,
+          1024.0
+        ],
+        "view_box": [
+          0.0,
+          0.0,
+          1024.0,
+          1024.0
+        ],
+        "shapes": 1695,
+        "colors": [
+          "#000000",
+          "#0c5a63",
+          "#0f6a6c",
+          "#0f6b86",
+          "#0f9fbd",
+          "#12a6ac",
+          "#13807a",
+          "#190932",
+          "#19a7ad",
+          "#19b3b3",
+          "#1a0733",
+          "#1a8a7c",
+          "#1b0838",
+          "#1b0c33",
+          "#1c0c3a",
+          "#1d9c87",
+          "#210c3f",
+          "#22093d",
+          "#23123f",
+          "#2a0e47",
+          "#2aa58a",
+          "#2b1157",
+          "#2f104c",
+          "#34104b",
+          "#34124f",
+          "#35186b",
+          "#35205a",
+          "#371453",
+          "#3a1455",
+          "#3a1d3f",
+          "#3b2a5c",
+          "#3d2a72",
+          "#3dbb94",
+          "#3f1760",
+          "#3fb6bd",
+          "#431658",
+          "#451759",
+          "#471d60",
+          "#491e62",
+          "#4a1a60",
+          "#4a1a63",
+          "#4b1a60",
+          "#4b2274",
+          "#4c5f88",
+          "#521d66",
+          "#522364",
+          "#571f70",
+          "#582866",
+          "#5b3a78",
+          "#5d2067",
+          "#5d2167",
+          "#5fd3d3",
+          "#6a2383",
+          "#6a2468",
+          "#6a2670",
+          "#6a316a",
+          "#6a3390",
+          "#6a7a9c",
+          "#6b2670",
+          "#6d2475",
+          "#6e316b",
+          "#6f4f96",
+          "#752b7d",
+          "#75376d",
+          "#75386d",
+          "#75599f",
+          "#7a3f8c",
+          "#7b4a63",
+          "#7d2a78",
+          "#7d6ea8",
+          "#808080",
+          "#82466d",
+          "#853f71",
+          "#863d6f",
+          "#893e71",
+          "#8a2a7c",
+          "#8b3475",
+          "#8c2f7d",
+          "#8c4071",
+          "#8d2f82",
+          "#8d4472",
+          "#8d86b4",
+          "#8f6cad",
+          "#8f9fc0",
+          "#8fa6c0",
+          "#914674",
+          "#924b77",
+          "#984774",
+          "#984a75",
+          "#9d4975",
+          "#9fc9da",
+          "#9fe9cf",
+          "#a14b76",
+          "#a14d78",
+          "#a53a86",
+          "#a55078",
+          "#a5537f",
+          "#a583bd",
+          "#a74e78",
+          "#a85a4a",
+          "#a95079",
+          "#ab517a",
+          "#ac5078",
+          "#ae567a",
+          "#af547b",
+          "#b0527a",
+          "#b7274f",
+          "#b7597d",
+          "#b93183",
+          "#b9587d",
+          "#b9597e",
+          "#ba587d",
+          "#bb5a7e",
+          "#bf5b7f",
+          "#c2457f",
+          "#c4607f",
+          "#c76181",
+          "#c8f7f5",
+          "#c93f82",
+          "#c9476f",
+          "#c9487d",
+          "#cdb2f4",
+          "#d3a6cd",
+          "#d5e6f2",
+          "#d5f3dc",
+          "#d84f9b",
+          "#d8fbef",
+          "#d98f74",
+          "#d9b7a0",
+          "#d9b8e6",
+          "#dcc8fa",
+          "#dd4f7c",
+          "#dd9a7c",
+          "#e0559c",
+          "#e23b63",
+          "#e2a58e",
+          "#e6d4e0",
+          "#e8274f",
+          "#e8607a",
+          "#e9a184",
+          "#eadcff",
+          "#ee4f74",
+          "#ee5c79",
+          "#efab8b",
+          "#f0697a",
+          "#f3b394",
+          "#f4e6f0",
+          "#f6b999",
+          "#fdf1dc",
+          "#ff3d8b",
+          "#ff3f92",
+          "#ff5a86",
+          "#ff5fa8",
+          "#ff6a5e",
+          "#ff6f61",
+          "#ff7462",
+          "#ff7f9f",
+          "#ff8a66",
+          "#ff8f78",
+          "#ff8fa0",
+          "#ff9672",
+          "#ff9a4a",
+          "#ff9a5e",
+          "#ff9a6b",
+          "#ff9a80",
+          "#ff9aa0",
+          "#ff9c80",
+          "#ff9c84",
+          "#ff9d86",
+          "#ff9f86",
+          "#ff9fb8",
+          "#ff9fc4",
+          "#ffa588",
+          "#ffb08c",
+          "#ffb09a",
+          "#ffb27a",
+          "#ffb48f",
+          "#ffb58a",
+          "#ffb590",
+          "#ffbd68",
+          "#ffc08a",
+          "#ffc0cd",
+          "#ffc45e",
+          "#ffc6ac",
+          "#ffc777",
+          "#ffc890",
+          "#ffc98d",
+          "#ffd070",
+          "#ffd07c",
+          "#ffd0a0",
+          "#ffd0b0",
+          "#ffd1e2",
+          "#ffd84f",
+          "#ffd977",
+          "#ffd9a0",
+          "#ffd9b0",
+          "#ffd9b8",
+          "#ffd9c8",
+          "#ffe08d",
+          "#ffe0a8",
+          "#ffe3a0",
+          "#ffe3a6",
+          "#ffe3b4",
+          "#ffe48c",
+          "#ffe58f",
+          "#ffe7a0",
+          "#ffe7a6",
+          "#ffe9b0",
+          "#ffe9c4",
+          "#ffe9d2",
+          "#ffe9f2",
+          "#fff0b8",
+          "#fff0c9",
+          "#fff0d8",
+          "#fff2bd",
+          "#fff2c4",
+          "#fff2df",
+          "#fff3b0",
+          "#fff3c9",
+          "#fff3f8",
+          "#fff4e6",
+          "#fff6c4",
+          "#fff6cf",
+          "#fff6dc",
+          "#fff6ea",
+          "#fffaf0",
+          "#fffbe0",
+          "#fffce8",
+          "#ffffff"
+        ],
+        "bytes": 240874,
+        "texts": 0,
+        "parts": [
+          {
+            "id": "paper",
+            "shapes": 1
+          },
+          {
+            "id": "picture-panel",
+            "shapes": 1666
+          },
+          {
+            "id": "picture-panel/sky",
+            "shapes": 61
+          },
+          {
+            "id": "picture-panel/sky/stars",
+            "shapes": 60
+          },
+          {
+            "id": "picture-panel/sun",
+            "shapes": 2
+          },
+          {
+            "id": "picture-panel/clouds",
+            "shapes": 112
+          },
+          {
+            "id": "picture-panel/clouds/high-clouds",
+            "shapes": 28
+          },
+          {
+            "id": "picture-panel/clouds/high-clouds/cloud-930-232",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/high-clouds/cloud-90-262",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/high-clouds/cloud-905-108",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/high-clouds/cloud-70-118",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/low-clouds",
+            "shapes": 42
+          },
+          {
+            "id": "picture-panel/clouds/low-clouds/cloud-118-420",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/low-clouds/cloud-900-396",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/low-clouds/cloud-70-494",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/low-clouds/cloud-950-480",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/low-clouds/cloud-170-545",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/low-clouds/cloud-860-540",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/cloud-light",
+            "shapes": 42
+          },
+          {
+            "id": "picture-panel/clouds/cloud-light/cloud-130-409",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/cloud-light/cloud-890-385",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/cloud-light/cloud-80-485",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/cloud-light/cloud-945-471",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/cloud-light/cloud-930-221",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/cloud-light/cloud-80-251",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/gulls",
+            "shapes": 3
+          },
+          {
+            "id": "picture-panel/skyline",
+            "shapes": 101
+          },
+          {
+            "id": "picture-panel/skyline/far-towers",
+            "shapes": 12
+          },
+          {
+            "id": "picture-panel/skyline/near-towers",
+            "shapes": 15
+          },
+          {
+            "id": "picture-panel/skyline/window-lights",
+            "shapes": 73
+          },
+          {
+            "id": "picture-panel/bay",
+            "shapes": 342
+          },
+          {
+            "id": "picture-panel/bay/ripples",
+            "shapes": 110
+          },
+          {
+            "id": "picture-panel/bay/sun-glitter",
+            "shapes": 230
+          },
+          {
+            "id": "picture-panel/sailboats",
+            "shapes": 8
+          },
+          {
+            "id": "picture-panel/sailboats/sailboat-1",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/sailboats/sailboat-2",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/pier",
+            "shapes": 151
+          },
+          {
+            "id": "picture-panel/pier/boards",
+            "shapes": 144
+          },
+          {
+            "id": "picture-panel/pier/curbs",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/railings",
+            "shapes": 32
+          },
+          {
+            "id": "picture-panel/railings/ropes",
+            "shapes": 8
+          },
+          {
+            "id": "picture-panel/railings/pilings",
+            "shapes": 24
+          },
+          {
+            "id": "picture-panel/string-lights",
+            "shapes": 58
+          },
+          {
+            "id": "picture-panel/string-lights/poles-and-wires",
+            "shapes": 10
+          },
+          {
+            "id": "picture-panel/string-lights/bulbs",
+            "shapes": 48
+          },
+          {
+            "id": "picture-panel/movie-screen",
+            "shapes": 385
+          },
+          {
+            "id": "picture-panel/movie-screen/screen-stand",
+            "shapes": 16
+          },
+          {
+            "id": "picture-panel/movie-screen/screen-frame",
+            "shapes": 3
+          },
+          {
+            "id": "picture-panel/movie-screen/picture",
+            "shapes": 365
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film",
+            "shapes": 365
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/film-clouds",
+            "shapes": 6
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/art-deco-hotels",
+            "shapes": 203
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/art-deco-hotels/pink-hotel",
+            "shapes": 35
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/art-deco-hotels/cream-hotel",
+            "shapes": 61
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/art-deco-hotels/cream-hotel/hotel-sign",
+            "shapes": 12
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/art-deco-hotels/mint-hotel",
+            "shapes": 31
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/art-deco-hotels/lilac-hotel",
+            "shapes": 54
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/art-deco-hotels/peach-hotel",
+            "shapes": 22
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/street",
+            "shapes": 19
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/hedges",
+            "shapes": 9
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/palm-trees",
+            "shapes": 52
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/palm-trees/palm-1",
+            "shapes": 13
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/palm-trees/palm-2",
+            "shapes": 13
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/palm-trees/palm-3",
+            "shapes": 13
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/palm-trees/palm-4",
+            "shapes": 13
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/convertible",
+            "shapes": 74
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/convertible/speed-streaks",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/convertible/interior",
+            "shapes": 5
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/convertible/driver",
+            "shapes": 6
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/convertible/passenger",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/convertible/bodywork",
+            "shapes": 13
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/convertible/wheel-72",
+            "shapes": 15
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/convertible/wheel-272",
+            "shapes": 15
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/convertible/windshield",
+            "shapes": 3
+          },
+          {
+            "id": "picture-panel/pelican",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/audience",
+            "shapes": 336
+          },
+          {
+            "id": "picture-panel/audience/back-row",
+            "shapes": 118
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-shadows",
+            "shapes": 6
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people",
+            "shapes": 112
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-1",
+            "shapes": 17
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-1/back-1-figure",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-1/back-1-figure/back-1-head",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-2",
+            "shapes": 15
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-2/back-2-figure",
+            "shapes": 5
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-2/back-2-figure/back-2-head",
+            "shapes": 2
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-3",
+            "shapes": 17
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-3/back-3-figure",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-3/back-3-figure/back-3-head",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-4",
+            "shapes": 17
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-4/back-4-figure",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-4/back-4-figure/back-4-head",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-5",
+            "shapes": 17
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-5/back-5-figure",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-5/back-5-figure/back-5-head",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-6",
+            "shapes": 29
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-6/back-6-figure",
+            "shapes": 19
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-6/back-6-figure/back-6-head",
+            "shapes": 16
+          },
+          {
+            "id": "picture-panel/audience/middle-row",
+            "shapes": 110
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-shadows",
+            "shapes": 6
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people",
+            "shapes": 104
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-1",
+            "shapes": 16
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-1/middle-1-figure",
+            "shapes": 6
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-1/middle-1-figure/middle-1-head",
+            "shapes": 3
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-2",
+            "shapes": 17
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-2/middle-2-figure",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-2/middle-2-figure/middle-2-head",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-3",
+            "shapes": 17
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-3/middle-3-figure",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-3/middle-3-figure/middle-3-head",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-4",
+            "shapes": 21
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-4/middle-4-figure",
+            "shapes": 11
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-4/middle-4-figure/middle-4-head",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-5",
+            "shapes": 16
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-5/middle-5-figure",
+            "shapes": 6
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-5/middle-5-figure/middle-5-head",
+            "shapes": 3
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-6",
+            "shapes": 17
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-6/middle-6-figure",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-6/middle-6-figure/middle-6-head",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/audience/front-row",
+            "shapes": 108
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-shadows",
+            "shapes": 5
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people",
+            "shapes": 103
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-1",
+            "shapes": 18
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-1/front-1-figure",
+            "shapes": 8
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-1/front-1-figure/front-1-head",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-2",
+            "shapes": 29
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-2/front-2-figure",
+            "shapes": 19
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-2/front-2-figure/front-2-head",
+            "shapes": 16
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-3",
+            "shapes": 16
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-3/front-3-figure",
+            "shapes": 8
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-3/front-3-figure/front-3-head",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-4",
+            "shapes": 23
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-4/front-4-figure",
+            "shapes": 13
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-4/front-4-figure/front-4-head",
+            "shapes": 2
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-5",
+            "shapes": 17
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-5/front-5-figure",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-5/front-5-figure/front-5-head",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/title",
+            "shapes": 66
+          },
+          {
+            "id": "picture-panel/title/title-shadow",
+            "shapes": 15
+          },
+          {
+            "id": "picture-panel/title/title-shadow/movies-0",
+            "shapes": 6
+          },
+          {
+            "id": "picture-panel/title/title-shadow/on-the-pier-1",
+            "shapes": 9
+          },
+          {
+            "id": "picture-panel/title/title-outline",
+            "shapes": 15
+          },
+          {
+            "id": "picture-panel/title/title-outline/movies-0",
+            "shapes": 6
+          },
+          {
+            "id": "picture-panel/title/title-outline/on-the-pier-1",
+            "shapes": 9
+          },
+          {
+            "id": "picture-panel/title/title-neon",
+            "shapes": 15
+          },
+          {
+            "id": "picture-panel/title/title-neon/movies-0",
+            "shapes": 6
+          },
+          {
+            "id": "picture-panel/title/title-neon/on-the-pier-1",
+            "shapes": 9
+          },
+          {
+            "id": "picture-panel/title/title-face",
+            "shapes": 15
+          },
+          {
+            "id": "picture-panel/title/title-face/movies-0",
+            "shapes": 6
+          },
+          {
+            "id": "picture-panel/title/title-face/on-the-pier-1",
+            "shapes": 9
+          },
+          {
+            "id": "picture-panel/title/title-glints",
+            "shapes": 6
+          },
+          {
+            "id": "picture-panel/airbrush-grain",
+            "shapes": 1
+          },
+          {
+            "id": "keyline",
+            "shapes": 1
+          },
+          {
+            "id": "date",
+            "shapes": 24
+          },
+          {
+            "id": "date/date-stripes",
+            "shapes": 6
+          },
+          {
+            "id": "date/date-letters",
+            "shapes": 18
+          }
+        ],
+        "skipped": []
+      }
+    },
+    {
+      "mode": "edit",
+      "prompt": "We've moved it to Saturday, July 13 at 8 PM. Update the date and keep the artwork and lettering style the same.",
+      "references": [],
+      "seconds": 34.28,
+      "usage": {
+        "input_text_tokens": 12,
+        "input_image_tokens": 0,
+        "output_tokens": 2779,
+        "credits": null,
+        "cost": 0.28646440000000006
+      },
+      "image": "movies-on-the-pier.svg",
+      "width": 1024,
+      "height": 1024,
+      "preview": "movies-on-the-pier.png",
+      "svg": {
+        "name": "movies-on-the-pier.svg",
+        "budgets": {
+          "canvas": [
+            1024,
+            1024
+          ],
+          "max_bytes": null
+        },
+        "size": [
+          1024.0,
+          1024.0
+        ],
+        "view_box": [
+          0.0,
+          0.0,
+          1024.0,
+          1024.0
+        ],
+        "shapes": 1697,
+        "colors": [
+          "#000000",
+          "#0c5a63",
+          "#0f6a6c",
+          "#0f6b86",
+          "#0f9fbd",
+          "#12a6ac",
+          "#13807a",
+          "#190932",
+          "#19a7ad",
+          "#19b3b3",
+          "#1a0733",
+          "#1a8a7c",
+          "#1b0838",
+          "#1b0c33",
+          "#1c0c3a",
+          "#1d9c87",
+          "#210c3f",
+          "#22093d",
+          "#23123f",
+          "#2a0e47",
+          "#2aa58a",
+          "#2b1157",
+          "#2f104c",
+          "#34104b",
+          "#34124f",
+          "#35186b",
+          "#35205a",
+          "#371453",
+          "#3a1455",
+          "#3a1d3f",
+          "#3b2a5c",
+          "#3d2a72",
+          "#3dbb94",
+          "#3f1760",
+          "#3fb6bd",
+          "#431658",
+          "#451759",
+          "#471d60",
+          "#491e62",
+          "#4a1a60",
+          "#4a1a63",
+          "#4b1a60",
+          "#4b2274",
+          "#4c5f88",
+          "#521d66",
+          "#522364",
+          "#571f70",
+          "#582866",
+          "#5b3a78",
+          "#5d2067",
+          "#5d2167",
+          "#5fd3d3",
+          "#6a2383",
+          "#6a2468",
+          "#6a2670",
+          "#6a316a",
+          "#6a3390",
+          "#6a7a9c",
+          "#6b2670",
+          "#6d2475",
+          "#6e316b",
+          "#6f4f96",
+          "#752b7d",
+          "#75376d",
+          "#75386d",
+          "#75599f",
+          "#7a3f8c",
+          "#7b4a63",
+          "#7d2a78",
+          "#7d6ea8",
+          "#808080",
+          "#82466d",
+          "#853f71",
+          "#863d6f",
+          "#893e71",
+          "#8a2a7c",
+          "#8b3475",
+          "#8c2f7d",
+          "#8c4071",
+          "#8d2f82",
+          "#8d4472",
+          "#8d86b4",
+          "#8f6cad",
+          "#8f9fc0",
+          "#8fa6c0",
+          "#914674",
+          "#924b77",
+          "#984774",
+          "#984a75",
+          "#9d4975",
+          "#9fc9da",
+          "#9fe9cf",
+          "#a14b76",
+          "#a14d78",
+          "#a53a86",
+          "#a55078",
+          "#a5537f",
+          "#a583bd",
+          "#a74e78",
+          "#a85a4a",
+          "#a95079",
+          "#ab517a",
+          "#ac5078",
+          "#ae567a",
+          "#af547b",
+          "#b0527a",
+          "#b7274f",
+          "#b7597d",
+          "#b93183",
+          "#b9587d",
+          "#b9597e",
+          "#ba587d",
+          "#bb5a7e",
+          "#bf5b7f",
+          "#c2457f",
+          "#c4607f",
+          "#c76181",
+          "#c8f7f5",
+          "#c93f82",
+          "#c9476f",
+          "#c9487d",
+          "#cdb2f4",
+          "#d3a6cd",
+          "#d5e6f2",
+          "#d5f3dc",
+          "#d84f9b",
+          "#d8fbef",
+          "#d98f74",
+          "#d9b7a0",
+          "#d9b8e6",
+          "#dcc8fa",
+          "#dd4f7c",
+          "#dd9a7c",
+          "#e0559c",
+          "#e23b63",
+          "#e2a58e",
+          "#e6d4e0",
+          "#e8274f",
+          "#e8607a",
+          "#e9a184",
+          "#eadcff",
+          "#ee4f74",
+          "#ee5c79",
+          "#efab8b",
+          "#f0697a",
+          "#f3b394",
+          "#f4e6f0",
+          "#f6b999",
+          "#fdf1dc",
+          "#ff3d8b",
+          "#ff3f92",
+          "#ff5a86",
+          "#ff5fa8",
+          "#ff6a5e",
+          "#ff6f61",
+          "#ff7462",
+          "#ff7f9f",
+          "#ff8a66",
+          "#ff8f78",
+          "#ff8fa0",
+          "#ff9672",
+          "#ff9a4a",
+          "#ff9a5e",
+          "#ff9a6b",
+          "#ff9a80",
+          "#ff9aa0",
+          "#ff9c80",
+          "#ff9c84",
+          "#ff9d86",
+          "#ff9f86",
+          "#ff9fb8",
+          "#ff9fc4",
+          "#ffa588",
+          "#ffb08c",
+          "#ffb09a",
+          "#ffb27a",
+          "#ffb48f",
+          "#ffb58a",
+          "#ffb590",
+          "#ffbd68",
+          "#ffc08a",
+          "#ffc0cd",
+          "#ffc45e",
+          "#ffc6ac",
+          "#ffc777",
+          "#ffc890",
+          "#ffc98d",
+          "#ffd070",
+          "#ffd07c",
+          "#ffd0a0",
+          "#ffd0b0",
+          "#ffd1e2",
+          "#ffd84f",
+          "#ffd977",
+          "#ffd9a0",
+          "#ffd9b0",
+          "#ffd9b8",
+          "#ffd9c8",
+          "#ffe08d",
+          "#ffe0a8",
+          "#ffe3a0",
+          "#ffe3a6",
+          "#ffe3b4",
+          "#ffe48c",
+          "#ffe58f",
+          "#ffe7a0",
+          "#ffe7a6",
+          "#ffe9b0",
+          "#ffe9c4",
+          "#ffe9d2",
+          "#ffe9f2",
+          "#fff0b8",
+          "#fff0c9",
+          "#fff0d8",
+          "#fff2bd",
+          "#fff2c4",
+          "#fff2df",
+          "#fff3b0",
+          "#fff3c9",
+          "#fff3f8",
+          "#fff4e6",
+          "#fff6c4",
+          "#fff6cf",
+          "#fff6dc",
+          "#fff6ea",
+          "#fffaf0",
+          "#fffbe0",
+          "#fffce8",
+          "#ffffff"
+        ],
+        "bytes": 241484,
+        "texts": 0,
+        "parts": [
+          {
+            "id": "paper",
+            "shapes": 1
+          },
+          {
+            "id": "picture-panel",
+            "shapes": 1666
+          },
+          {
+            "id": "picture-panel/sky",
+            "shapes": 61
+          },
+          {
+            "id": "picture-panel/sky/stars",
+            "shapes": 60
+          },
+          {
+            "id": "picture-panel/sun",
+            "shapes": 2
+          },
+          {
+            "id": "picture-panel/clouds",
+            "shapes": 112
+          },
+          {
+            "id": "picture-panel/clouds/high-clouds",
+            "shapes": 28
+          },
+          {
+            "id": "picture-panel/clouds/high-clouds/cloud-930-232",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/high-clouds/cloud-90-262",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/high-clouds/cloud-905-108",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/high-clouds/cloud-70-118",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/low-clouds",
+            "shapes": 42
+          },
+          {
+            "id": "picture-panel/clouds/low-clouds/cloud-118-420",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/low-clouds/cloud-900-396",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/low-clouds/cloud-70-494",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/low-clouds/cloud-950-480",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/low-clouds/cloud-170-545",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/low-clouds/cloud-860-540",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/cloud-light",
+            "shapes": 42
+          },
+          {
+            "id": "picture-panel/clouds/cloud-light/cloud-130-409",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/cloud-light/cloud-890-385",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/cloud-light/cloud-80-485",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/cloud-light/cloud-945-471",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/cloud-light/cloud-930-221",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/clouds/cloud-light/cloud-80-251",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/gulls",
+            "shapes": 3
+          },
+          {
+            "id": "picture-panel/skyline",
+            "shapes": 101
+          },
+          {
+            "id": "picture-panel/skyline/far-towers",
+            "shapes": 12
+          },
+          {
+            "id": "picture-panel/skyline/near-towers",
+            "shapes": 15
+          },
+          {
+            "id": "picture-panel/skyline/window-lights",
+            "shapes": 73
+          },
+          {
+            "id": "picture-panel/bay",
+            "shapes": 342
+          },
+          {
+            "id": "picture-panel/bay/ripples",
+            "shapes": 110
+          },
+          {
+            "id": "picture-panel/bay/sun-glitter",
+            "shapes": 230
+          },
+          {
+            "id": "picture-panel/sailboats",
+            "shapes": 8
+          },
+          {
+            "id": "picture-panel/sailboats/sailboat-1",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/sailboats/sailboat-2",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/pier",
+            "shapes": 151
+          },
+          {
+            "id": "picture-panel/pier/boards",
+            "shapes": 144
+          },
+          {
+            "id": "picture-panel/pier/curbs",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/railings",
+            "shapes": 32
+          },
+          {
+            "id": "picture-panel/railings/ropes",
+            "shapes": 8
+          },
+          {
+            "id": "picture-panel/railings/pilings",
+            "shapes": 24
+          },
+          {
+            "id": "picture-panel/string-lights",
+            "shapes": 58
+          },
+          {
+            "id": "picture-panel/string-lights/poles-and-wires",
+            "shapes": 10
+          },
+          {
+            "id": "picture-panel/string-lights/bulbs",
+            "shapes": 48
+          },
+          {
+            "id": "picture-panel/movie-screen",
+            "shapes": 385
+          },
+          {
+            "id": "picture-panel/movie-screen/screen-stand",
+            "shapes": 16
+          },
+          {
+            "id": "picture-panel/movie-screen/screen-frame",
+            "shapes": 3
+          },
+          {
+            "id": "picture-panel/movie-screen/picture",
+            "shapes": 365
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film",
+            "shapes": 365
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/film-clouds",
+            "shapes": 6
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/art-deco-hotels",
+            "shapes": 203
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/art-deco-hotels/pink-hotel",
+            "shapes": 35
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/art-deco-hotels/cream-hotel",
+            "shapes": 61
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/art-deco-hotels/cream-hotel/hotel-sign",
+            "shapes": 12
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/art-deco-hotels/mint-hotel",
+            "shapes": 31
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/art-deco-hotels/lilac-hotel",
+            "shapes": 54
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/art-deco-hotels/peach-hotel",
+            "shapes": 22
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/street",
+            "shapes": 19
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/hedges",
+            "shapes": 9
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/palm-trees",
+            "shapes": 52
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/palm-trees/palm-1",
+            "shapes": 13
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/palm-trees/palm-2",
+            "shapes": 13
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/palm-trees/palm-3",
+            "shapes": 13
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/palm-trees/palm-4",
+            "shapes": 13
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/convertible",
+            "shapes": 74
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/convertible/speed-streaks",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/convertible/interior",
+            "shapes": 5
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/convertible/driver",
+            "shapes": 6
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/convertible/passenger",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/convertible/bodywork",
+            "shapes": 13
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/convertible/wheel-72",
+            "shapes": 15
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/convertible/wheel-272",
+            "shapes": 15
+          },
+          {
+            "id": "picture-panel/movie-screen/picture/film/convertible/windshield",
+            "shapes": 3
+          },
+          {
+            "id": "picture-panel/pelican",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/audience",
+            "shapes": 336
+          },
+          {
+            "id": "picture-panel/audience/back-row",
+            "shapes": 118
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-shadows",
+            "shapes": 6
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people",
+            "shapes": 112
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-1",
+            "shapes": 17
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-1/back-1-figure",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-1/back-1-figure/back-1-head",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-2",
+            "shapes": 15
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-2/back-2-figure",
+            "shapes": 5
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-2/back-2-figure/back-2-head",
+            "shapes": 2
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-3",
+            "shapes": 17
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-3/back-3-figure",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-3/back-3-figure/back-3-head",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-4",
+            "shapes": 17
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-4/back-4-figure",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-4/back-4-figure/back-4-head",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-5",
+            "shapes": 17
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-5/back-5-figure",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-5/back-5-figure/back-5-head",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-6",
+            "shapes": 29
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-6/back-6-figure",
+            "shapes": 19
+          },
+          {
+            "id": "picture-panel/audience/back-row/back-people/back-6/back-6-figure/back-6-head",
+            "shapes": 16
+          },
+          {
+            "id": "picture-panel/audience/middle-row",
+            "shapes": 110
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-shadows",
+            "shapes": 6
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people",
+            "shapes": 104
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-1",
+            "shapes": 16
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-1/middle-1-figure",
+            "shapes": 6
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-1/middle-1-figure/middle-1-head",
+            "shapes": 3
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-2",
+            "shapes": 17
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-2/middle-2-figure",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-2/middle-2-figure/middle-2-head",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-3",
+            "shapes": 17
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-3/middle-3-figure",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-3/middle-3-figure/middle-3-head",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-4",
+            "shapes": 21
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-4/middle-4-figure",
+            "shapes": 11
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-4/middle-4-figure/middle-4-head",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-5",
+            "shapes": 16
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-5/middle-5-figure",
+            "shapes": 6
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-5/middle-5-figure/middle-5-head",
+            "shapes": 3
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-6",
+            "shapes": 17
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-6/middle-6-figure",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/audience/middle-row/middle-people/middle-6/middle-6-figure/middle-6-head",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/audience/front-row",
+            "shapes": 108
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-shadows",
+            "shapes": 5
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people",
+            "shapes": 103
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-1",
+            "shapes": 18
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-1/front-1-figure",
+            "shapes": 8
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-1/front-1-figure/front-1-head",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-2",
+            "shapes": 29
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-2/front-2-figure",
+            "shapes": 19
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-2/front-2-figure/front-2-head",
+            "shapes": 16
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-3",
+            "shapes": 16
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-3/front-3-figure",
+            "shapes": 8
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-3/front-3-figure/front-3-head",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-4",
+            "shapes": 23
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-4/front-4-figure",
+            "shapes": 13
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-4/front-4-figure/front-4-head",
+            "shapes": 2
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-5",
+            "shapes": 17
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-5/front-5-figure",
+            "shapes": 7
+          },
+          {
+            "id": "picture-panel/audience/front-row/front-people/front-5/front-5-figure/front-5-head",
+            "shapes": 4
+          },
+          {
+            "id": "picture-panel/title",
+            "shapes": 66
+          },
+          {
+            "id": "picture-panel/title/title-shadow",
+            "shapes": 15
+          },
+          {
+            "id": "picture-panel/title/title-shadow/movies-0",
+            "shapes": 6
+          },
+          {
+            "id": "picture-panel/title/title-shadow/on-the-pier-1",
+            "shapes": 9
+          },
+          {
+            "id": "picture-panel/title/title-outline",
+            "shapes": 15
+          },
+          {
+            "id": "picture-panel/title/title-outline/movies-0",
+            "shapes": 6
+          },
+          {
+            "id": "picture-panel/title/title-outline/on-the-pier-1",
+            "shapes": 9
+          },
+          {
+            "id": "picture-panel/title/title-neon",
+            "shapes": 15
+          },
+          {
+            "id": "picture-panel/title/title-neon/movies-0",
+            "shapes": 6
+          },
+          {
+            "id": "picture-panel/title/title-neon/on-the-pier-1",
+            "shapes": 9
+          },
+          {
+            "id": "picture-panel/title/title-face",
+            "shapes": 15
+          },
+          {
+            "id": "picture-panel/title/title-face/movies-0",
+            "shapes": 6
+          },
+          {
+            "id": "picture-panel/title/title-face/on-the-pier-1",
+            "shapes": 9
+          },
+          {
+            "id": "picture-panel/title/title-glints",
+            "shapes": 6
+          },
+          {
+            "id": "picture-panel/airbrush-grain",
+            "shapes": 1
+          },
+          {
+            "id": "keyline",
+            "shapes": 1
+          },
+          {
+            "id": "date",
+            "shapes": 26
+          },
+          {
+            "id": "date/date-stripes",
+            "shapes": 6
+          },
+          {
+            "id": "date/date-letters",
+            "shapes": 20
+          }
+        ],
+        "skipped": []
+      }
+    }
+  ]
+}

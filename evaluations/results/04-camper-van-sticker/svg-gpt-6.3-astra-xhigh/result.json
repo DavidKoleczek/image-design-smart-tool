@@ -1,0 +1,893 @@
+{
+  "task": "04-camper-van-sticker",
+  "title": "Sticker variations",
+  "name": "camper-van.svg",
+  "seeds": [],
+  "method": "svg",
+  "model": "gpt-6.3-astra",
+  "label": "GPT-6.3 Astra",
+  "agent_provider": "codex",
+  "agent_model": null,
+  "reasoning_effort": "xhigh",
+  "transparent": true,
+  "timeout_seconds": 7200,
+  "tool_version": "0.7.0",
+  "finished": "2026-12-29T19:15:03.737552+00:00",
+  "calls": [
+    {
+      "mode": "draw",
+      "prompt": "Draw a die-cut sticker of a vintage camper van seen from the side. Give it a cream top, a burnt orange body and a striped surfboard strapped to the roof rack. Put a white border around the whole silhouette and leave the background transparent.",
+      "references": [],
+      "seconds": 462.18,
+      "usage": {
+        "input_text_tokens": 472207,
+        "input_image_tokens": 0,
+        "output_tokens": 18009,
+        "credits": null,
+        "cost": null
+      },
+      "image": "stages/01-draw.png",
+      "width": 768,
+      "height": 512,
+      "svg": {
+        "name": "camper-van.svg",
+        "budgets": {
+          "canvas": [
+            768,
+            512
+          ],
+          "max_bytes": null
+        },
+        "size": [
+          768.0,
+          512.0
+        ],
+        "view_box": [
+          0.0,
+          0.0,
+          768.0,
+          512.0
+        ],
+        "shapes": 273,
+        "colors": [
+          "#0b202a",
+          "#12515d",
+          "#142b34",
+          "#23b8b4",
+          "#277683",
+          "#31505a",
+          "#541f1a",
+          "#5bb1b5",
+          "#68e3cf",
+          "#6d9295",
+          "#80291c",
+          "#a7f4dd",
+          "#aa4f1f",
+          "#ac5627",
+          "#ae351c",
+          "#b4e3d5",
+          "#b8d2cb",
+          "#ba5825",
+          "#c29561",
+          "#c6421c",
+          "#d4531d",
+          "#d83d1d",
+          "#e6c690",
+          "#eb7029",
+          "#eb8c25",
+          "#f67a31",
+          "#f6d79f",
+          "#f94527",
+          "#ffab58",
+          "#ffbb37",
+          "#ffe68c",
+          "#fff0cb",
+          "#fffae5",
+          "#fffef1",
+          "#ffffff"
+        ],
+        "bytes": 28895,
+        "texts": 0,
+        "parts": [
+          {
+            "id": "sticker",
+            "shapes": 266
+          },
+          {
+            "id": "sticker/white-die-cut",
+            "shapes": 20
+          },
+          {
+            "id": "sticker/camper",
+            "shapes": 246
+          },
+          {
+            "id": "sticker/camper/chassis",
+            "shapes": 7
+          },
+          {
+            "id": "sticker/camper/chassis/running-board",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/camper/front-wheel",
+            "shapes": 24
+          },
+          {
+            "id": "sticker/camper/front-wheel/front-tire",
+            "shapes": 5
+          },
+          {
+            "id": "sticker/camper/front-wheel/front-rim",
+            "shapes": 13
+          },
+          {
+            "id": "sticker/camper/front-wheel/front-hubcap",
+            "shapes": 6
+          },
+          {
+            "id": "sticker/camper/rear-wheel",
+            "shapes": 24
+          },
+          {
+            "id": "sticker/camper/rear-wheel/rear-tire",
+            "shapes": 5
+          },
+          {
+            "id": "sticker/camper/rear-wheel/rear-rim",
+            "shapes": 13
+          },
+          {
+            "id": "sticker/camper/rear-wheel/rear-hubcap",
+            "shapes": 6
+          },
+          {
+            "id": "sticker/camper/coachwork",
+            "shapes": 27
+          },
+          {
+            "id": "sticker/camper/coachwork/two-tone-paint",
+            "shapes": 18
+          },
+          {
+            "id": "sticker/camper/coachwork/two-tone-paint/sunset-stripes",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/camper/coachwork/two-tone-paint/rocker-panel",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/camper/coachwork/two-tone-paint/cab-door-seam",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/coachwork/two-tone-paint/sliding-door-seam",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/coachwork/belt-trim",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/coachwork/wheel-arch-lips",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/camper/cream-roof",
+            "shapes": 5
+          },
+          {
+            "id": "sticker/camper/windows",
+            "shapes": 58
+          },
+          {
+            "id": "sticker/camper/windows/cab-windshield",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/windows/cab-windshield/windshield-shine",
+            "shapes": 1
+          },
+          {
+            "id": "sticker/camper/windows/cab-window",
+            "shapes": 16
+          },
+          {
+            "id": "sticker/camper/windows/cab-window/driving-compartment",
+            "shapes": 13
+          },
+          {
+            "id": "sticker/camper/windows/cab-window/driving-compartment/front-seat",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/windows/cab-window/driving-compartment/steering-wheel",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/windows/cab-window/driving-compartment/cab-reflections",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/windows/cab-window/driving-compartment/quarter-light",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/camper/windows/lounge-window",
+            "shapes": 21
+          },
+          {
+            "id": "sticker/camper/windows/lounge-window/lounge-interior",
+            "shapes": 18
+          },
+          {
+            "id": "sticker/camper/windows/lounge-window/lounge-interior/front-drape",
+            "shapes": 6
+          },
+          {
+            "id": "sticker/camper/windows/lounge-window/lounge-interior/lounge-drape",
+            "shapes": 6
+          },
+          {
+            "id": "sticker/camper/windows/lounge-window/lounge-interior/lounge-reflections",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/windows/bedroom-window",
+            "shapes": 18
+          },
+          {
+            "id": "sticker/camper/windows/bedroom-window/bedroom-interior",
+            "shapes": 15
+          },
+          {
+            "id": "sticker/camper/windows/bedroom-window/bedroom-interior/bedroom-drape",
+            "shapes": 6
+          },
+          {
+            "id": "sticker/camper/windows/bedroom-window/bedroom-interior/bedroom-reflections",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/windows/bedroom-window/bedroom-interior/sliding-pane",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/engine-air-intake",
+            "shapes": 14
+          },
+          {
+            "id": "sticker/camper/exterior-fittings",
+            "shapes": 45
+          },
+          {
+            "id": "sticker/camper/exterior-fittings/door-hardware",
+            "shapes": 14
+          },
+          {
+            "id": "sticker/camper/exterior-fittings/door-hardware/driver-handle",
+            "shapes": 5
+          },
+          {
+            "id": "sticker/camper/exterior-fittings/door-hardware/camper-handle",
+            "shapes": 5
+          },
+          {
+            "id": "sticker/camper/exterior-fittings/side-mirror",
+            "shapes": 6
+          },
+          {
+            "id": "sticker/camper/exterior-fittings/lighting",
+            "shapes": 13
+          },
+          {
+            "id": "sticker/camper/exterior-fittings/lighting/headlight",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/camper/exterior-fittings/lighting/indicator",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/camper/exterior-fittings/lighting/tail-light",
+            "shapes": 7
+          },
+          {
+            "id": "sticker/camper/exterior-fittings/bumpers",
+            "shapes": 12
+          },
+          {
+            "id": "sticker/camper/exterior-fittings/bumpers/front-bumper",
+            "shapes": 6
+          },
+          {
+            "id": "sticker/camper/exterior-fittings/bumpers/rear-bumper",
+            "shapes": 6
+          },
+          {
+            "id": "sticker/camper/roof-rack",
+            "shapes": 14
+          },
+          {
+            "id": "sticker/camper/roof-rack/rack-foot-1",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/camper/roof-rack/rack-foot-2",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/camper/roof-rack/timber-rail",
+            "shapes": 6
+          },
+          {
+            "id": "sticker/camper/surfboard",
+            "shapes": 16
+          },
+          {
+            "id": "sticker/camper/surfboard/swept-fin",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/camper/surfboard/swept-fin/fin-band",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/camper/surfboard/longboard",
+            "shapes": 12
+          },
+          {
+            "id": "sticker/camper/surfboard/longboard/board-paint",
+            "shapes": 10
+          },
+          {
+            "id": "sticker/camper/surfboard/longboard/board-paint/racing-stripes",
+            "shapes": 6
+          },
+          {
+            "id": "sticker/camper/surfboard/longboard/board-paint/lower-rail",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/camper/board-tie-downs",
+            "shapes": 12
+          },
+          {
+            "id": "sticker/camper/board-tie-downs/strap-1",
+            "shapes": 6
+          },
+          {
+            "id": "sticker/camper/board-tie-downs/strap-2",
+            "shapes": 6
+          }
+        ],
+        "skipped": []
+      }
+    },
+    {
+      "mode": "edit",
+      "prompt": "Make a winter version.",
+      "references": [],
+      "seconds": 428.56,
+      "usage": {
+        "input_text_tokens": 723671,
+        "input_image_tokens": 0,
+        "output_tokens": 16398,
+        "credits": null,
+        "cost": null
+      },
+      "image": "camper-van.svg",
+      "width": 768,
+      "height": 512,
+      "preview": "camper-van.png",
+      "svg": {
+        "name": "camper-van.svg",
+        "budgets": {
+          "canvas": [
+            768,
+            512
+          ],
+          "max_bytes": null
+        },
+        "size": [
+          768.0,
+          512.0
+        ],
+        "view_box": [
+          0.0,
+          0.0,
+          768.0,
+          512.0
+        ],
+        "shapes": 464,
+        "colors": [
+          "#0a1c2a",
+          "#0ba3b2",
+          "#112a39",
+          "#133954",
+          "#16637a",
+          "#236283",
+          "#2d5065",
+          "#57e2d4",
+          "#5e1d1d",
+          "#61bcca",
+          "#6995a6",
+          "#81261c",
+          "#93cae5",
+          "#aa4f1f",
+          "#ac5627",
+          "#b3311e",
+          "#ba5825",
+          "#baecf4",
+          "#bd9469",
+          "#befff2",
+          "#c0dce3",
+          "#c63520",
+          "#ceedfc",
+          "#d83d1d",
+          "#df491f",
+          "#e7caa0",
+          "#eb8c25",
+          "#ecfaff",
+          "#f4d8ac",
+          "#f5692b",
+          "#f94527",
+          "#ff7c3b",
+          "#ffad66",
+          "#ffbb37",
+          "#ffe68c",
+          "#fff2d4",
+          "#fffbed",
+          "#fffef1",
+          "#ffffff"
+        ],
+        "bytes": 52194,
+        "texts": 0,
+        "parts": [
+          {
+            "id": "sticker",
+            "shapes": 457
+          },
+          {
+            "id": "sticker/white-die-cut",
+            "shapes": 28
+          },
+          {
+            "id": "sticker/camper",
+            "shapes": 429
+          },
+          {
+            "id": "sticker/camper/chassis",
+            "shapes": 7
+          },
+          {
+            "id": "sticker/camper/chassis/running-board",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/camper/front-wheel",
+            "shapes": 39
+          },
+          {
+            "id": "sticker/camper/front-wheel/front-tire",
+            "shapes": 20
+          },
+          {
+            "id": "sticker/camper/front-wheel/front-tire/front-winter-tread",
+            "shapes": 15
+          },
+          {
+            "id": "sticker/camper/front-wheel/front-rim",
+            "shapes": 13
+          },
+          {
+            "id": "sticker/camper/front-wheel/front-hubcap",
+            "shapes": 6
+          },
+          {
+            "id": "sticker/camper/rear-wheel",
+            "shapes": 39
+          },
+          {
+            "id": "sticker/camper/rear-wheel/rear-tire",
+            "shapes": 20
+          },
+          {
+            "id": "sticker/camper/rear-wheel/rear-tire/rear-winter-tread",
+            "shapes": 15
+          },
+          {
+            "id": "sticker/camper/rear-wheel/rear-rim",
+            "shapes": 13
+          },
+          {
+            "id": "sticker/camper/rear-wheel/rear-hubcap",
+            "shapes": 6
+          },
+          {
+            "id": "sticker/camper/coachwork",
+            "shapes": 43
+          },
+          {
+            "id": "sticker/camper/coachwork/two-tone-paint",
+            "shapes": 34
+          },
+          {
+            "id": "sticker/camper/coachwork/two-tone-paint/snowflake-on-cab-door",
+            "shapes": 8
+          },
+          {
+            "id": "sticker/camper/coachwork/two-tone-paint/alpine-stripes",
+            "shapes": 10
+          },
+          {
+            "id": "sticker/camper/coachwork/two-tone-paint/alpine-stripes/golden-sunset",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/camper/coachwork/two-tone-paint/alpine-stripes/snow-covered-peaks",
+            "shapes": 5
+          },
+          {
+            "id": "sticker/camper/coachwork/two-tone-paint/alpine-stripes/fir-tree-decal",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/coachwork/two-tone-paint/rocker-panel",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/camper/coachwork/two-tone-paint/cab-door-seam",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/coachwork/two-tone-paint/sliding-door-seam",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/coachwork/belt-trim",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/coachwork/wheel-arch-lips",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/camper/cream-roof",
+            "shapes": 5
+          },
+          {
+            "id": "sticker/camper/snow-on-roof",
+            "shapes": 5
+          },
+          {
+            "id": "sticker/camper/snow-on-roof/snowbank-shade",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/windows",
+            "shapes": 123
+          },
+          {
+            "id": "sticker/camper/windows/cab-windshield",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/windows/cab-windshield/windshield-shine",
+            "shapes": 1
+          },
+          {
+            "id": "sticker/camper/windows/cab-window",
+            "shapes": 16
+          },
+          {
+            "id": "sticker/camper/windows/cab-window/driving-compartment",
+            "shapes": 13
+          },
+          {
+            "id": "sticker/camper/windows/cab-window/driving-compartment/front-seat",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/windows/cab-window/driving-compartment/steering-wheel",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/windows/cab-window/driving-compartment/cab-reflections",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/windows/cab-window/driving-compartment/quarter-light",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/camper/windows/lounge-window",
+            "shapes": 38
+          },
+          {
+            "id": "sticker/camper/windows/lounge-window/lounge-interior",
+            "shapes": 35
+          },
+          {
+            "id": "sticker/camper/windows/lounge-window/lounge-interior/lounge-reflections",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/windows/lounge-window/lounge-interior/lounge-garland",
+            "shapes": 17
+          },
+          {
+            "id": "sticker/camper/windows/lounge-window/lounge-interior/lounge-garland/lounge-lamp-1",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/camper/windows/lounge-window/lounge-interior/lounge-garland/lounge-lamp-2",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/camper/windows/lounge-window/lounge-interior/lounge-garland/lounge-lamp-3",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/camper/windows/lounge-window/lounge-interior/lounge-garland/lounge-lamp-4",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/camper/windows/lounge-window/lounge-interior/front-drape",
+            "shapes": 6
+          },
+          {
+            "id": "sticker/camper/windows/lounge-window/lounge-interior/lounge-drape",
+            "shapes": 6
+          },
+          {
+            "id": "sticker/camper/windows/bedroom-window",
+            "shapes": 39
+          },
+          {
+            "id": "sticker/camper/windows/bedroom-window/bedroom-interior",
+            "shapes": 36
+          },
+          {
+            "id": "sticker/camper/windows/bedroom-window/bedroom-interior/bedroom-reflections",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/windows/bedroom-window/bedroom-interior/bedroom-garland",
+            "shapes": 21
+          },
+          {
+            "id": "sticker/camper/windows/bedroom-window/bedroom-interior/bedroom-garland/bedroom-lamp-1",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/camper/windows/bedroom-window/bedroom-interior/bedroom-garland/bedroom-lamp-2",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/camper/windows/bedroom-window/bedroom-interior/bedroom-garland/bedroom-lamp-3",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/camper/windows/bedroom-window/bedroom-interior/bedroom-garland/bedroom-lamp-4",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/camper/windows/bedroom-window/bedroom-interior/bedroom-garland/bedroom-lamp-5",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/camper/windows/bedroom-window/bedroom-interior/bedroom-drape",
+            "shapes": 6
+          },
+          {
+            "id": "sticker/camper/windows/bedroom-window/bedroom-interior/sliding-pane",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/windows/snow-crystals-on-glass",
+            "shapes": 18
+          },
+          {
+            "id": "sticker/camper/windows/snow-crystals-on-glass/cab-flurries",
+            "shapes": 7
+          },
+          {
+            "id": "sticker/camper/windows/snow-crystals-on-glass/lounge-flurries",
+            "shapes": 5
+          },
+          {
+            "id": "sticker/camper/windows/snow-crystals-on-glass/rear-flurries",
+            "shapes": 6
+          },
+          {
+            "id": "sticker/camper/windows/snow-on-windowsills",
+            "shapes": 9
+          },
+          {
+            "id": "sticker/camper/windows/snow-on-windowsills/drivers-window-snow",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/windows/snow-on-windowsills/lounge-window-snow",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/windows/snow-on-windowsills/rear-window-snow",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/engine-air-intake",
+            "shapes": 14
+          },
+          {
+            "id": "sticker/camper/exterior-fittings",
+            "shapes": 54
+          },
+          {
+            "id": "sticker/camper/exterior-fittings/door-hardware",
+            "shapes": 14
+          },
+          {
+            "id": "sticker/camper/exterior-fittings/door-hardware/driver-handle",
+            "shapes": 5
+          },
+          {
+            "id": "sticker/camper/exterior-fittings/door-hardware/camper-handle",
+            "shapes": 5
+          },
+          {
+            "id": "sticker/camper/exterior-fittings/side-mirror",
+            "shapes": 9
+          },
+          {
+            "id": "sticker/camper/exterior-fittings/side-mirror/mirror-snow",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/exterior-fittings/lighting",
+            "shapes": 13
+          },
+          {
+            "id": "sticker/camper/exterior-fittings/lighting/headlight",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/camper/exterior-fittings/lighting/indicator",
+            "shapes": 2
+          },
+          {
+            "id": "sticker/camper/exterior-fittings/lighting/tail-light",
+            "shapes": 7
+          },
+          {
+            "id": "sticker/camper/exterior-fittings/bumpers",
+            "shapes": 18
+          },
+          {
+            "id": "sticker/camper/exterior-fittings/bumpers/front-bumper",
+            "shapes": 9
+          },
+          {
+            "id": "sticker/camper/exterior-fittings/bumpers/front-bumper/front-bumper-snow",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/exterior-fittings/bumpers/rear-bumper",
+            "shapes": 9
+          },
+          {
+            "id": "sticker/camper/exterior-fittings/bumpers/rear-bumper/rear-bumper-snow",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/roof-rack",
+            "shapes": 14
+          },
+          {
+            "id": "sticker/camper/roof-rack/rack-foot-1",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/camper/roof-rack/rack-foot-2",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/camper/roof-rack/timber-rail",
+            "shapes": 6
+          },
+          {
+            "id": "sticker/camper/alpine-skis",
+            "shapes": 86
+          },
+          {
+            "id": "sticker/camper/alpine-skis/lower-ski-assembly",
+            "shapes": 34
+          },
+          {
+            "id": "sticker/camper/alpine-skis/lower-ski-assembly/lower-bindings",
+            "shapes": 16
+          },
+          {
+            "id": "sticker/camper/alpine-skis/lower-ski-assembly/lower-bindings/lower-toe-piece",
+            "shapes": 7
+          },
+          {
+            "id": "sticker/camper/alpine-skis/lower-ski-assembly/lower-bindings/lower-heel-piece",
+            "shapes": 9
+          },
+          {
+            "id": "sticker/camper/alpine-skis/lower-ski-assembly/lower-ski",
+            "shapes": 18
+          },
+          {
+            "id": "sticker/camper/alpine-skis/lower-ski-assembly/lower-ski/lower-graphics",
+            "shapes": 16
+          },
+          {
+            "id": "sticker/camper/alpine-skis/lower-ski-assembly/lower-ski/lower-graphics/lower-racing-stripes",
+            "shapes": 10
+          },
+          {
+            "id": "sticker/camper/alpine-skis/lower-ski-assembly/lower-ski/lower-graphics/lower-steel-edge",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/camper/alpine-skis/upper-ski-assembly",
+            "shapes": 40
+          },
+          {
+            "id": "sticker/camper/alpine-skis/upper-ski-assembly/upper-bindings",
+            "shapes": 16
+          },
+          {
+            "id": "sticker/camper/alpine-skis/upper-ski-assembly/upper-bindings/upper-toe-piece",
+            "shapes": 7
+          },
+          {
+            "id": "sticker/camper/alpine-skis/upper-ski-assembly/upper-bindings/upper-heel-piece",
+            "shapes": 9
+          },
+          {
+            "id": "sticker/camper/alpine-skis/upper-ski-assembly/upper-ski",
+            "shapes": 18
+          },
+          {
+            "id": "sticker/camper/alpine-skis/upper-ski-assembly/upper-ski/upper-graphics",
+            "shapes": 16
+          },
+          {
+            "id": "sticker/camper/alpine-skis/upper-ski-assembly/upper-ski/upper-graphics/upper-racing-stripes",
+            "shapes": 10
+          },
+          {
+            "id": "sticker/camper/alpine-skis/upper-ski-assembly/upper-ski/upper-graphics/upper-steel-edge",
+            "shapes": 4
+          },
+          {
+            "id": "sticker/camper/alpine-skis/upper-ski-assembly/powder-on-tip",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/alpine-skis/upper-ski-assembly/powder-on-tail",
+            "shapes": 3
+          },
+          {
+            "id": "sticker/camper/alpine-skis/ski-tie-downs",
+            "shapes": 12
+          },
+          {
+            "id": "sticker/camper/alpine-skis/ski-tie-downs/strap-1",
+            "shapes": 6
+          },
+          {
+            "id": "sticker/camper/alpine-skis/ski-tie-downs/strap-2",
+            "shapes": 6
+          }
+        ],
+        "skipped": []
+      }
+    }
+  ]
+}

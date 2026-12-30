@@ -1,0 +1,108 @@
+{
+  "task": "05-pushpin",
+  "title": "Laser engraving",
+  "name": "pushpin.svg",
+  "seeds": [],
+  "method": "svg",
+  "model": "gpt-6.3-astra",
+  "label": "GPT-6.3 Astra",
+  "agent_provider": "codex",
+  "agent_model": null,
+  "reasoning_effort": "xhigh",
+  "transparent": true,
+  "timeout_seconds": 7200,
+  "tool_version": "0.7.0",
+  "finished": "2026-12-29T19:18:36.165775+00:00",
+  "calls": [
+    {
+      "mode": "draw",
+      "prompt": "I'm laser engraving a pushpin for the lid of a pencil holder for my office. Draw just the pushpin, tilted with the point down to the left. Give it a chunky head and a cute face.\nIt should be ready to go for the laser machine.",
+      "references": [],
+      "seconds": 211.01,
+      "usage": {
+        "input_text_tokens": 215226,
+        "input_image_tokens": 0,
+        "output_tokens": 7792,
+        "credits": null,
+        "cost": null
+      },
+      "image": "pushpin.svg",
+      "width": 1024,
+      "height": 1024,
+      "preview": "pushpin.png",
+      "svg": {
+        "name": "pushpin.svg",
+        "budgets": {
+          "canvas": [
+            1024,
+            1024
+          ],
+          "max_bytes": null
+        },
+        "size": [
+          1024.0,
+          1024.0
+        ],
+        "view_box": [
+          0.0,
+          0.0,
+          1024.0,
+          1024.0
+        ],
+        "shapes": 10,
+        "colors": [
+          "#000000"
+        ],
+        "bytes": 3934,
+        "texts": 0,
+        "parts": [
+          {
+            "id": "pushpin",
+            "shapes": 10
+          },
+          {
+            "id": "pushpin/pushpin-shell",
+            "shapes": 1
+          },
+          {
+            "id": "pushpin/cap-reflection",
+            "shapes": 2
+          },
+          {
+            "id": "pushpin/face",
+            "shapes": 7
+          },
+          {
+            "id": "pushpin/face/eyes",
+            "shapes": 2
+          },
+          {
+            "id": "pushpin/face/eyes/left-eye",
+            "shapes": 1
+          },
+          {
+            "id": "pushpin/face/eyes/right-eye",
+            "shapes": 1
+          },
+          {
+            "id": "pushpin/face/cheeks",
+            "shapes": 4
+          },
+          {
+            "id": "pushpin/face/cheeks/left-cheek",
+            "shapes": 2
+          },
+          {
+            "id": "pushpin/face/cheeks/right-cheek",
+            "shapes": 2
+          },
+          {
+            "id": "pushpin/face/smile",
+            "shapes": 1
+          }
+        ],
+        "skipped": []
+      }
+    }
+  ]
+}

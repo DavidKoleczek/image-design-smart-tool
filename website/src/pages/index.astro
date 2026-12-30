@@ -1,0 +1,99 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Hero from "../components/Hero.astro";
+import AppShowcase from "../components/AppShowcase.astro";
+import EvalsShowcase from "../components/EvalsShowcase.astro";
+import {
+  AMPLIFIER_SMART_TOOLS_URL,
+  DEMO_VIDEO_URL,
+  DOCS_URL,
+  RELEASES_URL,
+  REPO_URL,
+  SEO_DESCRIPTION,
+  SEO_TITLE,
+  SITE_NAME,
+  absoluteUrl,
+} from "../lib/site";
+
+const siteUrl = absoluteUrl("", Astro.site);
+const ogImageUrl = absoluteUrl("og-image.jpg", Astro.site);
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${siteUrl}#website`,
+      name: SITE_NAME,
+      url: siteUrl,
+      description: SEO_DESCRIPTION,
+      inLanguage: "en-US",
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": `${siteUrl}#software`,
+      name: SITE_NAME,
+      alternateName: "Image Design Smart Tool",
+      description: SEO_DESCRIPTION,
+      url: siteUrl,
+      image: ogImageUrl,
+      applicationCategory: "DesignApplication",
+      applicationSubCategory: "Image Design",
+      operatingSystem: "Windows, macOS, Linux",
+      license: "https://opensource.org/licenses/MIT",
+      isAccessibleForFree: true,
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD",
+      },
+      downloadUrl: RELEASES_URL,
+      softwareHelp: DOCS_URL,
+      sameAs: [REPO_URL],
+      author: {
+        "@type": "Person",
+        name: "David Koleczek",
+        url: "https://github.com/DavidKoleczek",
+      },
+      isPartOf: {
+        "@type": "WebSite",
+        name: "Amplifier Smart Tools",
+        url: AMPLIFIER_SMART_TOOLS_URL,
+      },
+      featureList: [
+        "Agent-driven image creation and editing across OpenAI Images API, ElevenLabs, and ChatGPT via Codex",
+        "Bundled provider-specific prompting and editing skills so agents pick the right model and settings",
+        "Code-drawn SVG vector graphics built as reproducible Python scripts rendered with resvg",
+        "Interactive app for canvas markup annotations, painted masks, pinned references, version history, and GIF playback in browser, MCP App, or Windows tray",
+        "Project workspaces in .image-design/ keeping images, versions, references, and SVG source scripts organized",
+        "Python library (image_design.lib) and CLI (image-design) with Codex and Claude agent provider support",
+      ],
+    },
+    {
+      "@type": "VideoObject",
+      "@id": `${siteUrl}#demo-video`,
+      name: "Image Design Workspace Demo",
+      description:
+        "Walkthrough of creating, marking up, and refining project images across versions and references in the Image Design workspace.",
+      thumbnailUrl: [ogImageUrl],
+      contentUrl: DEMO_VIDEO_URL,
+      uploadDate: "2026-12-29T00:00:00Z",
+      duration: "PT1M6S",
+      encodingFormat: "video/mp4",
+      inLanguage: "en-US",
+    },
+  ],
+};
+---
+
+<Layout
+  title={SEO_TITLE}
+  description={SEO_DESCRIPTION}
+  active="home"
+  stackedFooter={true}
+  jsonLd={jsonLd}
+>
+  <Hero />
+  <AppShowcase />
+  <EvalsShowcase />
+</Layout>

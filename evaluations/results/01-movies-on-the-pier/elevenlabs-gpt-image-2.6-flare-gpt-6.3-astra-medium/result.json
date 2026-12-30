@@ -1,0 +1,76 @@
+{
+  "task": "01-movies-on-the-pier",
+  "title": "Poster text editing",
+  "name": "movies-on-the-pier.png",
+  "seeds": [],
+  "method": "elevenlabs",
+  "model": "gpt-image-2.6-flare",
+  "label": "GPT Image 2.6 Flare",
+  "agent_provider": "codex",
+  "agent_model": "gpt-6.3-astra",
+  "reasoning_effort": "medium",
+  "transparent": false,
+  "timeout_seconds": 600,
+  "tool_version": "0.7.0",
+  "finished": "2026-12-29T18:42:58.263527+00:00",
+  "calls": [
+    {
+      "mode": "create",
+      "prompt": "Make a square poster for our outdoor movie night that looks like an airbrushed Miami travel poster from the 1980s. Show the audience from behind in folding chairs on a wooden pier, silhouetted against a coral sunset over Biscayne Bay. On the movie screen, a white convertible cruises past palm trees and Art Deco hotels.\n\nI want the title to be \"Movies on the Pier\" and simple block letters for \"Friday, July 12 at 8 PM\".",
+      "references": [],
+      "seconds": 44.89,
+      "usage": {
+        "input_text_tokens": 70479,
+        "input_image_tokens": 0,
+        "output_tokens": 512,
+        "credits": null,
+        "cost": null
+      },
+      "image": "stages/01-create.png",
+      "width": 1024,
+      "height": 1024,
+      "generations": [
+        {
+          "method": "elevenlabs",
+          "status": "done",
+          "usage": {
+            "input_text_tokens": 0,
+            "input_image_tokens": 0,
+            "output_tokens": 0,
+            "credits": 168.87531077999998,
+            "cost": 0.030705
+          }
+        }
+      ]
+    },
+    {
+      "mode": "edit",
+      "prompt": "We've moved it to Saturday, July 13 at 8 PM. Update the date and keep the artwork and lettering style the same.",
+      "references": [],
+      "seconds": 53.18,
+      "usage": {
+        "input_text_tokens": 145306,
+        "input_image_tokens": 0,
+        "output_tokens": 681,
+        "credits": null,
+        "cost": null
+      },
+      "image": "movies-on-the-pier.png",
+      "width": 1024,
+      "height": 1024,
+      "generations": [
+        {
+          "method": "elevenlabs",
+          "status": "done",
+          "usage": {
+            "input_text_tokens": 0,
+            "input_image_tokens": 0,
+            "output_tokens": 0,
+            "credits": 206.10422751599998,
+            "cost": 0.037473
+          }
+        }
+      ]
+    }
+  ]
+}

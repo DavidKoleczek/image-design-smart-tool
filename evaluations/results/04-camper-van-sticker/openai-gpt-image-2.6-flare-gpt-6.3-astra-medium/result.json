@@ -1,0 +1,76 @@
+{
+  "task": "04-camper-van-sticker",
+  "title": "Sticker variations",
+  "name": "camper-van.png",
+  "seeds": [],
+  "method": "openai",
+  "model": "gpt-image-2.6-flare",
+  "label": "GPT Image 2.6 Flare",
+  "agent_provider": "codex",
+  "agent_model": "gpt-6.3-astra",
+  "reasoning_effort": "medium",
+  "transparent": true,
+  "timeout_seconds": 600,
+  "tool_version": "0.7.0",
+  "finished": "2026-12-29T18:59:47.039025+00:00",
+  "calls": [
+    {
+      "mode": "create",
+      "prompt": "Draw a die-cut sticker of a vintage camper van seen from the side. Give it a cream top, a burnt orange body and a striped surfboard strapped to the roof rack. Put a white border around the whole silhouette and leave the background transparent.",
+      "references": [],
+      "seconds": 41.57,
+      "usage": {
+        "input_text_tokens": 68615,
+        "input_image_tokens": 0,
+        "output_tokens": 512,
+        "credits": null,
+        "cost": null
+      },
+      "image": "stages/01-create.png",
+      "width": 1536,
+      "height": 1024,
+      "generations": [
+        {
+          "method": "openai",
+          "status": "done",
+          "usage": {
+            "input_text_tokens": 179,
+            "input_image_tokens": 0,
+            "output_tokens": 2459,
+            "credits": null,
+            "cost": 0.074665
+          }
+        }
+      ]
+    },
+    {
+      "mode": "edit",
+      "prompt": "Make a winter version.",
+      "references": [],
+      "seconds": 36.65,
+      "usage": {
+        "input_text_tokens": 62507,
+        "input_image_tokens": 0,
+        "output_tokens": 479,
+        "credits": null,
+        "cost": null
+      },
+      "image": "camper-van.png",
+      "width": 1536,
+      "height": 1024,
+      "generations": [
+        {
+          "method": "openai",
+          "status": "done",
+          "usage": {
+            "input_text_tokens": 209,
+            "input_image_tokens": 1536,
+            "output_tokens": 4528,
+            "credits": null,
+            "cost": 0.149173
+          }
+        }
+      ]
+    }
+  ]
+}

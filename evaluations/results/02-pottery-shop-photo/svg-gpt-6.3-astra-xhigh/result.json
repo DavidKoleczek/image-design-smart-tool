@@ -1,0 +1,104 @@
+{
+  "task": "02-pottery-shop-photo",
+  "title": "Product photo editing",
+  "name": "mug.svg",
+  "seeds": [],
+  "method": "svg",
+  "model": "gpt-6.3-astra",
+  "label": "GPT-6.3 Astra",
+  "agent_provider": "codex",
+  "agent_model": null,
+  "reasoning_effort": "xhigh",
+  "transparent": false,
+  "timeout_seconds": 7200,
+  "tool_version": "0.7.0",
+  "finished": "2026-12-29T19:41:47.456793+00:00",
+  "calls": [
+    {
+      "mode": "draw",
+      "prompt": "I'd like to use this photo on the shop page. Take the price sticker off the mug and fill it with black coffee to just below the rim.",
+      "references": [
+        "assets/mug.png"
+      ],
+      "seconds": 531.1,
+      "usage": {
+        "input_text_tokens": 1709317,
+        "input_image_tokens": 0,
+        "output_tokens": 18087,
+        "credits": null,
+        "cost": null
+      },
+      "image": "mug.svg",
+      "width": 1024,
+      "height": 1024,
+      "preview": "mug.png",
+      "svg": {
+        "name": "mug.svg",
+        "budgets": {
+          "canvas": [
+            1024,
+            1024
+          ],
+          "max_bytes": null
+        },
+        "size": [
+          1024.0,
+          1024.0
+        ],
+        "view_box": [
+          0.0,
+          0.0,
+          1024.0,
+          1024.0
+        ],
+        "shapes": 7,
+        "colors": [],
+        "bytes": 2558917,
+        "texts": 0,
+        "parts": [
+          {
+            "id": "shop-photograph",
+            "shapes": 7
+          },
+          {
+            "id": "shop-photograph/mug-and-table",
+            "shapes": 1
+          },
+          {
+            "id": "shop-photograph/restored-ceramic",
+            "shapes": 2
+          },
+          {
+            "id": "shop-photograph/restored-ceramic/speckled-glaze",
+            "shapes": 1
+          },
+          {
+            "id": "shop-photograph/restored-ceramic/blue-grasses",
+            "shapes": 1
+          },
+          {
+            "id": "shop-photograph/black-coffee",
+            "shapes": 4
+          },
+          {
+            "id": "shop-photograph/black-coffee/contact-shadow-on-glaze",
+            "shapes": 1
+          },
+          {
+            "id": "shop-photograph/black-coffee/brew-and-meniscus",
+            "shapes": 1
+          },
+          {
+            "id": "shop-photograph/black-coffee/window-reflection",
+            "shapes": 1
+          },
+          {
+            "id": "shop-photograph/black-coffee/bubbles-at-waterline",
+            "shapes": 1
+          }
+        ],
+        "skipped": []
+      }
+    }
+  ]
+}

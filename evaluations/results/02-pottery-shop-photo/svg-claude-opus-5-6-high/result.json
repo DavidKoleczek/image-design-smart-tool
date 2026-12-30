@@ -1,0 +1,135 @@
+{
+  "task": "02-pottery-shop-photo",
+  "title": "Product photo editing",
+  "name": "mug.svg",
+  "seeds": [],
+  "method": "svg",
+  "model": "claude-opus-5-6",
+  "label": "Claude Opus 5.6",
+  "agent_provider": "claude",
+  "agent_model": null,
+  "reasoning_effort": "high",
+  "transparent": false,
+  "timeout_seconds": 7200,
+  "tool_version": "0.7.0",
+  "finished": "2026-12-29T19:12:43.799527+00:00",
+  "calls": [
+    {
+      "mode": "draw",
+      "prompt": "I'd like to use this photo on the shop page. Take the price sticker off the mug and fill it with black coffee to just below the rim.",
+      "references": [
+        "assets/mug.png"
+      ],
+      "seconds": 208.24,
+      "usage": {
+        "input_text_tokens": 26,
+        "input_image_tokens": 0,
+        "output_tokens": 20240,
+        "credits": null,
+        "cost": 0.8609382
+      },
+      "image": "mug.svg",
+      "width": 1024,
+      "height": 1024,
+      "preview": "mug.png",
+      "svg": {
+        "name": "mug.svg",
+        "budgets": {
+          "canvas": [
+            1024,
+            1024
+          ],
+          "max_bytes": null
+        },
+        "size": [
+          1024.0,
+          1024.0
+        ],
+        "view_box": [
+          0.0,
+          0.0,
+          1024.0,
+          1024.0
+        ],
+        "shapes": 42,
+        "colors": [
+          "#120804",
+          "#1d0e07",
+          "#26358a",
+          "#32190c",
+          "#3a4fa3",
+          "#4a2a15",
+          "#4a2c14",
+          "#7584bd",
+          "#7a431c",
+          "#a89a80",
+          "#b08a5e",
+          "#d9dde2",
+          "#e9dcc6",
+          "#ffffff"
+        ],
+        "bytes": 2272312,
+        "texts": 0,
+        "parts": [
+          {
+            "id": "photo",
+            "shapes": 1
+          },
+          {
+            "id": "sticker-removal",
+            "shapes": 16
+          },
+          {
+            "id": "sticker-removal/glaze-repair",
+            "shapes": 1
+          },
+          {
+            "id": "sticker-removal/grass-repair",
+            "shapes": 15
+          },
+          {
+            "id": "sticker-removal/grass-repair/thin-stem",
+            "shapes": 1
+          },
+          {
+            "id": "sticker-removal/grass-repair/seed-head",
+            "shapes": 12
+          },
+          {
+            "id": "sticker-removal/grass-repair/leaf-tip",
+            "shapes": 2
+          },
+          {
+            "id": "coffee",
+            "shapes": 23
+          },
+          {
+            "id": "coffee/wall-contact",
+            "shapes": 1
+          },
+          {
+            "id": "coffee/coffee-surface",
+            "shapes": 1
+          },
+          {
+            "id": "coffee/reflections",
+            "shapes": 2
+          },
+          {
+            "id": "coffee/meniscus",
+            "shapes": 2
+          },
+          {
+            "id": "coffee/bubbles",
+            "shapes": 16
+          },
+          {
+            "id": "coffee/coffee-grain",
+            "shapes": 1
+          }
+        ],
+        "skipped": []
+      }
+    }
+  ]
+}
